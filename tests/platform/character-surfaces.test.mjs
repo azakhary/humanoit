@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {mkdtemp,mkdir,readFile,readdir,rm,symlink,writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {basename,dirname,join,resolve} from 'node:path'
 import {checkSurfaces,convertSurfaces} from '../../services/character-surfaces/index.mjs'
+import {checkPython} from '../../services/character-head/index.mjs'
 import recipe from '../../services/character-surfaces/recipe.json' with {type:'json'}
 import files from '../../services/pack-files.json' with {type:'json'}
 import pins from '../../services/character-pins.json' with {type:'json'}
@@ -57,6 +59,31 @@ test('surface installation rejects ambiguous destinations and respects cancellat
   await assert.rejects(checkSurfaces({signal}),{name:'AbortError'})
   await assert.rejects(convertSurfaces({signal,sources:{},outputs}),{name:'AbortError'})
   assert.deepEqual(await readdir(dir),[])
+})
+
+test('Linux surface PNGs match the release encoder across multiple IDAT chunks',
+  {skip:process.platform!=='linux'},async t=>{
+    const {available,python}=await checkPython({modules:['numpy','scipy','PIL','zlib_ng.zlib_ng']})
+    if(!available)return t.skip('Requires the Linux character tools')
+    execFileSync(python,['-IB','-c',`
+from hashlib import sha256, shake_256
+from io import BytesIO
+from runpy import run_path
+from PIL import Image
+
+encode = run_path('services/character-surfaces/convert.py')['encoded']
+# Synthetic pixels, with reference hashes from zlib-ng 2.3.3 and Pillow's
+# row and output buffer sizes. A single deflate call gives different bytes.
+for mode, options, expected in [
+    ('RGBA', {}, 'ce4d82e74f7b50adf65de6fa5de065de79834434c3174cbbe8ba89fdc233f8a0'),
+    ('RGB', {'compress_level': 5}, '8c804ff5e2b3b392777e1f2c7553328f40d39e0c706c9193d79bbbc9b27eaab2'),
+    ('L', {'compress_level': 5}, 'da8bb4bed077b29df4e7ea7141477ae0275467f896c32ac815744e86383c6fe0'),
+]:
+    pixels = bytes(b % 16 for b in shake_256(b'synthetic surface').digest(512 * 256 * len(mode)))
+    data = encode(Image.frombytes(mode, (512, 256), pixels), 'PNG', **options)
+    assert sha256(data).hexdigest() == expected, mode
+    assert Image.open(BytesIO(data)).tobytes() == pixels
+`])
 })
 
 // This opt-in test works with the downloaded input directory. It never

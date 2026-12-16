@@ -16,6 +16,7 @@ import {version,pythonVersion,pythonTargets,managedPython,installManagedPython} 
 import {conversionEnv,useCharacterPython} from './python.mjs'
 
 const run=promisify(execFile)
+const linux=process.platform==='linux'
 const probe=[
   'import sys,numpy,scipy,PIL',
   'from PIL import Image,features',
@@ -23,9 +24,11 @@ const probe=[
   'from scipy.spatial.transform import Rotation',
   'from scipy.cluster.vq import kmeans2',
   'from scipy.interpolate import RBFInterpolator',
+  ...(linux?['from zlib_ng import zlib_ng','zlib_ng.ZLIBNG_RUNTIME_VERSION=="2.3.3" or sys.exit(1)']:[]),
   'sys.version_info>=(3,10) and features.check("webp") or sys.exit(1)'
 ].join('; ')
-const overrideHelp='Set HUMANOIT_CHARACTER_PYTHON to an absolute Python path with NumPy, SciPy and WebP-enabled Pillow, or clear it to use automatic setup.'
+const packages='NumPy, SciPy and WebP-enabled Pillow'+(linux?' plus zlib-ng 1.1.0':'')
+const overrideHelp='Set HUMANOIT_CHARACTER_PYTHON to an absolute Python path with '+packages+', or clear it to use automatic setup.'
 
 async function verify(python,signal){
   signal?.throwIfAborted()
@@ -80,7 +83,7 @@ async function pythonFor({install,progress,signal}){
   const marker=home+'.ready'
   try{
     await installManagedPython(home,{signal,progress,
-      wheels:()=>({requirements,message:'Installing NumPy, SciPy and Pillow'}),
+      wheels:()=>({requirements,message:'Installing '+packages}),
       check:({python,run})=>run(python,['-IB','-c',probe])
     })
     signal?.throwIfAborted()

@@ -14,12 +14,14 @@ Companion resolves tied eyelash coordinates by vertex ID, rounds accumulated bin
 
 Standing motion uses a fixed order for composing rotations. Companion verifies the raw clip, compresses it with the bundled encoder and checks all four published output digests. If a local compressor produces different bytes for a new rig, DNA or texture archive, Companion tries the bundled encoder before checking the original digest again. Existing installations are unchanged. If setup still fails, include the exact error, file name and any SHA-256 or Python exit code in a report. Keep local paths and project files private.
 
+If **Materials and makeup** fails on Linux at `picker.png` or another PNG, use the updated Companion command from the editor and retry **Download**. Linux Pillow can use a different system compressor even when the pixels are identical. Companion now uses a pinned zlib-ng encoder for these PNGs and checks the original file sizes and SHA-256 digests. The verified source cache and existing materials remain valid.
+
 ### What a new computer still needs
 
 Petite’s authored measurements and clothing designs remain in the source tree. Companion prepares the underlying mesh and rig.
 
 - The install command uses a compatible Node.js if available. Otherwise it downloads and verifies a private runtime under `~/Humanoit/Tools`. If character files are missing, Companion sets up its own Python 3.12 environment with NumPy, SciPy and WebP-enabled Pillow. The shading bake runs in JavaScript without a compiler.
-- Automatic character tool setup targets macOS 14 or newer on Apple silicon and Intel, Windows 10 or newer on x64, and Linux x64. The Linux Python wheels require glibc 2.27 or newer. The Node runtime has its own system requirements.
+- Automatic character tool setup targets macOS 14 or newer on Apple silicon and Intel, Windows 10 or newer on x64, and Linux x64. The Linux Python wheels require glibc 2.27 or newer. If you supply your own Linux Python, include the `zlib-ng==1.1.0` wheel (native zlib-ng 2.3.3). The Node runtime has its own system requirements.
 - For materials, handles and hairstyles, Companion downloads the licensed Oodle 2.9.10 decoder from Epic Games after you review the editor terms and choose **Download**. The decoder and models stay in your private store.
 - To check the conversion tools offline, use Companion’s Node executable and run `node services/character-tools/setup.mjs --check` from the installed release directory. A deferred decoder is expected before **Download**. Developers can set `HUMANOIT_CHARACTER_PYTHON` and `HUMANOIT_GROOM_OODLE` to absolute paths to a compatible Python interpreter and licensed decoder library before starting Companion.
 - `HUMANOIT_EPIC_ROOT` is an explicit developer override to mount a prepared pack directly for testing. The normal Companion launch uses its own folders.

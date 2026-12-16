@@ -24,7 +24,7 @@ const read=async name=>readFile(await checkedSource(name),'utf8')
 const sources=[
   'companion/main.mjs','companion/ports.mjs','companion/native.mjs','companion/server.mjs','companion/pairing.mjs',
   'services/companion-install.mjs','services/character-catalog.mjs','services/character-pins.json','services/character-download.mjs','services/character-install.mjs',
-  'services/character-dna/handles.json','services/character-surfaces/blocks.py',
+  'services/character-dna/handles.json','services/character-surfaces/blocks.py','services/character-surfaces/png.py',
   'services/character-maps/index.mjs','services/character-maps/bake.mjs','services/character-maps/recipe.json',
   'services/managed-python.mjs','services/character-grooms/decoder-pins.json',
   'services/character-tools/setup.mjs','services/character-tools/python.mjs','services/character-tools/projection.py','services/character-tools/results.mjs',

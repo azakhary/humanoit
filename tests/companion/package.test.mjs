@@ -72,6 +72,7 @@ test('a staged companion and MCP run outside the checkout without npm, private d
   assert.equal(files.some(path=>/node_modules|\.env|PrivateAssets|api-keys\.json|\.venv|\.uasset|\.bin$|\.humanoit$/.test(path)),false)
   assert.equal(files.some(path=>/(^|[\\/])(tmp|models)([\\/]|$)|\.(pt|pth|safetensors|onnx|ckpt|npz|task)$/i.test(path)),false)
   assert.ok(files.includes(join('services','safe-hair.mjs')))
+  assert.ok(files.includes(join('services','character-surfaces','png.py')))
   assert.ok(files.includes(join('scripts','hair-studio','safe-hair.py')))
   assert.ok(files.includes(join('scripts','hair-studio','build-safe-template.py')))
   assert.ok(files.includes(join('public','licenses','SAFE-Hair.txt')))

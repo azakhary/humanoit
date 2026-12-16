@@ -21,6 +21,8 @@ from scipy.ndimage import map_coordinates
 # Isolated Python omits the script directory from its import path.
 blocks = run_path(str(Path(__file__).resolve().with_name("blocks.py")))
 require = blocks["require"]
+if sys.platform == "linux":
+    linux_png = run_path(str(Path(__file__).resolve().with_name("png.py")))["encode_png"]
 
 
 # (format, byte count) -> (height, width, rows per vertical delta reset).
@@ -63,6 +65,8 @@ def binary(data, level):
 
 
 def encoded(image, fmt, **options):
+    if fmt == "PNG" and sys.platform == "linux":
+        return linux_png(image, **options)
     result = BytesIO()
     image.save(result, format=fmt, **options)
     return result.getvalue()

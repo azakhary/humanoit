@@ -33,7 +33,8 @@ test('character tools pin CPython 3.12 binary wheels and never request CUDA or t
       assert.ok(wheel.endsWith(suffix+'.whl'))
       names.push(wheel.split('-')[0])
     }
-    assert.deepEqual(names,['numpy','scipy','pillow',...platform==='win32-x64'?['msvc_runtime']:[]])
+    const extra={'win32-x64':['msvc_runtime'],'linux-x64':['zlib_ng']}
+    assert.deepEqual(names,['numpy','scipy','pillow',...(extra[platform]??[])])
   }
 })
 
