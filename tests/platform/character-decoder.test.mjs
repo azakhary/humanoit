@@ -5,7 +5,7 @@ import {mkdir,mkdtemp,readFile,readdir,rm,stat,symlink,writeFile} from 'node:fs/
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {gzipSync} from 'node:zlib'
-import {checkDecoder,installDecoder,stageDecoder} from '../../services/character-grooms/decoder.mjs'
+import {checkDecoder,decoderOverrideBytes,installDecoder,stageDecoder} from '../../services/character-grooms/decoder.mjs'
 import pins from '../../services/character-grooms/decoder-pins.json' with {type:'json'}
 import catalog from '../../services/character-pins.json' with {type:'json'}
 import {sourceHost} from '../../services/character-catalog.mjs'
@@ -25,6 +25,23 @@ test('decoder archives are pinned to the same release as the character inputs',(
     assert.match(item.sha256,/^[0-9a-f]{64}$/)
     assert.ok(item.compressed>0&&item.offset+item.bytes<=item.expanded)
   }
+})
+
+test('an explicit decoder override works on a platform with no pin, and only there',async t=>{
+  const root=await mkdtemp(join(tmpdir(),'humanoit-decoder-override-'))
+  t.after(()=>rm(root,{recursive:true,force:true}))
+  const file=join(root,'liboo2core.so')
+  await writeFile(file,data)
+  // No pin (Android/aarch64 and friends): the user's own library is used.
+  assert.deepEqual(await decoderOverrideBytes(file,{pinned:null}),data)
+  // With a pin the exact digest is still required.
+  assert.equal(await decoderOverrideBytes(file,{pinned:{bytes:data.length,sha256:digest('other')}}),undefined)
+  assert.deepEqual(await decoderOverrideBytes(file,{pinned:{bytes:data.length,sha256:digest(data)}}),data)
+  // Relative, empty and missing overrides never load, pin or not.
+  assert.equal(await decoderOverrideBytes('liboo2core.so',{pinned:null}),undefined)
+  await writeFile(file,'')
+  assert.equal(await decoderOverrideBytes(file,{pinned:null}),undefined)
+  assert.equal(await decoderOverrideBytes(join(root,'missing.so'),{pinned:null}),undefined)
 })
 
 // Exercise installation with a synthetic member. No real decoder is read,

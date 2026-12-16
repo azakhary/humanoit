@@ -1,5 +1,9 @@
-// Only a release-pinned decoder can run. Neither a project nor the browser
-// supplies the executable path, source URL or digest.
+// Only a release-pinned decoder can run where a pin exists. Neither a
+// project nor the browser supplies the executable path, source URL or
+// digest. On a platform with no pin (for example Android/aarch64 under
+// Termux) the only decoder is one the user explicitly points
+// HUMANOIT_GROOM_OODLE at; that library is theirs, built for their
+// platform, and cannot be checked against a pin that does not exist.
 import {execFile} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {existsSync} from 'node:fs'
@@ -20,21 +24,31 @@ const mac=process.platform==='darwin'
 const record=process.arch==='x64'||(mac&&process.arch==='arm64')?pins.inputs[process.platform]:null
 const missing='Set HUMANOIT_GROOM_OODLE to the licensed '+name+' library or clear the override and retry Download.'
 const pending='Choose Download in the editor to install and verify '+name+' after reviewing the publisher terms.'
-const unsupported='The local texture and hairstyle decoder is unavailable for this platform.'
+const unsupported='The local texture and hairstyle decoder is unavailable for this platform ('+
+  process.platform+'/'+process.arch+'). Set HUMANOIT_GROOM_OODLE to a licensed decoder '+
+  'library built for this platform to use it at your own risk.'
 
-async function verifiedBytes(file,signal){
+async function verifiedBytes(file,signal,pinned=record){
   if(!file||!isAbsolute(file))return
   const info=await lstat(file).catch(()=>null)
-  if(!info?.isFile()||info.size!==record.bytes)return
+  if(!info?.isFile())return
+  // Without a pin there is no digest to verify against; still refuse
+  // empty or implausibly large files instead of loading anything named.
+  if(pinned?info.size!==pinned.bytes:!info.size||info.size>16*1024*1024)return
   const bytes=await readFile(file,{signal})
-  if(createHash('sha256').update(bytes).digest('hex')===record.sha256)return bytes
+  if(!pinned||createHash('sha256').update(bytes).digest('hex')===pinned.sha256)return bytes
+}
+
+// The explicit override, honouring the pin when this platform has one.
+export function decoderOverrideBytes(file,{signal,pinned=record}={}){
+  return verifiedBytes(file,signal,pinned)
 }
 
 async function localDecoder(signal){
   signal?.throwIfAborted()
-  if(!record)throw new SetupError(unsupported)
   const override=process.env.HUMANOIT_GROOM_OODLE
-  if(override)return verifiedBytes(override,signal)
+  if(override)return decoderOverrideBytes(override,{signal})
+  if(!record)throw new SetupError(unsupported)
   const dir=join(companionPaths().root,folder)
   const current=await lstat(dir).catch(()=>null)
   const installed=current?.isDirectory()&&await verifiedBytes(join(dir,record.sha256),signal)
@@ -49,8 +63,9 @@ export async function checkDecoder({signal}={}){
   }catch{
     signal?.throwIfAborted()
   }
+  if(process.env.HUMANOIT_GROOM_OODLE)return {available:false,reason:missing}
   if(!record)return {available:false,reason:unsupported}
-  return {available:false,reason:process.env.HUMANOIT_GROOM_OODLE?missing:pending}
+  return {available:false,reason:pending}
 }
 
 // Only run from approved setup. Reuse the character downloader's bounded
