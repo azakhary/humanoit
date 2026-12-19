@@ -4,6 +4,7 @@ import {editorName} from './brand.js'
 import {h,div,span,icon,attr,button,tool} from '../ui.js'
 import {catalog,projectStore} from '../project-catalog.js'
 import {hasNewContent} from '../../platform/content.js'
+import {languageButton} from '../i18n/editor-locale.js'
 import './project-bar.css'
 
 const pathOf=p=>p.file?p.path??(p.folder??projectStore.folder)+p.file:p.id?'Saved in this browser':'Unsaved project'
@@ -94,7 +95,7 @@ export function projectBar(ctx){
   news.hidden=true
   const wizard=attr(button('Open wizard',()=>ctx.closeWizard?ctx.closeWizard():ctx.newHuman(),'Waypoints','pg-app-btn pg-open-wizard'),
     {'aria-label':'Open wizard',title:'Open wizard','aria-pressed':false})
-  const actions=div('pg-app-actions',nixie,mcp,news,wizard,settings,open)
+  const actions=div('pg-app-actions',nixie,mcp,news,wizard,languageButton(),settings,open)
   let reviewed=false
   const hideNews=()=>{reviewed=true;news.hidden=true}
   window.addEventListener('humanoit-library-seen',hideNews,{once:true})
