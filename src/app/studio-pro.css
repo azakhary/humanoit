@@ -1,0 +1,68 @@
+/* Studio Pro: editor-only theme, no renderer changes. */
+#app.pg-editor-shell{--pg-app:#141820;--pg-panel:#202630;--pg-panel-2:#252d38;--pg-raised:#303b49;--pg-sunken:#141b24;--pg-active:#34475c;--pg-hover:#344252;--pg-border:#34404e;--pg-border-2:#46566a;--pg-border-3:#5c718a;--pg-text:#e7edf5;--pg-text-2:#aebccd;--pg-text-3:#8797aa;--pg-text-4:#77889c;--pg-accent:#78a9e5;--pg-accent-2:#a0caff;--text:#dbe5f0;--faint:#9aa9bb;--soft:#263e58;--strong:#b5d6ff;--hair:#354252;--head:50px;background:var(--pg-app);color:var(--pg-text)}
+#app .workspace{padding:6px;gap:4px}
+#app .pg-scene,#app .pg-particle-panel{border-radius:6px;box-shadow:none}
+#app .pg-app-tabs,#app .pg-scene-head,#app .pg-panel-chrome{background:linear-gradient(#2c3643,#222a35)}
+#app .library-rail{flex-basis:78px}
+#app .library-entry[aria-pressed=true],#app .choose button[aria-pressed=true]{background:#294768;border-color:#577fae;color:#d6eaff}
+#app .param{padding-block:7px;border-bottom:1px solid #34404e66}
+#app .param-label{color:#dce6f2}
+#app input[type=range]{accent-color:#78a9e5}
+#app .readout.pg-stepper{background:linear-gradient(90deg,#365779 var(--amount),var(--pg-raised) var(--amount))}
+#app button.primary{color:#111e2e}
+#app .pro-reference{margin:8px;border:1px solid #456180;border-radius:6px;background:#1a2635}
+#app .pro-face-shortcut{border-color:#577fae;color:#c4e0ff}
+@media(max-width:1100px){#app .pro-face-shortcut span,#app .pro-graphics-shortcut span{display:none}#app .pro-face-shortcut,#app .pro-graphics-shortcut{width:28px;padding:0}}
+
+/* Popeye Studio: an independent left library, central scene and right editor.
+   The existing editor remains the compact-screen / classic fallback. */
+#app.pg-editor-shell{--pg-app:#101419;--pg-panel:#1b212a;--pg-panel-2:#222b36;--pg-raised:#2b3542;--pg-sunken:#121820;--pg-border:#303b48;--pg-border-2:#3d4b5c;--pg-border-3:#5a7187;--pg-accent:#48c8c5;--pg-accent-2:#83e4dd;--soft:#204044;--strong:#a3eee7;--head:52px}
+#app .pg-brand-name{font-size:15px;letter-spacing:.03em} 
+#app .pg-brand-name span{color:#83e4dd}
+#app .pg-brand-version{font-size:10px;color:#9aafbd}
+#app .pg-app-tabs,#app .pg-scene-head,#app .pg-panel-chrome{background:#222b36}
+#app .library-entry[aria-pressed=true],#app .choose button[aria-pressed=true]{background:#24494d;border-color:#4aa7a4;color:#c4fff8}
+#app .fields summary,#app .tool-panel .skin-panel summary{background:#25303b;border-color:#35424f}
+#app .readout.pg-stepper{background:linear-gradient(90deg,#2a6264 var(--amount),var(--pg-raised) var(--amount))}
+#app .param.inspected{background:#244044;box-shadow:inset 2px 0 #48c8c5}
+#app .param{padding-block:9px}
+#app .popeye-hair,#app .pro-face-shortcut{color:#b5f0ed;border-color:#487b80}
+#app .popeye-layout[aria-pressed=true]{border-color:#48c8c5;color:#83e4dd;background:#234044}
+#app .popeye-ribbon{display:flex;align-items:center;gap:12px;padding:0 12px;border-bottom:1px solid #36434e;background:#161e26;min-width:0;overflow:hidden}
+#app .popeye-workspace-label{font-size:10px;letter-spacing:.15em;font-weight:600;color:#94aab8;white-space:nowrap}
+#app.popeye-workspace{--head:96px}
+#app.popeye-workspace .topbar{grid-template-rows:52px 44px}
+#app.popeye-workspace .pg-project-topbar{gap:8px;min-width:0}
+#app.popeye-workspace .popeye-ribbon .library-rail{flex:1;flex-direction:row;align-items:center;gap:4px;padding:3px 0;border:0;background:transparent;overflow:auto}
+#app.popeye-workspace .library-entry{flex:0 0 auto;flex-direction:row;gap:6px;height:33px;padding:0 10px;margin:0;font-size:12px}
+#app.popeye-workspace .library-entry .ic{width:16px;height:16px}
+#app.popeye-workspace .workspace{padding:8px;gap:4px}
+#app.popeye-workspace .popeye-dock{order:0;display:flex;flex-direction:column;gap:6px;flex:none;width:min(var(--right-width,270px),23vw);min-width:0;min-height:0}
+#app.popeye-workspace .popeye-dock>.library-pane{flex:1;overflow:hidden;border:1px solid var(--pg-border-2);border-radius:7px;background:var(--pg-panel)}
+#app.popeye-workspace .popeye-dock>.inspector{width:100%;flex:0 1 36%;min-height:125px;max-height:42%;position:relative}
+#app.popeye-workspace .right-grip{order:1;display:flex}
+#app.popeye-workspace .stage{order:2;min-width:0}
+#app.popeye-workspace .left-grip{order:3}
+#app.popeye-workspace .gallery{order:4;flex-direction:column;width:min(var(--left-width,400px),34vw);min-height:0}
+#app.popeye-workspace .gallery.collapsed{display:none}
+#app.popeye-workspace .library-filters{padding:12px;gap:10px}
+#app.popeye-workspace .preset-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+#app.popeye-workspace .preset-picture{border:1px solid #3a4b59;border-radius:7px}
+#app.popeye-workspace .preset-name{padding:3px 0;font-size:12px}
+#app.popeye-workspace .tool-panel .rail-title h2{font-size:15px}
+#app.popeye-workspace .tool-panel .rail-title{min-height:42px}
+#app.popeye-workspace .field-filter{min-height:32px}
+#app.popeye-workspace .switcher{padding:10px;gap:9px}
+#app.popeye-workspace .subtabs button{min-height:30px}
+#app.popeye-workspace .stage-top,#app.popeye-workspace .stage-bottom{min-height:39px}
+#app.popeye-workspace.maximized{--head:0px}
+#app.popeye-workspace.maximized .popeye-dock,#app.popeye-workspace.maximized .right-grip{display:none}
+#app .popeye-design{padding:12px;border:1px solid #41646c;border-radius:7px;background:#18262d;gap:9px}
+#app .popeye-design .line{min-height:28px}
+#app .popeye-design input[type=number]{width:85px;background:var(--pg-sunken);border:1px solid var(--pg-border-2);border-radius:4px;padding:5px;text-align:right}
+#app .popeye-design input[type=color]{width:45px;height:26px}
+@media(max-width:1500px){#app .popeye-layout span,#app .popeye-hair span,#app .pro-face-shortcut span,#app .pro-graphics-shortcut span{display:none}#app .popeye-layout,#app .popeye-hair,#app .pro-face-shortcut,#app .pro-graphics-shortcut{width:28px;padding:0}}
+
+/* Character Creator: compact shortcut when the ribbon is crowded. */
+#app .cc-physics-shortcut{color:#b5f0ed;border-color:#487b80}
+@media(max-width:1500px){#app .cc-physics-shortcut span{display:none}#app .cc-physics-shortcut{width:28px;padding:0}}

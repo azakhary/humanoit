@@ -45,7 +45,7 @@ function projectList(ctx,anchor){
 export function projectBar(ctx){
   const logo=attr(h('img'),{alt:'',src:'./humanoit.png'})
   const openMenu=e=>ctx.menu(e.currentTarget)
-  const brand=attr(button('',openMenu,'','brand','File menu'),{'aria-haspopup':'menu','aria-label':'Humanoit menu'})
+  const brand=attr(button('',openMenu,'','brand','File menu'),{'aria-haspopup':'menu','aria-label':'Character Creator menu'})
   brand.append(logo,editorName())
   const menu=attr(tool('Menu','Project menu',openMenu,'file-menu'),{'aria-haspopup':'menu',title:'File menu'})
   const name=attr(h('input','project-name'),{'aria-label':'Project name',maxlength:80,spellcheck:false})
@@ -130,7 +130,7 @@ export function projectBar(ctx){
       el.classList.toggle('active',p.current)
       if(label.ariaCurrent!==String(p.current))label.ariaCurrent=String(p.current)
       if(p.current){
-        const title=p.name+' · Humanoit Editor'
+        const title=p.name+' · Character Creator'
         if(document.title!==title)document.title=title
         if(selected!==p.session){
           selected=p.session

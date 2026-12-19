@@ -258,6 +258,7 @@ export function normalizeProject(input,library){
   }
   if('seamTension' in s.look)s.look.seamTension=clamp(Number(s.look.seamTension)||0,0,100)
   if('tailored' in s.look)s.look.tailored=s.look.tailored===true
+  if('showFittingLayer' in s.look)s.look.showFittingLayer=s.look.showFittingLayer!==false
   for(const key of ['textureFullFrames','textureDirectX','textureOverrides'])if(key in s.look)s.look[key]=s.look[key]===true
   if('textureMaskSize' in s.look)s.look.textureMaskSize=s.look.textureMaskSize===2048?2048:1024
   if(source.poseGround!=null){

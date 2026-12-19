@@ -3,17 +3,18 @@ import {attr,div,h,span,tool,toggle} from './ui.js'
 import {usagePreference,setUsagePreference} from '../platform/web/usage.js'
 
 export function showAbout(){
-  const dialog=attr(h('dialog','window about-window'),{'aria-label':'About Humanoit'})
+  const dialog=attr(h('dialog','window about-window'),{'aria-label':'About Character Creator'})
   const close=()=>dialog.close()
   const logo=attr(h('img'),{src:'./humanoit.png',width:48,height:48,alt:''})
   const credits=attr(h('a','','Licenses and credits'),{
     href:'./licenses/index.html',target:'_blank',rel:'noopener'
   })
   dialog.append(
-    div('modal-top',h('h2','','About Humanoit'),tool('X','Close dialog',close)),
+    div('modal-top',h('h2','','About Character Creator'),tool('X','Close dialog',close)),
     div('modal-main',
-      div('about-brand',logo,div('',h('strong','','Humanoit Editor'),span('','Version '+pkg.version))),
+      div('about-brand',logo,div('',h('strong','','Character Creator'),span('','2.9 · Based on Humanoit '+pkg.version))),
       h('p','','Create and animate 3D characters in your browser. Shape faces and bodies, style hair and clothing, and preview motion in one workspace.'),
+      h('p','','Independent local Humanoit modification; not affiliated with Reallusion.'),
       div('about-technology',credits)))
   const usage=import.meta.env.MODE==='web'?usagePreference():null
   if(usage!==null){

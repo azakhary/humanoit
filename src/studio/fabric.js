@@ -72,6 +72,7 @@ varying vec4 vShade;
 ${footSkinGLSL}
 ${handSkinGLSL}
 #ifdef STUDIO_PREVIEW
+uniform bool studioFittingLayer;
 uniform vec3 studioClayTint;
 uniform float studioClayRoughness;
 float studioCut(){
@@ -148,7 +149,7 @@ SurfaceInfo surfaceAt(float facing,float nasal) {
  // Show clothing controls actual garments. The same neutral Studio
  // surface remains wherever a fitted mesh does not replace it.
  #ifdef STUDIO_PREVIEW
-   suit=aaPositive(studioCut());
+   suit=studioFittingLayer?aaPositive(studioCut()):0.;
    seam=0.;
    fabric=studioFabric;
  #else
@@ -215,7 +216,7 @@ export async function createSurface(body,{studio=false}={}){
   const overrides=createOverrides(),makeup=makeupMaterial(),slots=slotSurface()
   const uniforms={
     ...slots.uniforms,
-    studioFabric:{value:new T.Color()},animePreview:{value:false},...animeUniforms(),
+    studioFabric:{value:new T.Color()},studioFittingLayer:{value:true},animePreview:{value:false},...animeUniforms(),
     animeHead:{value:false},animeViewToHead:{value:new T.Matrix4()},animeJawOpen:{value:0},
     studioClayTint:{value:new T.Color()},studioClayRoughness:{value:.63},
     ...overrides.uniforms,...makeup.uniforms,...complexion.uniforms,...skin.uniforms,skinRenderFlags:{value:new T.Vector2(1,1)},
@@ -521,7 +522,7 @@ export async function createSurface(body,{studio=false}={}){
           float cut=studioCut();
           float width=max(.0001,fwidth(cut));
           float hem=1.-smoothstep(.08,.94,abs(cut)/width);
-          if(!(meshTop||meshShorts))outgoingLight*=1.-vec3(.62,.90,.86)*animeDetailInk*hem;
+          if(studioFittingLayer&&!(meshTop||meshShorts))outgoingLight*=1.-vec3(.62,.90,.86)*animeDetailInk*hem;
         }
       #endif
       ${skinOutputGLSL}
@@ -567,6 +568,8 @@ export async function createSurface(body,{studio=false}={}){
     uniforms.bodyDefinition.value=detail&&look.shade==='studio'&&inheritSource(look)?skinValues.skinBodyDefinition*.01:0
     const base=look.clothing===false
     uniforms.baseLayer.value=base
+    // Preview only: keep the export/baker path and its fitted material unchanged.
+    uniforms.studioFittingLayer.value=look.showFittingLayer!==false
     uniforms.tailored.value=body.engine==='epic'&&!!look.tailored
     uniforms.seamTension.value=(look.seamTension??70)/70
     const feet=look.footDetail

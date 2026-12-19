@@ -31,8 +31,8 @@ class PreviewOrbit extends OrbitControls {
 // standing routines, including the live phase before the bake arrives.
 export function updateFloorShadow(floor,geometry,frame,last,now,group){
   if(!floor.floor.visible)return 0
-  const playback=frame.blendPreview||isDynamicFrame(frame)
-  if(playback&&last&&now-last<100)return last
+  const playback=frame.blendPreview||frame.playPreview||isDynamicFrame(frame)
+  if(playback&&last&&now-last<(frame.playPreview?frame.playFloorInterval??250:100))return last
   floor.refresh(geometry,group,frame.preview)
   return playback?now:0
 }
@@ -141,7 +141,7 @@ export async function createStage(host,body,{panOnDrag=false}={}){
   let baseDistance=5,cameraState,cropDepth=0,cropGate=0,lensFar=camera.far
   const viewport=host.classList.contains('canvas-host')?host.parentElement:null
   const screenX=new T.Vector3()
-  const onRender=new Set(),onUpdate=new Set()
+  const onRender=new Set(),onUpdate=new Set(),onBeforeViewport=new Set()
   function spacing(){
     const first=figure.geometry.boundingBox,other=reference?.figure.geometry.boundingBox
     if(!other)return 0
@@ -239,6 +239,7 @@ export async function createStage(host,body,{panOnDrag=false}={}){
     const lens=camera
     lens.userData.studioViewport=!studioOnly
     try{
+      if(!studioOnly)for(const fn of onBeforeViewport)fn(renderer,scene,lens)
       if(preview&&!studioOnly){quality.cancel();preview()}
       else quality.draw(scene,lens,orbit,pipeline.look,studioOnly)
     }finally{lens.userData.studioViewport=true}
@@ -407,7 +408,7 @@ export async function createStage(host,body,{panOnDrag=false}={}){
     preview=draw
     if(cropGate)layoutGate()
   }
-  return {renderer,quality,setPreview,get camera(){return camera},setProjection,setLens,setOptics,padding,orbit,scene,frame,render,update,previewSurface,onRender,onUpdate,light,floor,figure,compare,clearComparison,
+  return {renderer,quality,setPreview,get camera(){return camera},setProjection,setLens,setOptics,padding,orbit,scene,frame,render,update,previewSurface,onRender,onUpdate,onBeforeViewport,light,floor,figure,compare,clearComparison,
     setCropDepth,get cropDepth(){return cropDepth},get cropGate(){return cropGate},
     get floors(){return reference?[floor.floor,reference.floor.floor]:[floor.floor]},
     get pipeline(){return pipeline},previewPipeline,

@@ -16,10 +16,71 @@ import {openBake} from '../dynamics/cache.js'
 import {download,slug,readFile,row,div,span,tool,button,select,choose,toggle,attr,pressed,h,info,clamp,icon} from './ui.js'
 import {voiceLibrary} from './voice-panel.js'
 import {voiceFps} from '../motion/voice.js'
+import {playEnvironment} from './play-environment.js'
+import {playFaceCapture} from './play-face-capture.js'
+import {playCamera} from './play-camera.js'
+import {sandboxState,movementKeys} from './play-sandbox.js'
+import {sandboxRetarget} from './play-retarget.js'
+import {qualitySet} from '../studio/quality.js'
+import {physicsControls,physicsSettings} from '../epic/breasts.js'
+import {isRigged} from '../rig/schema.js'
 import './motion.css'
 
 export function motionPlayback(ctx){
   const sequences=sequenceControls(ctx),paired='creator-sequence'
+  const cameraTest=playCamera(ctx),environment=playEnvironment(ctx),faceCapture=playFaceCapture()
+  let liveTest=false,testMotion='sandbox',testCamera='third',testSpeed=1
+  let testQuality='balanced',testRate=30,testContacts=false,testFace=false,testHair=true,testCloth='fast'
+  const sandbox=sandboxState(),mouse={yaw:0,pitch:0}
+  const previewQuality={balanced:qualitySet('High'),fast:qualitySet('Medium')}
+  for(const [id,q] of Object.entries(previewQuality)){
+    const p=q.profiles[q.selected]
+    Object.assign(p.flags,{PreviewScreenPercentage:id==='fast'?50:75,bTemporalAA:false,bDepthOfField:false,bGlobalIllumination:false,bLumenGlobalIllumination:false,bLumenReflections:false,bSubsurfaceScattering:false})
+    if(id==='fast')p.flags.bTransmissionForAllLights=false
+  }
+  let nextSolve=0,profileFrames=0,profileStart=0,profilePose=0,profileContact=0,profileView=0,profileText=''
+  const interactive=()=>liveTest&&testMotion==='sandbox'&&ctx.tab==='Animation'&&ctx.sub==='Play'
+  const running=()=>interactive()&&!!direction&&!loading&&!suspended&&!document.hidden
+  const canCapture=()=>liveTest&&enabled&&!!direction&&!loading&&!suspended&&!document.hidden&&ctx.tab==='Animation'&&ctx.sub==='Play'&&!!ctx.runtime.root?.head?.previewPose&&!!ctx.model?.head?.raw
+  const field=e=>e.target?.closest?.('input,textarea,select,button,[contenteditable=true],dialog')||document.querySelector('dialog[open]')
+  function clearInput(){sandbox.clear();drag=null}
+  let drag=null
+  window.addEventListener('keydown',e=>{
+    if(!running()||field(e)||e.ctrlKey||e.altKey||e.metaKey)return
+    if(e.code==='KeyV'&&!e.repeat){testCamera=testCamera==='pov'?'third':'pov';cameraTest.set(testCamera);e.preventDefault();e.stopImmediatePropagation();return}
+    if(movementKeys.has(e.code)){sandbox.press(e.code,true);e.preventDefault();e.stopImmediatePropagation()}
+  },true)
+  window.addEventListener('keyup',e=>{if(movementKeys.has(e.code))sandbox.press(e.code,false)},true)
+  window.addEventListener('blur',clearInput)
+  window.addEventListener('focusin',e=>{if(field(e))clearInput()},true)
+  document.addEventListener('visibilitychange',()=>{clearInput();if(document.hidden)faceCapture.stop()})
+  window.addEventListener('pagehide',()=>faceCapture.stop())
+  // Mouse drag is confined to the real 3D canvas; panel sliders stay usable.
+  window.addEventListener('pointerdown',e=>{
+    if(!running()||!['pov','third'].includes(testCamera)||e.button!==0||e.target!==ctx.stage?.renderer.domElement)return
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY};e.preventDefault();e.stopImmediatePropagation()
+    e.target.setPointerCapture?.(e.pointerId)
+    if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
+  },true)
+  window.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId||!running())return
+    mouse.yaw-=(e.clientX-drag.x)*.005
+    mouse.pitch=clamp(mouse.pitch-(e.clientY-drag.y)*.004,-.85,.85)
+    drag.x=e.clientX;drag.y=e.clientY;e.preventDefault();e.stopImmediatePropagation()
+  },true)
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(name,e=>{if(drag?.id===e.pointerId)drag=null},true)
+  function resetProfile(){nextSolve=profileStart=profileFrames=profilePose=profileContact=profileView=0;profileText=''}
+  function profile(p,c,v){
+    const now=performance.now();if(!profileStart)profileStart=now
+    profileFrames++;profilePose+=p;profileContact+=c;profileView+=v
+    if(now-profileStart>=1000){
+      const n=profileFrames
+      profileText=(n*1000/(now-profileStart)).toFixed(1)+' solves/s · pose '+(profilePose/n).toFixed(1)+' ms · contact '+(profileContact/n).toFixed(1)+' ms · viewport '+(profileView/n).toFixed(1)+' ms'
+      profileStart=now;profileFrames=profilePose=profileContact=profileView=0
+    }
+  }
+  function previewLook(){return !liveTest||testQuality==='original'?ctx.s.look:{...ctx.s.look,quality:previewQuality[testQuality]}}
+
   const voice=voiceLibrary(ctx)
   const voicePage=()=>ctx.tab==='Animation'&&ctx.sub==='Voice'
   const clips={...builtins,Footsie:footsie,...footTests}
@@ -130,8 +191,10 @@ export function motionPlayback(ctx){
       const cache=openBake(ready.bytes,ctx.model,ctx.runtime.root)
       player={pose:t=>({...cache.sample(t),baked:true})};rendered=-1;return
     }
-    player=animateIdentity(ctx.runtime.root,ctx.model,ctx.s,ready,{
-      ground:!ctx.dynamics.active()&&!ready.external,bodyTrack:bodyTrack(),faceTrack:selected==='Voice'||(selected===paired?!!ready.face:mode!=='body'||selected.endsWith('Pose'))
+    player=animateIdentity(ctx.runtime.root,ctx.model,ctx.s,liveTest?liveClip(ready):ready,{
+      ground:liveTest?true:!ctx.dynamics.active()&&!ready.external,bodyTrack:liveTest&&testMotion==='face'?false:bodyTrack(),
+      faceTrack:liveTest?(testFace||faceCapture.active):selected==='Voice'||(selected===paired?!!ready.face:mode!=='body'||selected.endsWith('Pose')),
+      ...(liveTest?{relaxFeet:testQuality==='original'&&testMotion!=='sandbox',...(testMotion==='sandbox'?{retargeter:sandboxRetarget(sandbox.state),previewLift:()=>sandbox.state.y}:{})}:{})
     })
     rendered=-1
   }
@@ -143,7 +206,8 @@ export function motionPlayback(ctx){
       ctx.crop='full'
       fit=true
     }
-    ctx.stage.update(frame,ctx.s.look,fit)
+    if(liveTest){environment.attach(interactive()||testMotion==='face'?ctx.stage:null);cameraTest.apply(frame,time,ready.length,interactive()?mouse:null)}
+    ctx.stage.update(frame,previewLook(),liveTest&&cameraTest.mode!=='orbit'?false:fit)
   }
   function draw(fit=false){
     if(!enabled||!player||suspended||time===rendered)return
@@ -185,18 +249,29 @@ export function motionPlayback(ctx){
     const at=solved?index/analysis.fps:ready.footsie?Math.round(time*ready.fps)/ready.fps:time
     const checkpoint=solved?analysis.before[index]:null
     if(checkpoint)player.physics?.restore(checkpoint.cages)
+    const begin=performance.now()
     const m=player.pose(at,!checkpoint&&!direction)
-    const result=ctx.dynamics.active()||ctx.dynamics.hasGarments()?ctx.dynamics.update(m,at,!direction||rendered<0||time<rendered,checkpoint?.contact):m
-    present(direction?{...result,hairPlayback:true}:result,fit)
+    const posed=performance.now()
+    // Regional cages already run inside player.pose(). The optional lab pass
+    // adds general tissue, joint and garment contact analysis on top.
+    const contacts=liveTest?testContacts:ctx.dynamics.active()||ctx.dynamics.hasGarments()
+    if(liveTest&&!contacts)ctx.dynamics.hide()
+    const result=contacts?ctx.dynamics.update(m,at,!direction||rendered<0||time<rendered,checkpoint?.contact):m
+    const solvedAt=performance.now()
+    const frame=liveTest?{...result,playPreview:true,playFastCloth:testCloth==='fast'&&!testContacts,playFloorInterval:testQuality==='original'?100:250,hairPlayback:!!direction&&testHair}:direction?{...result,hairPlayback:true}:result
+    present(frame,fit)
+    if(liveTest&&direction)profile(posed-begin,solvedAt-posed,performance.now()-solvedAt)
     rendered=time
     paintStrip()
     sync()
   }
   function pause(){
+    faceCapture.stop()
     if(selected==='Voice')ready?.audio?.pause()
     meterStart=measuredRate=null;framesDrawn=0
     const settle=direction&&takePlayer&&enabled&&!loading
     direction=0
+    clearInput();nextSolve=0
     cancelAnimationFrame(raf);raf=0;last=null
     cancelAnimationFrame(waiting);waiting=0
     if(settle){
@@ -224,6 +299,7 @@ export function motionPlayback(ctx){
       ready=null;selected=beforeVoice
     }
     clearPreview(cancel)
+    environment.detach();cameraTest.restore();liveTest=false;sandbox.reset();clearInput();resetProfile()
     const changed=enabled,wasClothing=clothing
     const updateBody=changed||dynamic
     if(dynamic){
@@ -250,12 +326,18 @@ export function motionPlayback(ctx){
     raf=0
     if(!direction||!enabled||loading)return
     if(!suspended&&!ctx.loading&&!document.hidden&&!baker.handoff){
-      const dt=last==null||takePlayer?.buffering?0:Math.min(.25,(now-last)*.001)
+      // Skip surplus solves, not renderer frames. A slow CPU still limits
+      // playback. Bound the live step below the regional solver reset limit.
+      if(liveTest&&nextSolve&&now<nextSolve){raf=requestAnimationFrame(tick);return}
+      if(liveTest){nextSolve=now+1000/testRate-2;faceCapture.update(now)}
+      const elapsed=last==null||takePlayer?.buffering?0:Math.max(0,(now-last)*.001)
+      const dt=Math.min(liveTest ? .09 : .25,elapsed)
+      if(interactive()){sandbox.environment(environment.settings.size,environment.boxes);sandbox.step(Math.min(.30,elapsed)*testSpeed,mouse.yaw)}
       const n=ready.length
       if(selected==='Voice')time=Math.min(n,ready.audio.currentTime)
-      else time+=direction*dt*(dynamic?1:selected===paired?sequences.rate:speed)
+      else time+=direction*dt*(liveTest?testSpeed:dynamic?1:selected===paired?sequences.rate:speed)
       if(time>n||time<0){
-        if(dynamic||selected===paired||repeat)time=(time%n+n)%n
+        if(liveTest||dynamic||selected===paired||repeat)time=(time%n+n)%n
         else{time=clamp(time,0,n);pause()}
       }
       try{draw()}catch(e){fail(e);return}
@@ -314,7 +396,7 @@ export function motionPlayback(ctx){
       direction=still?0:dir
       // The small authoring tests are live. For an exact paused Footsie
       // frame also solve locally, so an edit needn't bake the full loop.
-      if(!still&&!ready.footTest&&(!ready.footsie||direction)&&(!player||baker.pending||ready.footsie&&!takePlayer)){
+      if(!liveTest&&!still&&!ready.footTest&&(!ready.footsie||direction)&&(!player||baker.pending||ready.footsie&&!takePlayer)){
         prepareTake()
         if(loading){showPendingFootsie();return}
       }
@@ -323,7 +405,9 @@ export function motionPlayback(ctx){
     }catch(e){fail(e)}
   }
   function play(){
+    if(ctx.tab==='Animation'&&ctx.sub==='Play'&&!liveTest)return startTest()
     if(direction)return pause()
+    if(liveTest){if(!enabled||!player||loading)return;create();direction=1;last=null;begin();return}
     if(!dynamic)return start(voicePage()?'Voice':wantsSequences(ctx)?paired:selected)
     if(enabled){direction=1;begin()}
   }
@@ -494,7 +578,123 @@ export function motionPlayback(ctx){
       info('Includes solved body vertices and world joints. Reopen .uhmotion on this same character. Face tracks, hair and garments are separate.'))
     return area
   }
+  // Live diagnostic clips reuse the original retargeter and soft-body solver.
+  // The sway is a small synthetic pelvis offset, not a locomotion animation.
+  function liveClip(clip){
+    if(testMotion!=='sway'&&!faceCapture.active)return clip
+    return {...clip,sampler:options=>{
+      const sample=clip.sampler(options),pelvis=options.rig.jointNames.indexOf('pelvis')
+      const express=faceCapture.active?faceCapture.bind(options.rig,ctx.model.head?.raw):null
+      return time=>{
+        const keys=sample(time)
+        if(testMotion==='sway'&&pelvis>=0){
+          const phase=2*Math.PI*time/clip.length
+          keys.translations[3*pelvis]+=.024*Math.sin(31*phase)
+          keys.translations[3*pelvis+2]+=.009*Math.sin(62*phase)
+        }
+        if(express)express(keys.raw)
+        return keys
+      }
+    }}
+  }
+  async function startTest(){
+    if(ctx.fixed||isRigged(ctx.s)||ctx.s.engine!=='epic'||ctx.loading||ctx.comparing||ctx.dom.references.active){
+      ctx.notify('Use an editable Creator body in the normal viewport for Play tests.');return
+    }
+    stop();mode='both';liveTest=true
+    if(testMotion==='sandbox'&&!['pov','third'].includes(testCamera))testCamera='third'
+    mouse.yaw=mouse.pitch=0;sandbox.reset();resetProfile()
+    cameraTest.set(testCamera)
+    ctx.view.stop()
+    await start('Idle',1,0)
+  }
+  function playPanel(){
+    const area=div('param-body motion-panel')
+    paintStrip=()=>{}
+    if(ctx.fixed||isRigged(ctx.s)){
+      syncPanel=()=>{}
+      return div('param-body',div('pad',info('Play tests require an editable, unlocked Creator body.')))
+    }
+    const status=span('hint'),clock=span('hint'),hairStatus=span('hint'),perfStatus=span('hint')
+    const startButton=button('Play',()=>{document.activeElement?.blur?.();return liveTest&&enabled?play():startTest()},'Play','primary fill')
+    const stopButton=button('Stop / restore',()=>stop(),'Square','secondary fill')
+    const motion=select('Test motion',[['idle','Idle / breathing'],['sway','Body sway / balance test'],['sandbox','Keyboard sandbox · WASD'],['face','Face only · still body']],testMotion,next=>{
+      testMotion=next
+      if(liveTest)startTest()
+    })
+    const cams=select('Camera',[['orbit','Orbit / editor'],['pov','First-person POV'],['third','Third-person follow'],['turntable','Turnaround']],testCamera,next=>{
+      testCamera=next;cameraTest.set(next)
+      if(liveTest&&player){rendered=-1;draw()}
+    })
+    const rate=select('Playback speed',[['0.5','0.5×'],['1','1×'],['1.5','1.5×']],String(testSpeed),next=>{testSpeed=Number(next)})
+    function refreshLive(){
+      resetProfile()
+      if(liveTest&&player&&!loading){create();draw()}
+    }
+    const quality=select('Preview quality',[['fast','Performance · 50%'],['balanced','Balanced · 75%'],['original','Authored graphics']],testQuality,next=>{testQuality=next;refreshLive()})
+    const solveRate=select('Maximum solve rate',[['15','15 Hz'],['30','30 Hz'],['60','60 Hz']],String(testRate),v=>{testRate=Number(v);resetProfile()})
+    const clothQuality=select('Clothing preview',[['fast','Fast · fitted garments'],['accurate','Accurate · surface contact']],testCloth,v=>{testCloth=v;rendered=-1;if(liveTest&&player)draw()})
+    const contacts=toggle('Full Dynamics lab / garment contact',testContacts,v=>{testContacts=v;refreshLive()})
+    const face=toggle('Live facial animation',testFace,v=>{testFace=v;refreshLive()})
+    const hairDrive=toggle('Drive hair motion from playback',testHair,v=>{testHair=v;refreshLive()})
+    const keyboardHelp=div('stack',info('W A S D — move · Shift — run · Space — jump · V — camera · drag viewport to look. Approximate procedural gait in a bounded flat preview, not a game level. Click the viewport to leave input fields.'),button('Reset preview position',()=>{sandbox.reset();mouse.yaw=mouse.pitch=0;refreshLive()},'RotateCcw','secondary fill'))
+    const controls=[]
+    for(const [key,label] of [['breasts','Breast physics'],['glutes','Glute physics']]){
+      const get=()=>ctx.s.detail[key]?.physics
+      const on=()=>!!get()&&get().enabled!==false
+      const box=toggle(label,on(),value=>ctx.edit(s=>{
+        const region=s.detail[key]??={}
+        region.physics={...physicsSettings(region.physics),enabled:value}
+      }))
+      const fields=div('stack'),regionStatus=span('hint')
+      for(const c of physicsControls){
+        const input=h('input');input.type='range';input.min=0;input.max=100;input.step=1
+        input.setAttribute('aria-label',label+' '+c.label)
+        const number=span('hint')
+        input.oninput=()=>{number.textContent=input.value+'%'}
+        input.onchange=()=>ctx.edit(s=>{
+          const region=s.detail[key]??={}
+          region.physics={...physicsSettings(region.physics),enabled:on(),[c.id]:Number(input.value)}
+        })
+        fields.append(row(c.label,number),input)
+        controls.push(()=>{if(document.activeElement!==input)input.value=String(get()?.[c.id]??c.default);number.textContent=input.value+'%'})
+      }
+      controls.push(()=>{
+        box.querySelector('input').checked=on();fields.hidden=!on()
+        const cages=ctx.model?.rest?.[key==='breasts'?'breastCages':'gluteCages']
+        regionStatus.textContent=!on()?'Disabled':cages?.length?'Regional simulation ready':'Enabled — no compatible tissue cages found yet.'
+      })
+      area.append(div('pad stack',box,regionStatus,fields))
+    }
+    const capturePanel=faceCapture.panel({allowed:canCapture,changed:refreshLive})
+    const hair=toggle('Show hair',ctx.s.look.showHair!==false,on=>ctx.edit(s=>{s.look.showHair=on}))
+    area.prepend(div('pad stack',h('h3','','Play sandbox'),row('Motion',motion),row('Camera',cams),row('Speed',rate),div('split',startButton,stopButton),status,clock,keyboardHelp,
+      h('h3','','Preview performance'),row('Quality',quality),row('Solve cap',solveRate),row('Clothing',clothQuality),contacts,face,hairDrive,perfStatus,
+      info('Fast and Balanced are temporary graphics profiles; exported materials stay unchanged. Fast clothing skips per-frame surface projection on unpinned tailored pieces unless Full Dynamics is enabled; other garment types retain their original solve. Regional physics still run. Turning it off can allow garment intersections. Timings are CPU elapsed, not a GPU benchmark. Slow machines slow simulation to avoid large physics steps. Stop restores the authored pose and camera.')))
+    area.append(div('pad stack',hair,hairStatus,info('Hair movement depends on a compatible fitted groom. Hybrid mode is recommended for real-time testing.')))
+    syncPanel=()=>{
+      if(!area.isConnected&&enabled&&!liveTest)return
+      startButton.disabled=loading||ctx.loading
+      startButton.querySelector('span').textContent=liveTest&&direction?'Pause':liveTest&&enabled?'Resume':'Play'
+      stopButton.disabled=!liveTest&&!loading
+      status.textContent=loading?'Preparing live preview…':liveTest&&enabled?(direction?'Playing · live simulation':'Paused'):'Ready'
+      clock.textContent=liveTest?time.toFixed(2)+' s':''
+      keyboardHelp.hidden=testMotion!=='sandbox'
+      cams.querySelector('select').value=testCamera
+      perfStatus.textContent=profileText||'Play to measure pose, contact and viewport time.'
+      hair.querySelector('input').checked=ctx.s.look.showHair!==false
+      hairStatus.textContent=ctx.s.look.showHair===false||ctx.s.look.hair==='none'?'No visible hair — select a hairstyle in Hair Studio.':ctx.s.look.hair==='studio'?'Studio groom selected — live motion when supported.':'Preset hair — motion depends on its rig.'
+      for(const refresh of controls)refresh()
+      capturePanel.refresh()
+    }
+    area.append(capturePanel.area)
+    area.append(environment.panel(()=>{if(liveTest&&player&&!loading){rendered=-1;draw()}}))
+    ctx.watch(syncPanel);sync()
+    return area
+  }
   function panel(){
+    if(ctx.tab==='Animation'&&ctx.sub==='Play')return playPanel()
+    if(liveTest)stop()
     const area=div('param-body motion-panel')
     if(voicePage()){
       if(selected!=='Voice'&&(enabled||loading))stop()

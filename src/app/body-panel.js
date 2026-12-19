@@ -253,6 +253,19 @@ export function bodyParams(ctx){
   return panel
 }
 
+// Dedicated controls for the existing parametric soft-tissue engine.
+export function bodyPhysics(ctx){
+  if(ctx.s.engine!=='epic')return div('pad',note('Soft-body controls require an editable Creator body.'))
+  const fitting=toggle('Show fitting layer',ctx.s.look.showFittingLayer!==false,on=>ctx.edit(s=>{s.look.showFittingLayer=on}))
+  ctx.watch(()=>{fitting.querySelector('input').checked=ctx.s.look.showFittingLayer!==false})
+  const view=div('pad stack',fitting,info('Full viewport only: toggle the procedural fitting material for surface inspection. Actual clothing and exported materials are unchanged.'))
+  if(ctx.fixed)return div('param-body',view,div('pad stack',note('This fixed compatibility body cannot use regional physics. Save a copy before converting.'),
+    button('Fit parametric body',()=>ctx.convertFixed(),'UserRound','secondary fill')))
+  return div('param-body',view,div('pad',info('Enable a region, adjust the physical response, then preview motion. Both regions share the same body preview.')),
+    section(ctx,'Breast physics',torsoPanel(ctx,[],null,unitFactor,false,{shapeOnly:true}),true),
+    section(ctx,'Glute physics',torsoPanel(ctx,[],null,unitFactor,true,{shapeOnly:true}),true))
+}
+
 const groups={
   'Upper body':['head','posture','deltoid','armProfile','forearmProfile','hands'],
   'Torso':['abdomen','taper'],

@@ -156,9 +156,9 @@ export function referenceBoard(ctx,stage,viewport,mount){
     if(layer.selectedOptions[0]?.disabled)layer.value='skin'
     layer.disabled=appearance.disabled=!facePairs[0].item()
   }
-  async function runFit(pair,mode=scope.value){
+  async function runFit(pair,mode=scope.value,explicitPairs=null){
     const multi=!face&&['both','body','pose','glutes','outline'].includes(mode)
-    const selected=(multi?bodyPairs:pair?[pair]:visiblePairs()).filter(p=>p.item())
+    const selected=(explicitPairs??(multi?bodyPairs:pair?[pair]:visiblePairs())).filter(p=>p.item())
     const wasFace=face,state=ctx.s
     if(ctx.loading||!selected.length)return
     if(face&&mode==='mouth'&&selected.some(p=>p.angle==='Front'))return fitPhoto(ctx,true)
@@ -712,6 +712,7 @@ export function referenceBoard(ctx,stage,viewport,mount){
     if(p?.camera&&(!p.item()||fade<100))return {element:p.top,camera:p.camera,mesh:p.armEnabled?p.armView?.mesh:undefined}
   }
   return {frameRegion,paintRig,runFit,runAppearance,attach,sync,shortcut,openOrClose,close,showFaces,
+    runFaceStudioFit:mode=>face&&active&&['shape','face'].includes(mode)?runFit(null,mode,facePairs):undefined,
     navigation:[navigation],actions:[changeSet,guide],strip:controls,surface,zoom:zoomViews,fit:fitViews,
     get locked(){return !!marks},
     get scale(){

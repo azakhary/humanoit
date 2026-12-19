@@ -2,7 +2,7 @@ import {gluteControls,gluteSettings} from '../epic/glutes.js'
 import {breastControls,breastSettings,physicsControls,physicsSettings} from '../epic/breasts.js'
 import {button,choose,div,fmt,slider,span,toggle} from './ui.js'
 
-export function torsoPanel(ctx,measurements,pin,factor,lower){
+export function torsoPanel(ctx,measurements,pin,factor,lower,{shapeOnly=false}={}){
   const key=lower?'glutes':'breasts',label=lower?'Glute':'Breast'
   const tab=lower?'gluteTab':'breastTab',selection=lower?'gluteSide':'breastSide'
   const validate=lower?gluteSettings:breastSettings
@@ -68,7 +68,7 @@ export function torsoPanel(ctx,measurements,pin,factor,lower){
   })
   const physics=()=>ctx.s.detail[key]?.physics
   const enabled=()=>!!physics()&&physics().enabled!==false
-  const enable=toggle(lower?'Glute physics':'Soft-body physics',enabled(),on=>ctx.edit(s=>{
+  const enable=toggle(lower?'Glute physics':shapeOnly?'Breast physics':'Soft-body physics',enabled(),on=>ctx.edit(s=>{
     const shape=s.detail[key]??={}
     shape.physics=physicsSettings(shape.physics)
     if(!on)shape.physics.enabled=false
@@ -89,7 +89,7 @@ export function torsoPanel(ctx,measurements,pin,factor,lower){
     const row=slider(ctx,{...c,min:0,max:100,step:1,unit:'%'},()=>physics()?.[c.id]??c.default,set,{
       inspect:{side},aria:label+' '+c.label.toLowerCase(),tip:c.tip,saved:s=>s.detail[key]?.physics?.[c.id]??c.default
     })
-    row.dataset.search=label+' physics '+label+' '+c.label
+    row.dataset.search=keywords+' physics '+label+' '+c.label
     return row
   })
   const group=div('breast-physics',fields)
@@ -115,10 +115,12 @@ export function torsoPanel(ctx,measurements,pin,factor,lower){
     })
     fabric.push(tailored,tension)
   }
-  const body=div('torso-controls',switcher,
-    div('torso-measures',measurements),
-    div('breast-controls',div('breast-tools',select,reset),...controls,readings,div('breast-tools',enable,preview),group,...fabric))
+  const motionTools=div('breast-tools',enable,preview)
+  const shapeTools=div('breast-tools',select,reset)
+  const body=div('torso-controls',shapeOnly?null:switcher,
+    shapeOnly?null:div('torso-measures',measurements),
+    div('breast-controls',...(shapeOnly?[motionTools,group,shapeTools,...controls,readings,...fabric]:[shapeTools,...controls,readings,motionTools,group,...fabric])))
   body.dataset.region=key
-  body.dataset.page=ctx[tab]??'measure'
+  body.dataset.page=shapeOnly?'shape':ctx[tab]??'measure'
   return body
 }

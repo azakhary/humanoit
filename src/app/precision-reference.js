@@ -1,6 +1,7 @@
 import {button,choose,div,info,readFile,section,slider,titleRow,toggle} from './ui.js'
 import {faceAngles,facePlacement,photoRotation} from './reference-data.js'
 import {faceDocument} from '../precision/document.js'
+import {isRigged} from '../rig/schema.js'
 
 export function referenceFitDocument(ctx){
   const doc=faceDocument(ctx.s.head,ctx.s.look,ctx.s.name)
@@ -49,7 +50,40 @@ export function referencePanel(ctx,ui){
     info('Use Split or Overlay in the preview while editing. Photos and alignment save with the project.'),
     choose('Reference angle',faceAngles,angle,v=>{orient(v);ctx.panel(true)}),
     button(image?'Replace image':'Choose image',chooseImage,'Image','secondary fill'))
-  const out=[top]
+  const ready=()=>faceAngles.map(a=>board.facePair(a)).filter(p=>p.item())
+  const run=async(mode)=>{
+    if(ctx.loading||ctx.pending||isRigged(ctx.s))return
+    if(ctx.motion.active||ctx.comparing)return ctx.notify('Stop playback and close Compare before fitting.',true)
+    const state=ctx.s
+    try{
+      await board.showFaces()
+      if(ctx.s!==state)return
+      const pairs=ready()
+      if(!pairs.some(p=>p.angle==='Front'))return ctx.notify('Add a front face photo first.',true)
+      for(const p of pairs){
+        await p.asset.sync(p.item())
+        const img=p.layer.querySelector('img')
+        if(!img.src)return ctx.notify('Reference is loading. Try again shortly.',true)
+        await img.decode()
+      }
+      if(ctx.s!==state||ctx.loading||ctx.pending)return
+      if(mode==='skin')await board.runAppearance('complexion')
+      else await board.runFaceStudioFit(mode)
+    }catch(e){ctx.error(e)}
+  }
+  const fitShape=button('Fit editable face',()=>run('shape'),'ScanFace','primary fill')
+  const fitPitch=button('Fit face + head pitch',()=>run('face'),'Scan','secondary fill')
+  const skin=button('Fit skin appearance',()=>run('skin'),'Palette','secondary fill')
+  for(const btn of [fitShape,fitPitch,skin])btn.disabled=!board.facePair('Front').item()||isRigged(ctx.s)
+  const studio=div('pad stack pro-reference',titleRow('Reference Studio'),
+    info('Import a neutral front portrait and optional left/right profiles. Fit native editable geometry using local landmarks, then review the result.'),
+    ...faceAngles.map(a=>button((board.facePair(a).item()?'Replace ':'Add ')+a+' photo',async()=>{
+      const file=await readFile('image/png,image/jpeg,image/webp')
+      if(file)await board.facePair(a).asset.add(file)
+    },'Image','secondary fill')),
+    fitShape,fitPitch,skin,
+    info('Requires installed face landmark assets. Fits existing geometry; does not generate a new mesh or infer an exact hidden profile. Undo restores the previous edit.'))
+  const out=[studio,top]
   if(image){
     const edit=(write,phase='commit')=>{
       ctx.edit(s=>write(s.attachments[pair.key]),phase,{scene:false})

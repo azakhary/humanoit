@@ -13,7 +13,7 @@ import {facePlayer} from './face-player.js'
 import {digitControls} from '../extremities/controls.js'
 import {createRetargeter} from './retarget.js'
 
-export function animateIdentity(body,model,s,clip,{bodyTrack=true,faceTrack=true,captureLocal=false,ground=!clip.external,retargeter=createRetargeter}={}){
+export function animateIdentity(body,model,s,clip,{bodyTrack=true,faceTrack=true,captureLocal=false,ground=!clip.external,retargeter=createRetargeter,previewLift=null,relaxFeet=true}={}){
   const bodyMoves=!!clip.body&&bodyTrack
   const face=!clip.footTest&&(!clip.external||clip.face)&&faceTrack&&facePlayer(body,model,s.head,bodyMoves)
   const sample=clip.sampler({rig:body})
@@ -26,7 +26,7 @@ export function animateIdentity(body,model,s,clip,{bodyTrack=true,faceTrack=true
   const d=new Float64Array(body.jointNames.length*9)
   const shades=new Float32Array(model.positions.length)
   let frame,at
-  const relax=bodyMoves&&!capture&&!captureLocal&&airToes(body,model,s.digits)
+  const relax=relaxFeet&&bodyMoves&&!capture&&!captureLocal&&airToes(body,model,s.digits)
   const physics=bodyMoves?softBodyMotion(body,model.rest):null
   function pose(time,seek=false){
     const keys=sample(time)
@@ -40,6 +40,14 @@ export function animateIdentity(body,model,s,clip,{bodyTrack=true,faceTrack=true
       const rest=surface?{...model.rest,...surface}:model.rest
       const options={channels:d,clearance:false,ground,captureLocal,correctives:s.correctives,detail:s.custom?s.detail:null}
       const result=capture?capture(keys,rest,d,options):rig(rest,'a',options)
+      // Optional Play-only lift after the normal ground snap. Move the same
+      // world-space channels used by the body, hair and regional cages.
+      const lift=previewLift?.()??0
+      if(Number.isFinite(lift)&&lift>0){
+        for(let i=1;i<result.positions.length;i+=3)result.positions[i]+=lift
+        for(let i=1;i<result.joints.length;i+=3)result.joints[i]+=lift
+        if(result.skinMatrices)for(let i=7;i<result.skinMatrices.length;i+=12)result.skinMatrices[i]+=lift
+      }
       physics?.apply(result,time,seek)
       current={...model,...result,seated:!!seated,planted:clip.planted,rightToe:clip.rightToe,rest,restPositions:rest.positions,head:rest.head}
       if(keys.stance!=null)current.stance=keys.stance

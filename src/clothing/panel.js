@@ -1,3 +1,5 @@
+import {createPattern} from './pattern.js'
+import {resizeGeneratedPattern} from './generated-pattern.js'
 import {digitNames,digitLabel} from '../extremities/measure.js'
 import {hasClothing} from './visibility.js'
 import {garmentDevice,pulloverOptimizer} from './cloth-host.js'
@@ -7,7 +9,7 @@ import {browserAccessories,installedAccessories} from '../content/accessory-libr
 import {accessoryEditor,accessoryThumbnail} from './accessory-editor.js'
 import {attr,button,choose,div,h,icon,info,pressed,readFile,section,select,span,titleRow,tool} from '../app/ui.js'
 import {addGarment,createWardrobe,duplicateGarment,fabrics,moveGarment,removeGarment,
-  resetRegion,selectedGarment,setFabric,templates} from './wardrobe.js'
+  resetRegion,selectedGarment,setFabric,editRegion,templates} from './wardrobe.js'
 import {applyZfab} from './wardrobe-zfab.js'
 import {garmentFields} from './panel-fields.js'
 import {damageRegions,supportsContact,isTop,garmentSlot,usesPulloverGrid} from './definitions.js'
@@ -28,6 +30,33 @@ function imports(ctx){
     load.setAttribute('aria-expanded',String(!file.hidden))
   },'Upload','secondary small'),{'aria-expanded':'false'})
   return {load,file}
+}
+
+function garmentGenerator(ctx,add){
+  let kind='shirt',fabric='jersey'
+  const name=attr(h('input'),{type:'text',placeholder:'Optional garment name','aria-label':'Generated garment name',maxlength:'80'})
+  const color=attr(h('input'),{type:'color',value:'#48667a','aria-label':'Garment color'})
+  const width=attr(h('input'),{type:'range',min:85,max:120,value:100,step:1,'aria-label':'Pattern width'})
+  const length=attr(h('input'),{type:'range',min:85,max:120,value:100,step:1,'aria-label':'Pattern length'})
+  const w=span('hint','100%'),l=span('hint','100%'),status=span('hint')
+  width.oninput=()=>{w.textContent=width.value+'%'}
+  length.oninput=()=>{l.textContent=length.value+'%'}
+  const form=div('stack',titleRow('Garment Generator'),
+    select('Garment cut',[['shirt','Sleeveless top'],['skirt','Flared skirt'],['dress','Dress']],kind,v=>{kind=v}),
+    name,select('Fabric',Object.entries(fabrics).map(([id,f])=>[id,f.name]),fabric,v=>{fabric=v}),
+    div('line',span('line-label','Color'),color),div('line',span('line-label','Width'),w),width,
+    div('line',span('line-label','Length'),l),length,
+    button('Generate editable garment',()=>{
+      try{
+        const pattern=resizeGeneratedPattern(createPattern(kind),Number(width.value),Number(length.value))
+        add(s=>{
+          const item=addGarment(s.wardrobe??=createWardrobe(),kind,{name:name.value.trim()||'Generated '+kind,pattern})
+          setFabric(item,'whole',fabric);editRegion(item,'whole','material','color',color.value)
+          visible(s)
+        })
+      }catch(e){status.textContent=e.message||String(e)}
+    },'Plus','primary fill'),status,info('Creates a new sewn pattern using the existing garment solver. Edit the cut and material after generation. Not AI image-to-clothing.'))
+  return form
 }
 
 export function garmentLibrary(ctx){
@@ -79,7 +108,7 @@ export function garmentLibrary(ctx){
     pieces.replaceChildren(...rows.map(card))
   })
   return div('param-body garment-inspector',div('garment-header stack',
-    featuredLooks(ctx),titleRow('Add garment',filter),pieces,
+    featuredLooks(ctx),garmentGenerator(ctx,add),titleRow('Add garment',filter),pieces,
     div('garment-sources',button('New accessory',()=>accessoryEditor(ctx),'Plus','secondary small'),
       button('Packages',()=>ctx.preferences('packages'),'Box','secondary small')),
     browserAccessories().active().map(collection),remote,

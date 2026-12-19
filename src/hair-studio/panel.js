@@ -1,5 +1,6 @@
 import {div,h,button,info,titleRow,choose,slider,picker,select,row,toggle,section,readFile,attr} from '../app/ui.js'
 import {saveAsset} from '../app/storage.js'
+import {preference} from '../app/preferences.js'
 import {settings,regions,stride,defaultAccent} from './curves.js'
 import {detailDefaults} from './strand-detail.js'
 import {adaptiveStrands} from './strand-preview.js'
@@ -126,6 +127,47 @@ export function hairPanel(ctx,colors){
     const checkPlacement=!key&&file!=='sample'&&!data.fit
     await preview({...settings('custom'),pending:true,fit},data,file.name||'Practice bob',data.color,checkPlacement)
   }
+  async function fromDesign(spec){
+    if(preference('hideResearchHair'))throw Error('Research-only hair is hidden in Settings → Export → Asset use.')
+    const [{designHair,finishDesign},{authorHair}]=await Promise.all([import('./design/fit.js'),import('./author.js')])
+    if(!alive())return
+    const {recipe}=designHair(spec)
+    const {groom,data,color,name}=authorHair(recipe)
+    finishDesign(groom,spec)
+    if(alive())await preview(groom,data,name,color,false)
+  }
+  function proceduralDesigner(){
+    const spec=ui.popeyeDesign??={family:'waves',color:'#563b2e',part:8,lift:12,spread:8,seed:42}
+    const status=attr(info(''),{role:'status'})
+    const numeric=(label,key,min,max)=>{
+      const field=attr(h('input'),{type:'number',min,max,step:1,'aria-label':label})
+      field.value=spec[key]
+      field.onchange=()=>{spec[key]=Math.max(min,Math.min(max,Number.isFinite(field.valueAsNumber)?field.valueAsNumber:spec[key]));field.value=spec[key]}
+      return row(label,field)
+    }
+    const color=attr(h('input'),{type:'color','aria-label':'Base hair color'})
+    color.value=spec.color;color.oninput=()=>{spec.color=color.value}
+    const generate=button('Preview 3D hairstyle',null,'Sparkles','primary fill')
+    const importDesign=button('Import measured design JSON',null,'Upload','secondary fill')
+    async function run(action){
+      generate.disabled=importDesign.disabled=true
+      status.textContent='Preparing editable strands…'
+      try{await action();if(alive())status.textContent=''}catch(e){if(alive())status.textContent=e.message}
+      finally{if(alive())generate.disabled=importDesign.disabled=false}
+    }
+    generate.onclick=()=>run(()=>fromDesign({...spec,name:'Popeye '+spec.family}))
+    importDesign.onclick=()=>run(async()=>{
+      const file=await readFile('.json')
+      if(!file)return
+      if(file.size>1e6)throw Error('Choose a design JSON under 1 MB.')
+      await fromDesign(JSON.parse(await file.text()))
+    })
+    return div('popeye-design stack',titleRow('Procedural Hair Designer'),
+      info('Generate an editable hairstyle locally, without a portrait AI service. Choose a family, then refine the preview. Imported measurement files may include front and profile outlines.'),
+      row('Hair family',select('Hair family',['bob','straight','layers','waves','curls','crop','ponytail','bun','braid'],spec.family,v=>{spec.family=v})),
+      row('Base color',color),numeric('Part (mm)','part',-48,48),numeric('Crown lift (mm)','lift',0,40),numeric('Spread (mm)','spread',-12,40),numeric('Variation seed','seed',0,4294967295),
+      generate,importDesign,status,info('Strand-only output retains the existing research-only restrictions. For direct image fitting use the portrait tools above.'))
+  }
   async function fromPortrait(buffer,edge){
     const {fitSafeHair,portraitChoice}=await import('./safe-hair.js')
     if(!alive())return
@@ -182,6 +224,7 @@ export function hairPanel(ctx,colors){
       choose('Hair tools',['Edit','Motion','Bake'],ui.page,switchTo,'groom-tabs'))
   }else if(!draft){
     area.append(createPanel(ctx,ui,(file,key)=>load(file,key,true),abort.signal,fromPortrait))
+    if(!preference('hideResearchHair'))area.append(proceduralDesigner())
     const local=div('stack',
       button('Clean mannequin GLB',guard(ctx,async()=>load(await readFile('.glb'),'lime')),'Scan','secondary fill'),
       button('Try a practice wig',guard(ctx,()=>load('sample')),'Box','secondary fill'))

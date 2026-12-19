@@ -120,7 +120,7 @@ export function createTailored(body,item,{refresh,identity,prepared}={}){
     normals(out,cut.indices,normal.array)
     normal.needsUpdate=true
   }
-  let cutId,settings,legacyFit,applied,delta,original,rotations
+  let cutId,settings,legacyFit,applied,delta,original,rotations,previousFast=false
   const still=templates[item.type].stretchFit?null:restFit({pullover:usesPulloverGrid(item.type)})
   let supports=[]
   // The dependency follows the lower cut and fit (including its adjustments),
@@ -270,7 +270,11 @@ export function createTailored(body,item,{refresh,identity,prepared}={}){
       current=match&&drape.offsets.length===base.length/3*8&&drape.rotations.length===rotations.length?drape:null
       if(usesPulloverGrid(item.type))mesh.userData.preSettled=!!current
     }else current=still.choose(drape,settings,rotations,base.length,rest)
-    let moved=!last||current!==applied,same=true
+    // Only this temporary Play preview may skip surface projection. Pinned
+    // or dragged layers retain the original precise path.
+    const fast=frame.playPreview===true&&frame.playFastCloth===true&&!pins.size&&!drag
+    let moved=!last||current!==applied||fast!==previousFast,same=true
+    previousFast=fast
     if(current!==applied){
       applied=current
       delta=applied?readDrape(applied):null
@@ -300,8 +304,8 @@ export function createTailored(body,item,{refresh,identity,prepared}={}){
         collar?.(frame,base)
         nightDesigns[item.type]?.pose?.(cut,ref,frame,body,base,item)
       }
-      const tree=bodyColliders(support,{positions:p})[0].tree
-      project(tree,base,contacts,nightDesigns[item.type]?.clearance)
+      const tree=fast?null:bodyColliders(support,{positions:p})[0].tree
+      if(tree)project(tree,base,contacts,nightDesigns[item.type]?.clearance)
       if(applied){
         original.set(base)
         if(rotations.every((v,i)=>Math.abs(v-applied.rotations[i])<1e-6)){
@@ -309,7 +313,7 @@ export function createTailored(body,item,{refresh,identity,prepared}={}){
         }else{
           pose??=bind(body,ref,cut.positions)
           pose.drape(frame,base,delta,applied.rotations)
-          project(tree,base,null,nightDesigns[item.type]?.clearance)
+          if(tree)project(tree,base,null,nightDesigns[item.type]?.clearance)
         }
       }
     }
