@@ -246,6 +246,29 @@ function walk(b,s,h){
   s.age+=h
 }
 
+// Plan once, not as a correction to the measured ground force. Approximate
+// the knee lever by the distance to the hip–ankle line at the initial
+// stance bend. Compare the peak of a half-sine carrying one step's weight
+// impulse with nominal extensor moment. Allow up to 5% longer support;
+// strength, cadence and the impulse budget are unchanged.
+function runContact(b,period,bend){
+  const nominal=.22,cap=1.05*nominal,impulse=b.total*gravity*period
+  let duration=nominal
+  for(let i=0;i<2;i++){
+    const {knee,t:{femur,shin}}=b.legs[i]
+    const span=Math.hypot(shin*Math.sin(bend),femur+shin*Math.cos(bend))
+    const lever=femur*shin*Math.sin(bend)/span
+    let moment=0
+    for(const m of b.units[i]){
+      const arm=(m.i===knee.id?m.r:0)+(m.j===knee.id?m.s:0)
+      if(arm<0)moment-=arm*m.max
+    }
+    if(!moment)return cap
+    duration=Math.max(duration,Math.PI*.5*impulse*lever/moment)
+  }
+  return Math.min(duration,cap)
+}
+
 function runStart(b,s){
   const {g}=s,{q,v,fit}=b
   const t=fit.sides[0],speed=g.speed
@@ -258,6 +281,7 @@ function runStart(b,s){
   q[21]=-.72
   v[16]=5;v[17]=-2.7;v[18]=1.1;v[21]=-4.2
   q[1]=.012+t.sole+t.femur*Math.cos(.36)*Math.cos(q[7])+t.shin*Math.cos(.53)*Math.cos(q[7])
+  s.contact=runContact(b,g.period,q[9])
   s.stance=0;s.age=.108;s.bias=0;s.last=0;s.duration=g.period;s.double=-.104
   s.air=false
 }
@@ -299,7 +323,7 @@ function running(b,s,h){
   // a step. Its first and second integrals give the speed and height
   // errors to feed back. Allow for the cargo's contribution to CoM
   // height, and anticipate the delay between excitation and contraction.
-  const contact=.22,now=s.age+.025
+  const contact=s.contact,now=s.age+.025
   const apex=.979+1.21*(fit.leg-.811)+.94*(b.payload.p[1]-c[1])*b.cargo.kg/total
   const phase=clamp(now/contact,0,1)
   const load=(g.period*gravity/contact)*Math.PI*.5*Math.sin(Math.PI*phase)

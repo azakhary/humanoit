@@ -12,6 +12,8 @@ This is an isolated experiment with a free base, not a pose generator for saved 
 2. The controller estimates support and swing from the current state. A small least-squares system requests effort; bounded recruitment and activation dynamics turn that request into muscle tension. Contact in the plant, not the predicted wrench, supplies support. The displayed value integrates both 240 Hz substeps. No readout filter adds a force after touchdown.
 3. The rig adapter converts solved link orientations to local joint rotations, then skins the fitted mesh. Detail in the mesh is not a second collision solver.
 
+At the start of a run, the controller estimates the knee moment needed for the planned support pulse. It uses the initial bend and the nominal extensor capacity of the limiting leg, not a body-mass cutoff. When needed it spreads the same target impulse over up to 231 ms instead of 220 ms. This leaves room for swing without making a heavier body stronger. Actual contact timing still comes from the pads, and the runner can still fall.
+
 The synthetic tests reproduce a trajectory by replaying only the excitation vectors in a fresh plant, with the same initial conditions and impulse. Run `node --test tests/dynamics/muscle-drive.test.mjs` without local assets.
 
 ## Limits
