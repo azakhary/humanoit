@@ -24,9 +24,10 @@ function useKeys(){
 
 function Provider({id,name,icon:Icon,keys,allowed,requesting,toggle,settings,children}){
   const disabled=keys?.[id+'Enabled']===false||(id==='tripo'&&keys?.tripoMulti===false)
-  const status=keys===undefined?'Checking…':!keys?'Check settings':!keys[id]?'Add API key':
-    disabled?'Enable in settings':'Key saved'
-  const ready=keys?.[id]&&!disabled
+  const mcp=keys?.[id+'Source']==='mcp'
+  const status=keys===undefined?'Checking…':!keys?'Check settings':!mcp&&!keys[id]?'Add API key':
+    disabled?'Enable in settings':mcp?'Using MCP':'Key saved'
+  const ready=(mcp||keys?.[id])&&!disabled
   const label=id==='gemini'?'Allow the assistant to send references to Gemini for paid image generation for this wizard, including after reload':
     'Allow paid Tripo scans for this wizard. Approving the ten views starts a detailed head scan with the paired assistant.'
   return <div className="hw-provider">

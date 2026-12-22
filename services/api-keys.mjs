@@ -3,12 +3,15 @@ import {randomUUID} from 'node:crypto'
 import {humanoitPaths} from './humanoit-home.mjs'
 import {join} from 'node:path'
 import {createRequire} from 'node:module'
+import * as mcpProviders from './mcp-providers.mjs'
 
 const dataDir=()=>humanoitPaths().settings
 // Missing switches preserve the behavior of existing installations.
 const switches=['geminiEnabled','geminiHair','geminiLips','tripoEnabled','tripoSingle','tripoMulti']
+// Each provider runs on its saved API key (the default) or through MCP.
+const sources=['geminiSource','tripoSource']
 const valid=data=>data&&typeof data==='object'&&!Array.isArray(data)&&Object.entries(data).every(([id,key])=>
-  switches.includes(id)?typeof key==='boolean':['gemini','tripo'].includes(id)&&(key===null||typeof key==='string'&&/^[!-~]{1,1024}$/.test(key)))
+  switches.includes(id)?typeof key==='boolean':sources.includes(id)?key==='key'||key==='mcp':['gemini','tripo'].includes(id)&&(key===null||typeof key==='string'&&/^[!-~]{1,1024}$/.test(key)))
 
 // Local, infrequent operations. Read on demand so dev, preview and restarted
 // servers share changes without rebuilding services or resetting paid job IDs.
@@ -28,12 +31,13 @@ export function keyStore(dir=dataDir()){
     const data=read()
     const result={gemini:!!data.gemini,tripo:!!data.tripo}
     for(const key of switches)if(typeof data[key]==='boolean')result[key]=data[key]
+    for(const key of sources)if(data[key]==='mcp')result[key]='mcp'
     return result
   }
   function save(changes){
     if(!valid(changes)||!Object.keys(changes).length)throw Error('Invalid API keys.')
     const keys={...read(),...changes}
-    for(const id of Object.keys(keys))if(keys[id]===null)delete keys[id]
+    for(const id of Object.keys(keys))if(keys[id]===null||sources.includes(id)&&keys[id]==='key')delete keys[id]
     mkdirSync(dir,{recursive:true,mode:0o700})
     chmodSync(dir,0o700)
     const tmp=join(dir,randomUUID()+'.tmp')
@@ -43,7 +47,7 @@ export function keyStore(dir=dataDir()){
     }finally{rmSync(tmp,{force:true})}
     return status()
   }
-  return {read,status,save}
+  return {dir,read,status,save}
 }
 
 export function providerConfig(server,store=keyStore()){
@@ -61,7 +65,7 @@ export function providerConfig(server,store=keyStore()){
   }
 }
 
-export function keysMiddleware(store=keyStore()){
+export function keysMiddleware(store=keyStore(),mcp=mcpProviders){
   return async(req,res)=>{
     res.setHeader('Cache-Control','no-store')
     res.setHeader('Content-Type','application/json')
@@ -73,8 +77,10 @@ export function keysMiddleware(store=keyStore()){
     if(!local||req.headers['x-humanoit']!=='settings'||(!sameOrigin&&(origin||req.method!=='GET')))
       return fail(403,'Local editor access only.')
     try{
-      if(req.url!=='/')return fail(404,'Unknown settings request.')
-      if(req.method==='GET')return res.end(JSON.stringify(store.status()))
+      // /mcp reports whether Flow MCP is installed and Tripo MCP is signed in.
+      const connections=req.url==='/mcp'
+      if(req.url!=='/'&&!connections)return fail(404,'Unknown settings request.')
+      if(req.method==='GET')return res.end(JSON.stringify(connections?mcp.mcpStatus(store.dir):store.status()))
       if(req.method!=='POST'||!/^application\/json(?:;|$)/i.test(req.headers['content-type']))return fail(400,'Expected JSON.')
       const chunks=[]
       let size=0
@@ -85,6 +91,16 @@ export function keysMiddleware(store=keyStore()){
       }
       let changes
       try{changes=JSON.parse(Buffer.concat(chunks))}catch{return fail(400,'Invalid settings.')}
+      if(connections){
+        // Sign-in opens the user's browser and waits for their approval.
+        const action={'tripo-login':mcp.tripoLogin,'tripo-logout':mcp.tripoLogout}[changes?.action]
+        if(!action)return fail(400,'Unknown connection request.')
+        try{return res.end(JSON.stringify(await action(store.dir)))}
+        catch(e){
+          if(e?.name==='McpError')return fail(400,e.message)
+          throw e
+        }
+      }
       if(!valid(changes)||!Object.keys(changes).length)return fail(400,'Check the integration settings and API keys.')
       res.end(JSON.stringify(store.save(changes)))
     }catch{
