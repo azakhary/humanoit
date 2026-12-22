@@ -390,6 +390,7 @@ export function applyLowerLeg(body,rest,frame,digits,loads,pressure,motion){
     const response=gain('calfResponse')*leg.transmission
     let state
     if(motion?.undo)state=frame.calfMotion?.[i]
+    else if(response&&motion?.muscleDrive)state={drive:motion.muscleDrive(i,sample.drive)}
     else if(response&&Number.isFinite(motion?.time)){
       const previous=motion.previous?.[i]
       state=motion.replay&&previous?previous:calfStep(previous,motion.time,sample,motion.settings,calfStiffness(digits,side))

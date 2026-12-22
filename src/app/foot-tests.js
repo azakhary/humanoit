@@ -18,6 +18,12 @@ export function footTestsPanel(ctx){
       if(ctx.tab==='Feet'&&panel.isConnected)openCalfLab(ctx)
     }catch(error){ctx.error(error)}
   },'','chip','Compare muscle forces and soft contact on the current lower leg')
+  const free=button('Balance',async()=>{
+    try{
+      const {openBalanceLab}=await import('./balance-lab.js')
+      if(ctx.tab==='Feet'&&panel.isConnected)openBalanceLab(ctx)
+    }catch(error){ctx.error(error)}
+  },'','chip','Disturb a freely balancing body without a motion clip')
   const entries=[...Object.entries(footTests),['Footsie',{label:'Footsie 2'}]]
   let prior
   function restore(){
@@ -62,7 +68,7 @@ export function footTestsPanel(ctx){
     m.redraw()
   },'','chip','Compare a firmer calf at the same body weight')
   const panel=div('stack',titleRow('Test motion',calf,inspect),
-    attr(div('chip-grid',[...buttons,mechanics]),{role:'group','aria-label':'Foot motion tests'}),bar,brace,balance)
+    attr(div('chip-grid',[...buttons,mechanics,free]),{role:'group','aria-label':'Foot motion tests'}),bar,brace,balance)
   function refresh(){
     const active=m.feet&&(m.active||m.loading)
     bar.hidden=!active
