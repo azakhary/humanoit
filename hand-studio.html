@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#110f0d">
+  <title>Hand Studio · Humanoit</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23110f0d'/%3E%3Cpath d='M9 6V26M23 6V26M9 16H23' stroke='%23e8c28d' stroke-width='3'/%3E%3C/svg%3E">
+  <style>@font-face{font-family:'Manrope Variable';src:url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');font-weight:200 800}
+  body{margin:0;background:#110f0d;color:#fcf2e5}</style>
+</head>
+<body>
+  <main id="studio"></main>
+  <script type="module">
+    import license from './src/hand-studio/WebXR-LICENSE.md?raw'
+    import {mountStudio} from './src/hand-studio/studio.js'
+    import {createViewer} from './src/hand-studio/viewer.js'
+    mountStudio(document.querySelector('#studio'),{viewer:createViewer,poses:['Relax','Fan','Curl'],brand:'Humanoit',editPose:true})
+    const credit=document.createElement('details')
+    credit.innerHTML='<summary>Hand mesh credit</summary>'
+    const notice=document.createElement('p')
+    notice.textContent='The hand is generated from code. Its joint layout follows the WebXR Input Profiles generic hand. '+license
+    credit.append(notice)
+    document.querySelector('.hs-scroll').append(credit)
+  </script>
+</body>
+</html>

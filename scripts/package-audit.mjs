@@ -177,7 +177,7 @@ function checkZip(path,bytes){
   archives.add(digest)
 }
 
-const builtFile=/^(?:(?:index|editor|face)\.html|pack-worker\.js|assets\/[^/]+\.(?:js|css|woff2?|wasm))$/
+const builtFile=/^(?:(?:index|editor|face|hand-studio)\.html|pack-worker\.js|assets\/[^/]+\.(?:js|css|woff2?|wasm))$/
 // An isolated Railway release is checked before its ZIP leaves this machine.
 const release=process.argv[2]==='--release-web'?process.argv[3]??'':null
 if(release!=null&&!/^output\/\.railway-[a-zA-Z0-9]{6}\/output\/web$/.test(release))throw Error('Unexpected Railway build directory.')

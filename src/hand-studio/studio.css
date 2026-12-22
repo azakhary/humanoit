@@ -1,0 +1,82 @@
+.hand-studio {
+  --glow:#e8c28d;--paper:#fcf2e5;--muted:#c8b8a5;--rule:#594b3d;
+  display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh;overflow:hidden;
+  color-scheme:dark;background:#110f0d;color:var(--paper);font:15px/1.45 'Manrope Variable',system-ui,sans-serif;
+}
+.hand-studio * {box-sizing:border-box}
+.hand-studio header,.hs-footer,.hs-pair,.hs-pose {display:flex;align-items:center;gap:12px}
+.hand-studio header {padding:max(10px,env(safe-area-inset-top)) 4vw 10px;border-bottom:1px solid var(--rule)}
+.hs-brand {font:500 25px 'Playfair Display Variable',Georgia,serif;letter-spacing:-.04em}
+.hs-edition {font:12px monospace;text-transform:uppercase;color:var(--glow);letter-spacing:.14em;border-left:1px solid var(--rule);padding-left:16px}
+.hand-studio button,.hand-studio input,.hand-studio a,.hand-studio select,.hand-studio summary {font:inherit;min-height:44px;min-width:0;color:inherit;accent-color:var(--glow);border-radius:6px;touch-action:manipulation}
+.hand-studio button,.hand-studio a,.hand-studio summary {cursor:pointer;background:none;border:0;font-size:14px;font-weight:600;padding:0 12px}
+.hand-studio :focus-visible {outline:2px solid var(--glow);outline-offset:2px}
+.hand-studio button:disabled {opacity:.4;cursor:auto}
+.hand-studio button:hover,.hand-studio a:hover {color:var(--glow)}
+.hs-back {margin-left:auto;text-decoration:none;display:inline-flex;align-items:center}
+.hs-back::before {content:'←';margin-right:8px;color:var(--glow)}
+.hs-layout {display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,31vw,480px);min-height:0}
+.hs-preview {container-type:size;position:relative;isolation:isolate;min-height:0;background:radial-gradient(ellipse at 46% 45%,#503528,#291d16 47%,#120f0c 86%);overflow:hidden}
+.hs-preview canvas {width:100%;height:100%;display:block;touch-action:none;cursor:grab;position:absolute;inset:0}
+.hs-preview canvas:active {cursor:grabbing}
+.hs-preview canvas:focus-visible {outline-offset:-4px}
+.hs-loading,.hs-hint,.hs-reset-view,.hs-pose {position:absolute}
+.hs-loading {inset:35% 12% auto;text-align:center;color:var(--muted)}
+.hs-pose {bottom:26px;left:50%;transform:translateX(-50%);background:#110e0ceb;padding:4px;border:1px solid var(--rule);border-radius:32px;gap:2px;white-space:nowrap}
+.hs-pose button {border-radius:24px;min-width:78px}
+.hs-pose button[aria-pressed=true] {background:#47372a;color:var(--glow)}
+.hs-reset-view {top:16px;right:18px}
+.hs-original {top:16px;right:136px;position:absolute}
+.hs-preview .hs-original[aria-pressed=true]{background:#22170d;color:var(--glow);box-shadow:inset 0 0 0 1px var(--glow)}
+.hs-preview .hs-original,.hs-preview .hs-reset-view {background:#100e0bc9;border-radius:24px;padding:0 15px}
+.hs-hint {top:28px;left:30px;font-size:13px;color:var(--muted);pointer-events:none}
+.hs-panel {min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:#1d1814;border-left:1px solid var(--rule)}
+.hs-scroll {padding:clamp(22px,3vw,42px);overflow:auto;overscroll-behavior:contain;scrollbar-color:var(--rule) transparent}
+.hs-panel h1 {margin:0;width:auto;font:500 clamp(37px,3.5vw,58px)/1.1 'Playfair Display Variable',Georgia,serif;letter-spacing:-.05em}
+.hs-panel p,.hs-result {font-size:14px;color:var(--muted);margin:10px 0 18px}
+.hs-result {color:var(--glow)}
+.hs-result:empty {display:none}
+.hs-swatches {display:grid;grid-template-columns:repeat(6,1fr);margin:15px 0 20px}
+.hs-swatches button {padding:0;display:grid;place-items:center;height:50px;min-width:44px}
+.hs-swatches button::before {content:'';width:clamp(30px,2.5vw,40px);aspect-ratio:1;border-radius:50%;background:linear-gradient(145deg,#fff2,transparent 60%,#0002),var(--tone);box-shadow:inset 0 0 0 1px #ffe1c03d}
+.hs-swatches button[aria-pressed=true]::before {outline:2px solid var(--glow);outline-offset:4px}
+.hs-controls label {display:grid;grid-template-columns:1fr auto;align-items:center;min-height:68px;font-weight:500}
+.hs-controls output {grid-area:1/2;color:var(--glow);font:14px monospace}
+.hs-controls input {margin:0;grid-area:2/1/3/3;width:100%;cursor:pointer}
+.hs-panel summary {padding:14px 0;color:var(--glow)}
+.hs-tabs {display:flex;gap:4px;border-bottom:1px solid var(--rule);margin-bottom:12px}
+.hs-tabs button {flex:1;white-space:nowrap;color:var(--muted)}
+.hs-tabs [aria-pressed=true] {color:var(--glow);box-shadow:inset 0 -2px var(--glow);border-radius:0}
+.hs-panel .hs-digit {width:100%;margin-bottom:10px}
+.hand-studio [hidden] {display:none!important}
+.hs-panel details {border-top:1px solid var(--rule);margin-top:16px}
+.hs-panel select,.hs-pair input {width:100%;border:1px solid var(--rule);background:#100f0d;padding:0 10px;font-size:16px}
+.hs-panel select {margin-top:6px}
+.hs-pair {margin-top:10px}
+.hs-pair button {flex:1 0 auto;border:1px solid var(--rule)}
+.hs-footer {border-top:1px solid var(--rule);padding:16px 26px max(16px,env(safe-area-inset-bottom))}
+.hs-footer button {height:50px}
+.hs-footer .hs-apply {flex:1;background:var(--glow);color:#211607}
+.hs-footer .hs-apply:hover {color:#211607;background:var(--paper)}
+@media(max-width:760px) and (orientation:portrait){
+  .hand-studio header {gap:8px;padding-inline:16px}
+  .hs-brand {font-size:21px}.hs-edition {display:none}
+  .hand-studio .hs-back {font-size:13px;padding:0 2px}
+  .hs-layout {grid-template-columns:1fr;grid-template-rows:37% minmax(0,1fr)}
+  .hs-hint {left:16px;top:15px;font-size:12px}
+  .hs-reset-view {right:4px;top:5px}
+  .hs-original {right:102px;top:5px}
+  .hand-studio .hs-preview .hs-original,.hand-studio .hs-preview .hs-reset-view {font-size:12px;padding:0 10px}
+  .hs-pose {bottom:6px;padding:2px}.hs-pose button {font-size:13px;min-width:70px}
+  .hs-panel {border:0;border-top:1px solid var(--rule)}
+  .hs-scroll {padding:16px 20px 25px}
+  .hs-panel h1 {font-size:32px}.hs-panel p {margin:5px 0 8px;font-size:13px}
+  .hs-swatches {margin:4px 0 9px}.hs-controls label{min-height:54px;font-size:14px}
+  .hs-footer {padding:8px 16px max(10px,env(safe-area-inset-bottom))}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .hand-studio header {padding-block:0}.hs-edition,.hs-hint {display:none}
+  .hs-layout {grid-template-columns:minmax(0,1fr) 310px}.hs-scroll {padding:15px}
+  .hs-pose {bottom:6px;gap:0}.hs-pose button {min-width:0;padding:0 8px;font-size:12px}
+  .hs-footer {padding:6px 12px}
+}

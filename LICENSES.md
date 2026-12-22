@@ -17,6 +17,7 @@ The source-only adapter accepts masks or a user-provided [prashants975 beard seg
 | AnyHair solver in `public/hair-solver/`, plus `alembicExport.ts` and `types.ts` in `src/hair-studio/` | [Apache 2.0](public/hair-solver/LICENSE) and [DSH Studio notice](public/hair-solver/NOTICE.txt) |
 | MediaPipe Tasks Vision and browser WebAssembly dependencies | [MediaPipe](public/licenses/MediaPipe.txt) and [native dependencies](public/licenses/Native-Web.txt) |
 | Scattering in `src/precision/` | [Separable SSS](public/licenses/SeparableSSS.txt) |
+| Joint positions in `src/hand-studio/hand.js`, rounded from the generic hand in [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles). The hand surface is generated from original code | [WebXR Input Profiles MIT license](src/hand-studio/WebXR-LICENSE.md) |
 | Bundled packages and fonts | [Dependency licenses](public/licenses/Dependencies.txt) |
 
 Companion includes dependency notices in `mcp/Dependencies.txt`, including the MIT and zlib notices for the pako compressor. Archives that bundle Node.js also include `bin/LICENSE`.

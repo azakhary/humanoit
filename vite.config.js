@@ -69,8 +69,8 @@ export default defineConfig(async ({mode,command})=>{
     preview:{host:'127.0.0.1',port:5848,strictPort:true},
     build:{outDir:web?'output/web':'dist',copyPublicDir:false,target:'es2022',chunkSizeWarningLimit:800,
       rollupOptions:web?{
-        input:{main:'index.html',editor:'editor.html',pack:'src/platform/web/worker.js'},
+        input:{main:'index.html',editor:'editor.html',hands:'hand-studio.html',pack:'src/platform/web/worker.js'},
         output:{entryFileNames:chunk=>chunk.name==='pack'?'pack-worker.js':'assets/[name]-[hash].js'}
-      }:{input:{main:'index.html',editor:'editor.html',face:'face.html'}}}
+      }:{input:{main:'index.html',editor:'editor.html',face:'face.html',hands:'hand-studio.html'}}}
   }
 })
