@@ -54,7 +54,7 @@ const sources=[
 
 // Use the actual bundle graph, including transitive packages the browser
 // build does not use. Never ship all of node_modules or host-native addons.
-const entries=['companion/unpack.mjs','mcp/server.mjs','services/package-convert.mjs','services/character-body/index.mjs','services/character-head/archive.mjs',
+const entries=['companion/unpack.mjs','mcp/server.mjs','services/mcp-providers.mjs','services/package-convert.mjs','services/character-body/index.mjs','services/character-head/archive.mjs',
   'services/character-tools/archive.mjs','services/projects.mjs']
 const bundledSources=new Set([...entries,'services/humanoit-home.mjs','src/platform/hairstyles.js','services/anatomy-source.mjs','companion/ports.mjs','mcp/bridge.mjs','mcp/paired-editor.mjs','mcp/discovery.mjs','src/automation/protocol.js',
   'src/clothing/shader-settings.js','src/automation/garment-maps-protocol.js','src/automation/sewing-protocol.js',

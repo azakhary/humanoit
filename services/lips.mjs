@@ -1,6 +1,7 @@
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {providerConfig} from './api-keys.mjs'
+import * as mcpProviders from './mcp-providers.mjs'
 
 // Hair Studio's concept service caches paid designs and adds wig instructions.
 // This endpoint deliberately keeps no image or job files.
@@ -25,7 +26,7 @@ function chartPart(chart){
     !bytes.subarray(-12).equals(Buffer.from('0000000049454e44ae426082','hex')))throw Error(badChart)
   return {inlineData:{mimeType:'image/png',data}}
 }
-export function createLipService(env,fetcher=fetch){
+export function createLipService(env,fetcher=fetch,mcp=mcpProviders){
   const project=env.FORMA_GOOGLE_PROJECT?.trim()
   // Prevent a replay from creating another paid operation. Keep only IDs.
   const seen=new Map()
@@ -34,14 +35,29 @@ export function createLipService(env,fetcher=fetch){
     const options=env.integrations
     return options?.geminiEnabled!==false&&options?.geminiLips!==false
   }
+  const flow=()=>env.integrations?.geminiSource==='mcp'
   async function height({requestId,chart},disconnect){
     if(!enabled())throw Error(disabled)
     const key=env.GEMINI_API_KEY?.trim()
-    if(!key&&!project)throw Error(missing)
+    if(!flow()&&!key&&!project)throw Error(missing)
     const part=chartPart(chart)
     if(typeof requestId!=='string'||!/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(requestId))throw Error('Invalid operation ID.')
     const signal=AbortSignal.any([AbortSignal.timeout(150000),...(disconnect?[disconnect]:[])])
     signal.throwIfAborted()
+    if(flow()){
+      const now=Date.now()
+      for(const [id,ts] of seen)if(now-ts>3600000)seen.delete(id)
+      if(seen.has(requestId))throw Error('This request was already submitted. Check the previous result.')
+      let pic
+      try{pic=await mcp.flowImage({images:[part.inlineData],prompt:instructions,aspectRatio:'16:9',imageSize:'1K',signal,submitted:()=>seen.set(requestId,now)})}
+      catch(e){
+        if(e?.name==='McpError')throw Error(e.message)
+        if(disconnect?.aborted)throw Error('Cancelled.')
+        throw Error('No usable reply from Flow MCP. Check the previous request before trying again.')
+      }
+      if(pic.data.length>12e6)throw Error('Flow returned no usable height image.')
+      return {image:'data:'+pic.mimeType+';base64,'+pic.data}
+    }
     const token=key?null:env.FORMA_GOOGLE_TOKEN||(await promisify(execFile)('gcloud',['auth','print-access-token'],{signal})
       .catch(()=>{throw Error('Sign in to gcloud for the selected Gemini project.')})).stdout.trim()
     const url=key?'https://generativelanguage.googleapis.com/v1beta/models/':
@@ -75,6 +91,7 @@ export function createLipService(env,fetcher=fetch){
   }
   return {get status(){
     if(!enabled())return {available:false,message:disabled}
+    if(flow())return mcp.mcpStatus().flowMcp?{available:true}:{available:false,message:'Install Flow MCP or switch to the Gemini API key in Settings → Nano Banana.'}
     return env.GEMINI_API_KEY?.trim()||project?{available:true}:{available:false,message:missing}
   },height}
 }

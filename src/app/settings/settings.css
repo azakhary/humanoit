@@ -58,6 +58,8 @@
 .settings-keys input{flex:1;height:33px;padding:0 10px;border:1px solid var(--pg-border-2);border-radius:4px;background:var(--fill);box-shadow:var(--pg-field-shadow)}
 .settings-keys .key-status{color:var(--sub);font-size:12px}
 .settings-keys>button{justify-self:start}
+.settings-keys [hidden]{display:none}
+.settings-keys .provider-source{justify-self:start;min-width:180px}
 .settings-footer{grid-column:1/-1;justify-content:flex-end;border-top:1px solid var(--pg-border-2);padding:12px 17px;background:var(--pg-panel-2)}
 .settings-footer button{height:31px;min-width:78px}
 .settings-message{margin-right:auto;font-size:12px;color:var(--sub)}

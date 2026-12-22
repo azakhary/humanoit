@@ -5,6 +5,7 @@ import {mkdir,readFile,writeFile,rename} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import {turnaround} from '../scripts/hair-studio/turnaround.mjs'
 import {providerConfig} from './api-keys.mjs'
+import * as mcpProviders from './mcp-providers.mjs'
 import {humanoitPaths} from './humanoit-home.mjs'
 import {safeHairService} from './safe-hair.mjs'
 
@@ -31,15 +32,16 @@ async function json(fetcher,url,opts){
   }
   return body.data??body
 }
-export function createService(env,dir,fetcher=fetch){
+export function createService(env,dir,fetcher=fetch,mcp=mcpProviders){
+  const viaMcp=id=>env.integrations?.[id+'Source']==='mcp'
   const project=env.FORMA_GOOGLE_PROJECT
   const model=env.FORMA_TRIPO_MODEL||'v3.5-20261108'
   const pending=new Map()
   async function concept({prompt,variant,reference,key,view='front',portrait=false}){
-    const googleKey=env.GEMINI_API_KEY
-    if(!googleKey&&!project)throw Error('Add your Gemini key in Settings → Nano Banana.')
+    const googleKey=env.GEMINI_API_KEY,flow=viaMcp('gemini')
+    if(!flow&&!googleKey&&!project)throw Error('Add your Gemini key in Settings → Nano Banana.')
     if(!prompt?.trim()||prompt.length>1200||!Number.isInteger(variant)||variant<0||variant>3)throw Error('Invalid design request')
-    const token=googleKey?null:env.FORMA_GOOGLE_TOKEN||(await promisify(execFile)('gcloud',['auth','print-access-token']).catch(()=>{throw Error('Sign in to gcloud for the selected Gemini project.')})).stdout.trim()
+    const token=googleKey||flow?null:env.FORMA_GOOGLE_TOKEN||(await promisify(execFile)('gcloud',['auth','print-access-token']).catch(()=>{throw Error('Sign in to gcloud for the selected Gemini project.')})).stdout.trim()
     const directions=['Match the description closely.','Explore the sweep of the fringe.','Explore the crown volume and outline.','Explore the layering of the ends.']
     const text='Design a single realistic wearable wig. '+prompt+'. '+directions[variant]+' Preserve every explicit constraint. '+(reference?'Use the reference hairstyle as a starting point. ':'')+'Isolated wig only on an invisible head form. Front view, natural broad studio light, distinct locks, transparent background, full silhouette, square crop with margins. Absolutely no person, skin, face, ears, stand, neck, text, accessories or contact sheet.'
     const parts=reference?[{inlineData:imageData(reference)}]:[]
@@ -60,6 +62,10 @@ export function createService(env,dir,fetcher=fetch){
         {text:(reference&&view==='front'?'Image 1 is the style reference. Use image 2 for the blank bust. ':'')+
           plan.prompts.at(-1).prompt+(view==='front'?' '+directions[variant]+' Preserve every explicit constraint.':'')})
     }else parts.push({text})
+    if(flow){
+      const pic=await mcp.flowImage({images:parts.filter(part=>part.inlineData).map(part=>part.inlineData),prompt:parts.at(-1).text,aspectRatio:'1:1',imageSize:'1K'})
+      return {image:'data:'+pic.mimeType+';base64,'+pic.data}
+    }
     const auth=googleKey?{'x-goog-api-key':googleKey}:{Authorization:'Bearer '+token}
     const url=googleKey?'https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent':
       'https://aiplatform.googleapis.com/v1/projects/'+encodeURIComponent(project)+'/locations/global/publishers/google/models/gemini-nano-banana-3:generateContent'
@@ -76,7 +82,22 @@ export function createService(env,dir,fetcher=fetch){
     if(!file_token)throw Error('Tripo did not return an upload token.')
     return file_token
   }
-  async function shape({image,key,extra={},sideSlot}){
+  // Same request through the user's Tripo Studio account. The slot names of
+  // the turnaround plan are the MCP view names.
+  async function shapeMcp({image,key,extra={},sideSlot,requestId}){
+    let body={model,geometry_quality:'standard',face_limit:100000,texture:false,pbr:false},views=['front'],images=[image]
+    if(key){
+      const plan=turnaround({key,views:['front',...Object.keys(extra)],sideSlot})
+      body=plan.body
+      images=[image,...Object.values(extra)]
+      if(new Set(images).size!==images.length)throw Error('Choose a different image for each camera.')
+      if(body.inputs)views=body.inputs.map(slot=>Object.keys(slot)[0])
+    }
+    const files=images.map((img,i)=>({view:views[i],...imageData(img)}))
+    return {task:await mcp.tripoSubmit({files,body,requestId,fetcher})}
+  }
+  async function shape({image,key,extra={},sideSlot,requestId}){
+    if(viaMcp('tripo'))return shapeMcp({image,key,extra,sideSlot,requestId})
     const token=env.TRIPO_API_KEY
     if(!token)throw Error('Add your Tripo key in Settings → Tripo.')
     const headers={Authorization:'Bearer '+token}
@@ -135,6 +156,13 @@ export function createService(env,dir,fetcher=fetch){
   }
   async function poll(task){
     if(!permissions().tripo)throw Error('Enable Tripo in Settings to resume this job.')
+    // The prefix marks a Tripo Studio task submitted through MCP.
+    if(typeof task==='string'&&task.startsWith('mcp-')){
+      const result=await mcp.tripoPoll({task:task.slice(4),fetcher,limit:96e6})
+      if(Buffer.isBuffer(result))return result
+      if(result.failed)throw Error('Tripo job '+result.failed+'. Review your task before resubmitting.')
+      return {progress:result.progress}
+    }
     const key=env.TRIPO_API_KEY
     if(!key||!/^[\w-]{6,120}$/.test(task))throw Error('Invalid Tripo job or missing API key.')
     const data=await json(fetcher,tripo+'/tasks/'+task,{headers:{Authorization:'Bearer '+key}})
@@ -150,7 +178,9 @@ export function createService(env,dir,fetcher=fetch){
   }
   return {submit,poll,get status(){
     const allowed=permissions()
-    return {concept:allowed.hair&&!!(env.GEMINI_API_KEY||project),shape:allowed.tripo&&!!env.TRIPO_API_KEY,
+    const ready=viaMcp('gemini')||viaMcp('tripo')?mcp.mcpStatus():{}
+    return {concept:allowed.hair&&(viaMcp('gemini')?ready.flowMcp:!!(env.GEMINI_API_KEY||project)),
+      shape:allowed.tripo&&(viaMcp('tripo')?ready.tripoMcp:!!env.TRIPO_API_KEY),
       single:allowed.single,multi:allowed.multi,model,mannequin:'P2-20260801'}
   }}
 }
