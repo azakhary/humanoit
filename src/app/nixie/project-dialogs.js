@@ -180,7 +180,8 @@ export function launcher({closed=false,open}){
     div('pg-welcome-start',span('pg-welcome-section-label','Start'),
       start('New Project','Start with a fresh character','FilePlus2',()=>run(create),true),
       start('Open Project','Browse for a .humanoit file','FileBox',()=>run(()=>pickFile(projectTypes))),
-      directory,templates,recent),
+      directory,templates,recent,
+      closed&&start('Hand Studio','Edit skin and hand presets','SlidersHorizontal',()=>location.assign('./hand-studio.html'))),
     div('pg-welcome-more',button('Import file',()=>run(()=>pickFile(projectTypes+',.zip,.json')),'FileUp','link'),library),
     div('pg-welcome-foot',span('pg-welcome-foot-dot'),status))
   const folder=folderControls(dialog,error,()=>{
