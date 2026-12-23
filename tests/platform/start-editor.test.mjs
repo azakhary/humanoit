@@ -11,17 +11,20 @@ test('only the paired loopback ports can be selected',()=>{
     assert.throws(()=>editorPort(args))
 })
 
-function listener(occupied){
+function listener(occupied,container=false){
   const server=new EventEmitter()
   server.listen=(port,host)=>{
-    assert.equal(host,'127.0.0.1')
+    assert.equal(host,container?'0.0.0.0':'127.0.0.1')
     assert.equal(port,5850)
     queueMicrotask(()=>occupied?server.emit('error',Object.assign(Error(),{code:'EADDRINUSE'})):server.emit('listening'))
   }
   return server
 }
 test('a free port serves locally without probing another process',async()=>{
-  assert.equal(await serveEditor(5850,{server:listener(false),request:assert.fail}),'http://127.0.0.1:5850/')
+  assert.equal(await serveEditor(5850,{server:listener(false,false),request:assert.fail,container:false}),'http://127.0.0.1:5850/')
+})
+test('a container port uses an explicitly separate bind address',async()=>{
+  assert.equal(await serveEditor(5850,{server:listener(false,true),request:assert.fail,container:true}),'http://127.0.0.1:5850/')
 })
 test('an occupied port is reused only for the rebuilt page and worker',async()=>{
   const read=async file=>Buffer.from(file.split('/').pop())
@@ -30,7 +33,7 @@ test('an occupied port is reused only for the rebuilt page and worker',async()=>
     const body=await read(url)
     return new Response(body,{headers:{'Content-Length':String(body.length)}})
   }
-  const launch=read=>serveEditor(5850,{server:listener(true),request,read})
+  const launch=read=>serveEditor(5850,{server:listener(true,false),request,read,container:false})
   assert.equal(await launch(read),'http://127.0.0.1:5850/')
   await assert.rejects(launch(async file=>file.endsWith('.js')?Buffer.from('fake-worker.js'):read(file)),/occupied/)
 })

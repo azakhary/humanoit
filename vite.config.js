@@ -14,6 +14,7 @@ import {webAssets} from './services/web-assets.mjs'
 import {coffeeRoutes} from './deploy/coffee.mjs'
 import {defineConfig} from 'vite'
 import {fileURLToPath} from 'node:url'
+import {containerBindHost} from './services/container-env.mjs'
 // Several studios launch Vite against the same package. A second optimizer
 // must never replace a running editor's lazy export and worker chunks.
 const portIndex=process.argv.indexOf('--port')
@@ -24,6 +25,7 @@ function coffeeServer(server){
   server.middlewares.use(coffeeRoutes())
 }
 export default defineConfig(async ({mode,command})=>{
+  const host=containerBindHost()
   const web=mode==='web'
   const isolated=mode==='petite'
   if(isolated&&command!=='serve')throw Error('A private profile is only available on the local development server')
@@ -62,11 +64,11 @@ export default defineConfig(async ({mode,command})=>{
     // Prebundle the lazy wizard’s development JSX runtime so the first open
     // cannot trigger a second Vite optimization and reload the active editor.
     optimizeDeps:{include:['react','react-dom','react-dom/client','react/jsx-runtime','react/jsx-dev-runtime','lucide-react','clsx','tailwind-merge','three','three/addons/loaders/GLTFLoader.js','three/addons/loaders/OBJLoader.js','three/addons/loaders/DRACOLoader.js','three/addons/libs/meshopt_decoder.module.js','three/addons/controls/OrbitControls.js','three/addons/exporters/GLTFExporter.js','three/addons/exporters/OBJExporter.js','fflate','lucide','meshoptimizer/meshopt_simplifier.module.js','three-mesh-bvh']},
-    server:{hmr:false,host:'127.0.0.1',port:devPort,strictPort:true,
+    server:{hmr:false,host,port:devPort,strictPort:true,
       watch:{ignored:['**/output/**','**/tmp/hair-research/**']},
       // Local model assets, portraits and research output are never editor resources.
       fs:{deny:['.env','.env.*','*.{crt,pem}','**/.git/**','**/tmp/hair-research/**']}},
-    preview:{host:'127.0.0.1',port:5848,strictPort:true},
+    preview:{host,port:5848,strictPort:true},
     build:{outDir:web?'output/web':'dist',copyPublicDir:false,target:'es2022',chunkSizeWarningLimit:800,
       rollupOptions:web?{
         input:{main:'index.html',editor:'editor.html',pack:'src/platform/web/worker.js'},

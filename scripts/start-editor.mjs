@@ -8,9 +8,9 @@ import {build,loadEnv} from 'vite'
 import {localModelOnly} from './character-runtime/isolated.mjs'
 import {localObjects} from '../services/library-preview.mjs'
 import {webServer} from '../deploy/web.mjs'
+import {containerBindHost,isContainerEnvironment} from '../services/container-env.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
-const host='127.0.0.1'
 
 export function editorPort(args){
   if(!args.length)return 5848
@@ -21,10 +21,11 @@ export function editorPort(args){
   return Number(value)
 }
 
-export async function serveEditor(port,{server=webServer(),request=fetch,read=readFile}={}){
-  const url='http://'+host+':'+port+'/'
+export async function serveEditor(port,{server=webServer(),request=fetch,read=readFile,container=isContainerEnvironment()}={}){
+  const bindHost=containerBindHost(container)
+  const url='http://127.0.0.1:'+port+'/'
   try{
-    server.listen(port,host)
+    server.listen(port,bindHost)
     await once(server,'listening')
   }catch(error){
     if(error.code!=='EADDRINUSE')throw error

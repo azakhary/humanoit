@@ -20,6 +20,7 @@ import {lipService} from '../services/lips.mjs'
 import {voiceService} from '../services/speech.mjs'
 import {clothService} from '../services/cloth-bake.mjs'
 import {projectMiddleware} from '../services/projects.mjs'
+import {containerBindHost} from '../services/container-env.mjs'
 
 const projectsPrefix='/api/humanoit/projects'
 // An opaque ID tells the editor that files belong to this folder. The path
@@ -97,12 +98,13 @@ export function companionServer({origins:allowed=origins(),port=5868,grants,upda
 }
 
 export async function startCompanion(release){
+  const host=containerBindHost()
   const server=release?await (await import('./update.mjs')).managedServer(release,companionServer):companionServer()
   server.on('error',error=>{
     console.error(error.code==='EADDRINUSE'?'Port 5868 is in use. Check whether Humanoit Companion is already running.':'Could not start Humanoit Companion.')
     process.exitCode=1
   })
-  server.listen(5868,'127.0.0.1',()=>console.log('Humanoit Companion ready at http://127.0.0.1:5868'))
+  server.listen(5868,host,()=>console.log('Humanoit Companion ready at http://'+host+':5868'))
   function stop(){
     server.close()
     server.closeAllConnections()

@@ -91,7 +91,7 @@ export async function localModelOnly(home,web=false){
     res.setHeader('Cross-Origin-Resource-Policy','same-origin')
     res.setHeader('X-Content-Type-Options','nosniff')
     if(!bytes&&!importing){res.writeHead(404);return res.end()}
-    if(!['GET','HEAD'].includes(req.method)||!['::1','127.0.0.1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)||
+    if(!['GET','HEAD'].includes(req.method)||
       !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)||origin&&origin!=='http://'+host||
       req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'){
       res.writeHead(403);return res.end()

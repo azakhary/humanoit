@@ -168,7 +168,7 @@ docker build -f deploy/Dockerfile.web -t humanoit-web .
 docker run --rm -p 127.0.0.1:5850:8080 humanoit-web
 ```
 
-Open [the editor](http://127.0.0.1:5850/editor) on the host. The [Dockerfile](../deploy/Dockerfile.web) runs `node deploy/web.mjs` with `HUMANOIT_WEB_HOST=0.0.0.0` and `PORT=8080` inside the container. Use that same entry point and environment for a custom image. Both `npm run dev` and `npm run preview:web` serve private preview files and always bind to loopback.
+Open [the editor](http://127.0.0.1:5850/editor) on the host. The [Dockerfile](../deploy/Dockerfile.web) runs `node deploy/web.mjs` with `HUMANOIT_IN_CONTAINER=1`, `HUMANOIT_WEB_HOST=0.0.0.0` and `PORT=8080` inside the container. Use that same entry point and environment for a custom image. Container builds bind the editor and Companion to `0.0.0.0` for port forwarding; direct host runs detect no container and bind private preview and Companion services to `127.0.0.1`.
 
 The static container serves the interface only. Loading a character requires [separately configured data sources](packages.md#release-configuration). Keep private preview files out of the image. For a hosted build, specify the dedicated site's exact HTTPS origin without a path or trailing slash.
 

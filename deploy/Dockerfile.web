@@ -2,8 +2,9 @@
 FROM node:22-slim
 WORKDIR /app
 COPY deploy/*.mjs ./deploy/
+COPY services/container-env.mjs ./services/container-env.mjs
 COPY output/web/ ./output/web/
-ENV HUMANOIT_WEB_HOST=0.0.0.0 PORT=8080
+ENV HUMANOIT_IN_CONTAINER=1 HUMANOIT_WEB_HOST=0.0.0.0 PORT=8080
 USER node
 EXPOSE 8080
 CMD ["node","deploy/web.mjs"]

@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url'
 import {coffeeRoutes} from './coffee.mjs'
 import {releaseDirectory,retainAssets} from './release-assets.mjs'
 import {usageRoutes} from './usage.mjs'
+import {containerBindHost,isContainerEnvironment} from '../services/container-env.mjs'
 
 const root=fileURLToPath(new URL('../output/web/',import.meta.url))
 const types={'.js':'text/javascript','.zip':'application/zip','.html':'text/html; charset=utf-8','.css':'text/css','.wasm':'application/wasm',
@@ -114,7 +115,9 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const previous=await retainAssets(root,directory).catch(error=>{
     console.warn('Editor asset retention unavailable',error.code)
   })
-  const host=process.env.HUMANOIT_WEB_HOST||'127.0.0.1'
+  const container=isContainerEnvironment()
+  const configured=process.env.HUMANOIT_WEB_HOST
+  const host=container?(configured||containerBindHost(true)):containerBindHost(false)
   const port=Number(process.env.PORT||5850)
   const download=process.env.HUMANOIT_RAILWAY_DOWNLOADS==='1'
     ?(await import('./bucket.mjs')).hostedDownload(process.env,JSON.parse(await readFile(root+'companion/manifest.json','utf8')))
