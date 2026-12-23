@@ -11,6 +11,7 @@ import {dynamicPose} from '../motion/preview-cache.js'
 import {pref,setPref,preference as readPreference} from './preferences.js'
 import {sequenceControls,wantsSequences,motionWorkflow} from './sequence-panel.js'
 import {readMotion} from '../motion/external.js'
+import {promptPanel} from './prompt-panel.js'
 import {bakeMotion,solveContacts} from '../dynamics/bake.js'
 import {characterNotice} from '../character/export-source.js'
 import {openBake} from '../dynamics/cache.js'
@@ -426,12 +427,17 @@ export function motionPlayback(ctx){
     try{
       const bytes=await file.arrayBuffer()
       const item=/\.uhmotion$/i.test(file.name)?{...openBake(new Uint8Array(bytes),ctx.model,ctx.runtime.root),baked:true,bytes:new Uint8Array(bytes)}:await readMotion(bytes,file.name)
-      const id='Local'+(++serial)
-      clips[id]={...item,label:file.name}
+      const id=addClip(item,file.name)
       ctx.panel(true)
       await start(id,1,0)
     }catch(e){ctx.error(e)}
   }
+  function addClip(item,label){
+    const id='Local'+(++serial)
+    clips[id]={...item,label}
+    return id
+  }
+  const prompts=promptPanel(ctx,{add:addClip,play:id=>start(id,1,0),get task(){return task}})
   function contacts(){
     const area=div('pad stack dyn-tools',h('h3','','Contact timeline'))
     const solve=button('Solve full clip',async()=>{
@@ -622,7 +628,7 @@ export function motionPlayback(ctx){
       else{
         area.append(div('pad stack',ctx.dynamics.compare()))
         if(ctx.sub==='Contacts')area.append(contacts())
-        else area.append(div('pad',button('Import GLB, FBX or bake',addFile,'FileUp','secondary fill')))
+        else area.append(prompts(),div('pad',button('Import GLB, FBX or bake',addFile,'FileUp','secondary fill')))
       }
     }
     let footsieSeconds
