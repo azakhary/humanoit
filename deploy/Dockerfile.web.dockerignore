@@ -5,4 +5,5 @@
 !deploy/donate.mjs
 !deploy/usage.mjs
 !deploy/usage-page.mjs
+!services/container-env.mjs
 !output/web/**
