@@ -129,9 +129,10 @@ test('loaded walking transfers support, running has true flight, heels lower aft
   }
 })
 
-test('a heavier runner keeps alternating support without increasing muscle capacity',()=>{
-  const s=start('run',{mass:100,carriedMass:0})
-  const reference=start('run',{mass:70,carriedMass:0})
+function checkRunner(scale,mass,carriedMass){
+  const rig=skeleton(scale)
+  const s=startBalance(rig,{mode:'run',mass,carriedMass})
+  const reference=startBalance(rig,{mode:'run',mass:70})
   const limits=x=>x.body.muscles.map(m=>m.max)
   const initial=s.v[1]
   let flight=0,left=0,right=0,impulse=0
@@ -147,7 +148,15 @@ test('a heavier runner keeps alternating support without increasing muscle capac
   assert.deepEqual(limits(s),limits(reference))
   assert.ok(flight>50&&left>200&&right>200&&s.steps>20)
   assert.ok(Math.abs(s.c[2]/s.time-s.gait.speed)<.18)
-  near(impulse,100*(s.v[1]-initial+9.81*s.time),1e-6)
+  near(impulse,(mass+carriedMass)*(s.v[1]-initial+9.81*s.time),1e-6)
+}
+
+test('a heavier runner keeps alternating support without increasing muscle capacity',()=>{
+  checkRunner(1,100,0)
+})
+
+test('a shorter runner keeps alternating support with a load high on the trunk',()=>{
+  checkRunner(.9,80,20)
 })
 
 test('cutting only leg excitations allows contraction to decay and loses height; shoulders remain live',()=>{

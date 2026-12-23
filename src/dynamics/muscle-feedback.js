@@ -143,23 +143,24 @@ function predict(s,task){
   for(let k=0;k<16;k++)request[ids[k]]=y[k]
 }
 
-// A rapidly closing heel on a nearly extended leg needs flexor
-// recruitment BEFORE contact. Once pressure builds, the support
-// controller takes over. This requests a moment from the same bounded
-// muscle pool, not a spring, contact force or extra joint actuator.
+// Flexing the knee alone would pull the foot back. Recruit hip
+// flexors too, before the sole bears weight. Request moments from
+// the existing muscle pool; never modify speed or contact force.
 function preflex(s,feet){
   const {b,request}=s
   for(let i=0;i<2;i++){
     const f=feet[i]
     if(f.share||f.normal>15||f.pitch>.08)continue
-    const {pads,knee,ankle}=b.legs[i]
+    const {pads,knee,ankle,hip}=b.legs[i]
     const heel=pads[0].p[1]<pads[1].p[1]?pads[0]:pads[1]
-    const near=clamp(1-heel.p[1]/.09,0,1)
-    const fast=clamp((-heel.v[1]-.75)/.25,0,1)
+    // Ramp in over the last 55 mm, only when closing at > 0.25 m/s.
+    const near=clamp(1-heel.p[1]/.055,0,1)
+    const fast=clamp((-heel.v[1]-.25)/.25,0,1)
     const extended=clamp((.55-b.q[knee.id])/.15,0,1)
-    const demand=30*near*fast*extended
+    const demand=21*near*fast*extended
     request[knee.id]+=demand
-    request[ankle.id]+=.10*demand
+    request[hip.id]+=1.6*demand
+    request[ankle.id]+=.15*demand
   }
 }
 

@@ -9,7 +9,7 @@ const relaxed=.14
 // Extension protection is a force objective, not an angular stop.
 // Angles in radians. Running needs a larger margin before impact.
 function kneeReflex(mode){
-  if(mode==='run')return {ahead:.055,limit:.30,brake:.34,weight:.18}
+  if(mode==='run')return {ahead:.055,limit:.28,brake:.32,weight:.18}
   if(mode==='walk')return {ahead:.044,limit:.19,brake:.23,weight:.36}
   return {ahead:.040,limit:relaxed,brake:relaxed,weight:.18}
 }
@@ -252,7 +252,7 @@ function walk(b,s,h){
 // impulse with nominal extensor moment. Allow up to 5% longer support;
 // strength, cadence and the impulse budget are unchanged.
 function runContact(b,period,bend){
-  const nominal=.22,cap=1.05*nominal,impulse=b.total*gravity*period
+  const nominal=.224,cap=1.05*nominal,impulse=b.total*gravity*period
   let duration=nominal
   for(let i=0;i<2;i++){
     const {knee,t:{femur,shin}}=b.legs[i]
@@ -288,7 +288,7 @@ function runStart(b,s){
 
 function runSupport(b,s,i){
   const leg=b.legs[i],f=s.task.feet[i],w=leg.foot.w
-  const a=b.q[2]-leg.toe.p[2]+b.v[2]*.05
+  const a=b.q[2]-leg.toe.p[2]+b.v[2]*.045
   // Predict the current heel / whole-sole / forefoot lever. This is
   // independent of which pads actually make contact in the plant.
   const target=Math.max(.005,.89*smooth((a+.01)/.32))
@@ -321,10 +321,12 @@ function running(b,s,h){
   }
   // A half-sine vertical impulse would replace the weight lost over
   // a step. Its first and second integrals give the speed and height
-  // errors to feed back. Allow for the cargo's contribution to CoM
-  // height, and anticipate the delay between excitation and contraction.
-  const contact=s.contact,now=s.age+.025
-  const apex=.979+1.21*(fit.leg-.811)+.94*(b.payload.p[1]-c[1])*b.cargo.kg/total
+  // errors to feed back. Lead the activation delay by 24 ms.
+  const contact=s.contact,now=s.age+.024
+  // c already includes the payload. Solve the mass-weighted average
+  // for c.y minus the unladen body's centre, not a fraction of it.
+  const shift=(b.payload.p[1]-c[1])*b.cargo.kg/b.mass
+  const apex=.977+1.21*(fit.leg-.811)+shift
   const phase=clamp(now/contact,0,1)
   const load=(g.period*gravity/contact)*Math.PI*.5*Math.sin(Math.PI*phase)
   const vy=(g.period*gravity*.5)*(1-Math.cos(Math.PI*phase))-gravity*(now+.5*(g.period-contact))
@@ -356,7 +358,7 @@ function runSwing(b,s,i,aim,origin){
   const part=clamp(1-time/len,0,1)
   const rx=c[0]*1.11+time*v[0]+.36*v[0]+sign*.052
   const x=clamp(rx,c[0]+sign*.060-.23,c[0]+sign*.060+.23)
-  const z=c[2]+v[2]*time+.09*g.speed+.24*(v[2]-g.speed)+s.bias
+  const z=c[2]+v[2]*time+.08*g.speed+.24*(v[2]-g.speed)+s.bias
   f.share=0;f.forefoot=false
   pivot(f,leg,.5)
   const {p,v:w}=f.point
@@ -366,7 +368,8 @@ function runSwing(b,s,i,aim,origin){
   // Start the descent slightly in advance of impact. Do not
   // advance the lateral capture point or the touchdown detector.
   const clearance=.134
-  const phase=clamp(part+.018*smooth((part-.3)*2)/len,0,1)
+  const lead=.022*smooth((part-.3)*2)
+  const phase=clamp(part+lead/len,0,1)
   const e=4*phase*(1-phase),dz=clearance*4*(1-2*phase)/len
   const target=.055*(1-phase)+clearance*e+.001
   const vy=Math.max(-.8,dz-.055/len)
@@ -375,7 +378,9 @@ function runSwing(b,s,i,aim,origin){
   // In particular, don't carry the peak swing speed into the floor.
   if(part>.63){
     const y=p[1]-Math.abs(f.pitch)*leg.t.toe*.5
-    const landing=Math.sqrt(.07**2+9.5*Math.max(0,y))
+    // v² = v_contact² + 2ad. These are controller settings,
+    // not constraints on the foot's actual speed or acceleration.
+    const landing=Math.sqrt(.07**2+2*5.75*Math.max(0,y))
     f.acc[1]=Math.max(f.acc[1],clamp((-landing-w[1])*87,-48,45))
   }
   // At first favour toe clearance, then draw the foot up relative
@@ -383,7 +388,7 @@ function runSwing(b,s,i,aim,origin){
   const roll=.76*(1-smooth((part-.12)/.60))+.14
   const shank=leg.knee,lean=Math.atan2(shank.axes[1][2],shank.axes[1][1])
   const alpha=.9*smooth((part-.30)/.42)
-  const pitch=lean+.22*(1-smooth((part-.36)/.43))-.18
+  const pitch=lean+.22*(1-smooth((part-.36)/.43))-.13
   const drive=pd(roll-f.pitch,leg.foot.w[0],25,1.55)
   const free=pd(pitch-f.pitch,leg.foot.w[0]-.90*shank.w[0],23,1.7)
   orientFoot(leg,f,drive*(1-alpha)+alpha*free)
