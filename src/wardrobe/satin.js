@@ -23,7 +23,7 @@ export function createSatin(body){
   const mat=textile('Satin jacquard',34,24,true)
   const mesh=draw('Fluted satin skirt',geometry,mat)
   const {position:p,color,uv,skinIndex:id,skinWeight:w}=geometry.attributes
-  function update(m,look){
+  function update(m,look,limit,coat,contact){
     mode(mat,look.shade)
     const {base,trim}=colors(look,'bottom')
     const length=clamp(.5+(look.bottomLength||0)*.005)*2-1
@@ -70,6 +70,7 @@ export function createSatin(body){
         uv.setXY(k,i/columns,1-t)
       }
     }
+    contact?.(mesh)
     finish(geometry,width)
     return mesh
   }

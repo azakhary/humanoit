@@ -124,7 +124,7 @@ export function createWrap(body){
   const bones=['head','neck_02','neck_01','spine_05'].map(n=>body.jointNames.indexOf(n))
   const closed=new Uint8Array(high)
   const arms=['l','r'].map(s=>['upperarm_','lowerarm_'].map(prefix=>3*body.jointNames.indexOf(prefix+s)+1))
-  function update(m,look,limit,coat){
+  function update(m,look,limit,coat,contact){
     const {origin,x,y,z,scale,topY,chinY,foreheadY,radius,height}=fit(m,coat)
     const {base,trim}=colors(look,'head')
     mode(mat,look.shade)
@@ -202,6 +202,7 @@ export function createWrap(body){
         skinWeight.setXYZW(k,1-neck,neck*(1-shoulder)*.7,neck*(.3+.24*shoulder),neck*.46*shoulder)
       }
     }
+    contact?.(mesh)
     finish(geometry)
     const n=geometry.attributes.normal,q=vec()
     for(let j=0;j<high;j++)if(closed[j]){

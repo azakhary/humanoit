@@ -1,4 +1,6 @@
-import {garmentSlot} from '../clothing/definitions.js'
+import {Matrix4} from 'three'
+import {createGarmentSurface} from '../clothing/garment-layers.js'
+import {garmentSlot,surfaceFamily} from '../clothing/definitions.js'
 
 // Flexible, paired shoes are authored directly in the grounded wearer's
 // frame (mm). Only a layer confined to the foot/ankle zone and extending
@@ -35,7 +37,8 @@ function matches(item,slot){
 
 // A live layer is a child of the figure. In decoded playback a single
 // group contains all the meshes, identified by their original garment ID.
-export function garmentMeshes(group,preview,slot){
+export function garmentMeshes(group,preview,slot,type){
+  const includes=item=>item?.type&&(slot===undefined||matches(item,slot))&&(!type||item.type===type)
   const meshes=[]
   for(const layer of group.children){
     if(!layer.visible)continue
@@ -43,11 +46,33 @@ export function garmentMeshes(group,preview,slot){
       for(const mesh of layer.children){
         if(!mesh.visible)continue
         const item=preview.items.find(i=>i.id===mesh.userData.previewGarmentId)
-        if(matches(item,slot))meshes.push(mesh)
+        if(item?.visible!==false&&mesh.isMesh&&includes(item))meshes.push(mesh)
       }
-    }else if(matches(layer.userData.ultrahumanGarment,slot)){
+    }else if(includes(layer.userData.ultrahumanGarment)){
       for(const mesh of layer.children)if(mesh.visible&&mesh.isMesh)meshes.push(mesh)
     }
   }
   return meshes
+}
+
+// Compose only below the figure, so scene placement never changes contact.
+export function garmentPanels(layer,meshes,ownerId,options={}){
+  if(layer.matrixAutoUpdate)layer.updateMatrix()
+  const matrix=new Matrix4()
+  return meshes.map(mesh=>{
+    if(mesh.matrixAutoUpdate)mesh.updateMatrix()
+    return createGarmentSurface(mesh,{...options,ownerId,matrix:matrix.multiplyMatrices(layer.matrix,mesh.matrix)})
+  })
+}
+
+export function wardrobeSurfaces(group,preview){
+  const order=new Map(preview?.items.map((item,i)=>[item.id,i]))
+  const depth=mesh=>order.get(mesh.userData.previewGarmentId)??mesh.parent.userData.garmentDepth??0
+  return garmentMeshes(group,preview).sort((a,b)=>depth(b)-depth(a)).flatMap(mesh=>{
+    const item=mesh.parent===preview?.group
+      ?preview.items.find(i=>i.id===mesh.userData.previewGarmentId)
+      :mesh.parent.userData.ultrahumanGarment
+    if(surfaceFamily(item)==='jewelry')return []
+    return garmentPanels(mesh.parent,[mesh],item.id??mesh.parent.uuid,{borrowed:mesh.parent===preview?.group})
+  })
 }

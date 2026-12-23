@@ -9,7 +9,7 @@ import {loadClip} from './clip.js'
 import {seatedTrack} from './sitting.js'
 import {animateIdentity} from './frame.js'
 import {createDynamics} from '../dynamics/engine.js'
-import {createLayer} from '../clothing/layers.js'
+import {createLayer,garmentStack} from '../clothing/layers.js'
 import {fittedBandKeys,prepareContacts} from '../clothing/contact.js'
 import {encodePreview} from './preview-encode.js'
 import {previewHair} from '../hair-studio/preview.js'
@@ -39,15 +39,15 @@ export async function sittingSection(input){
     // The standing stance pass would put them back on the floor.
     if(reset)sim.reset()
     const frame=cached?pose:take?.physics?sim.step(pose,state.dynamics,tools,time):sim.garments(pose,state.dynamics,tools)
-    const layers=[],meshes=[]
+    const {layers,registry,register}=garmentStack(),meshes=[]
     for(const item of garments){
       let g=instances.get(item.id)
       if(!g){
         g=createLayer(body,item,frame,layers.length,()=>model)
         instances.set(item.id,g)
       }
-      g.update(frame,item,reset?0:1/fps,'',layers,null,item.pattern?bands:null)
-      if(g.cloth)layers.push(g.cloth)
+      g.update(frame,item,reset?0:1/fps,'',layers,null,item.pattern?bands:null,registry)
+      register(g,item)
       for(const mesh of g.group.children)meshes.push({mesh,id:item.id})
     }
     return {frame,meshes}

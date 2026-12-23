@@ -92,7 +92,7 @@ export function prepareLibrary(ctx){
       profile.hide()
     }
     card.onfocus=()=>{if(card.matches(':focus-visible'))warm()}
-    card.onclick=async()=>{
+    card.onclick=async event=>{
       clearTimeout(timer)
       if(pending?.card===card||!valid(ctx.s))return
       const project=ctx.s,request={card}
@@ -112,7 +112,7 @@ export function prepareLibrary(ctx){
       if(pending!==request)return
       card.removeAttribute('aria-busy')
       pending=null
-      if(valid(project))apply()
+      if(valid(project))apply(event)
     }
     return card
   }

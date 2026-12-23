@@ -41,7 +41,8 @@ export function garmentLibrary(ctx){
   function card(preset){
     const {id,name,type,accessory}=preset
     const image=type==='accessory'?accessoryThumbnail(accessory.design):attr(h('img'),{src:'./thumbs/garments/'+(preset.slot?id:type)+'.webp',alt:''})
-    const pick=button('',()=>add(s=>accessory?addAccessory(s,preset):addGarmentPreset(s,id)),'','garment-template','Add '+name)
+    const pick=button('',event=>add(s=>accessory?addAccessory(s,preset):addGarmentPreset(s,id,{stack:!!event?.shiftKey})),
+      '','garment-template','Add '+name+(accessory?'':' · Shift-click to layer over existing garments'))
     pick.append(image,span('',name,icon('Plus',14)))
     if(preset.slot){
       pick.classList.add('garment-product')

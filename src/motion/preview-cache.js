@@ -152,6 +152,8 @@ export function openPreview(body,model,items,client,info,first,prepareOrder){
     frame.preview.pupil=sample.pupil
     // Consumers retain these views across draws and buffer swaps.
     const preview=frame.preview
+    preview.contactFrame=sample.index
+    preview.contactFps=info.fps
     preview.strandOrder=sample.strandOrder
     for(const key of byteChannels){
       const src=sample[key]
