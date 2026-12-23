@@ -42,7 +42,7 @@ const alternatives={
   sandTop:['sandTop','sweater','jacket'],sandShorts:['sandShorts','skirt']
 }
 
-export function addGarmentPreset(state,kind){
+export function addGarmentPreset(state,kind,{stack=false}={}){
   const preset=findPreset(kind)
   if(!preset)throw Error('Choose a valid garment preset.')
   if(preset.accessory)return addAccessory(state,preset)
@@ -50,7 +50,7 @@ export function addGarmentPreset(state,kind){
   // Keep the starter pieces as editable alternatives when changing looks.
   const item=addGarment(w,preset.type,{name:preset.name,preset:kind})
   for(const other of w.items){
-    if(other!==item&&(alternatives[kind]?.includes(other.type)||conflicts(item.type,other.type)))other.visible=false
+    if(!stack&&other!==item&&(alternatives[kind]?.includes(other.type)||conflicts(item.type,other.type)))other.visible=false
   }
   state.look.clothing=true
   state.look.shade='studio'

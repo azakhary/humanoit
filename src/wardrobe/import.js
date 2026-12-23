@@ -117,7 +117,7 @@ function fitGeometry(body,geo,search,anchorNormals,auto){
   const p=geo.attributes.position,n=p.count
   for(const [key,data] of [['skinIndex',new Uint16Array(4*n)],['skinWeight',new Float32Array(4*n)]])
     geo.setAttribute(key,new T.BufferAttribute(data,4))
-  const samples=[],v=vec()
+  const samples=[],v=vec(),directions=new Float32Array(3*n)
   for(let i=0;i<n;i++){
     v.fromBufferAttribute(p,i)
     if(!Number.isFinite(v.x+v.y+v.z))throw Error('Garment contains non-finite coordinates.')
@@ -127,13 +127,15 @@ function fitGeometry(body,geo,search,anchorNormals,auto){
     v.sub(near)
     samples.push({ids,coeff,x:v.dot(tangent),y:v.dot(binormal),z:auto?max(.004,v.dot(normal)):v.dot(normal)})
   }
-  function fit(m,ease){
+  function fit(m,ease,contact,mesh){
     const scale=m.stature/174
     for(let i=0;i<n;i++){
       const s=samples[i],o=frame(m.positions,m.normals,s.ids,s.coeff)
       o.addScaledVector(tangent,s.x*scale).addScaledVector(binormal,s.y*scale).addScaledVector(normal,(s.z+ease)*scale)
+      normal.toArray(directions,i*3)
       p.setXYZ(i,o.x,o.y,o.z)
     }
+    if(!mesh.userData.rigid)contact?.(mesh,directions)
     p.needsUpdate=true
     geo.computeVertexNormals()
     geo.computeBoundingBox();geo.computeBoundingSphere()
@@ -180,6 +182,7 @@ export async function loadGarment(body,bytes,{slot='outer',fit='auto'}={}){
       for(const key of Object.keys(geo.attributes))if(/^(joints|weights)_\d+$/i.test(key))geo.deleteAttribute(key)
       const mats=(Array.isArray(node.material)?node.material:[node.material]).map(m=>m.clone())
       const mesh=draw(node.name||'Garment panel',geo,mats.length===1?mats[0]:mats)
+      mesh.userData.rigid=node.userData.rigid===true||slot==='head'
       pieces.push({mesh,mats,original:mats.map(m=>m.color?.clone())})
       group.add(mesh)
     })
@@ -193,11 +196,11 @@ export async function loadGarment(body,bytes,{slot='outer',fit='auto'}={}){
       item.fit=apply
       item.mesh.fitSamples=samples
     }
-    function update(m,look){
+    function update(m,look,limit,coat,contact){
       const amount=slot==='outer'?look.outerFit:slot==='bottom'?look.bottomFit:0
       const ease=(clamp(.5+(amount||0)*.005)-.5)*.025
       for(const p of pieces){
-        p.fit(m,ease)
+        p.fit(m,ease,contact,p.mesh)
         p.mats.forEach((mat,i)=>{
           mat.wireframe=look.shade==='wire'
           if(mat.color)mat.color.copy(p.original[i])

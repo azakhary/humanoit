@@ -1,7 +1,9 @@
+import {createGarmentSurface} from './garment-layers.js'
+import {solveLayerContact} from './garment-contact.js'
 import {previewSurfaceMesh} from './preview-geometry.js'
 import {poseProjectGeometry} from './project-geometry.js'
 import {nightDesigns} from './night.js'
-import {templates,usesPulloverGrid} from './definitions.js'
+import {templates,usesPulloverGrid,garmentSlot} from './definitions.js'
 import {contactPanels,supportsPullover} from './pullover-contact.js'
 import {restFit} from './rest-fit.js'
 import {sweaterBody,bindSweaterCollar} from './sweater-body.js'
@@ -243,7 +245,8 @@ export function createTailored(body,item,{refresh,identity,prepared}={}){
     previewPositions=null
     last=null
   }
-  function update(frame,next,dt,diagnostic='',layers=[]){
+  let contacted=false,contactNormals
+  function update(frame,next,dt,diagnostic='',layers=[],highlight,bands,registry){
     cancelFit()
     item=next
     const model=identity?.()??frame
@@ -293,7 +296,11 @@ export function createTailored(body,item,{refresh,identity,prepared}={}){
       previewNormals=null
     }
     previewPositions=null
-    if(!moved&&!dirty)return
+    // Rebuild from the body fit whenever a lower garment changed, even
+    // for a stationary wearer. Never write the corrected result into base.
+    const receive=registry?.size&&!applied&&!['feet','object','eyes','hat'].includes(garmentSlot(item.type))
+    if(!moved&&!dirty&&!contacted&&!receive)return
+    contacted=false
     if(moved){
       if(!last)last=p.slice()
       else last.set(p)
@@ -336,6 +343,21 @@ export function createTailored(body,item,{refresh,identity,prepared}={}){
     for(const [i,target] of pins)lift(i,target)
     if(drag)lift(drag.index,drag.target)
     if(pins.size||drag)project(bodyColliders(support,{positions:p})[0].tree,positions,null,nightDesigns[item.type]?.clearance)
+    if(receive){
+      const target=createGarmentSurface(mesh,{ownerId:item.id,receives:true,fresh:true})
+      const colliders=registry.query(target)
+      if(colliders.length){
+        target.directions=normals(positions,cut.indices,contactNormals?.length===positions.length?contactNormals:undefined)
+        contactNormals=target.directions
+        if(pins.size||drag){
+          target.mobility=new Uint8Array(positions.length/3).fill(1)
+          for(const i of pins.keys())target.mobility[i]=0
+          if(drag)target.mobility[drag.index]=0
+        }
+        solveLayerContact(target,colliders)
+        contacted=true
+      }
+    }
     publish()
   }
   function publish(){

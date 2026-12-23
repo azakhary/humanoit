@@ -15,7 +15,7 @@ import {canAutoFit} from './cloth-host.js'
 import {currentCompanion} from '../platform/companion.js'
 import {settlePattern} from './nedo.js'
 import {solveDrape,packDrape} from './drape.js'
-import {createLayer,underLayer} from './layers.js'
+import {createLayer,underLayer,garmentStack} from './layers.js'
 import {garmentPreview} from './tailored.js'
 import {Vector3} from 'three'
 import {createDraft} from './draft.js'
@@ -267,6 +267,7 @@ export function clothingWorkspace(ctx){
         stage.update(ctx.dynamics.update(ctx.model),ctx.s.look,false,localGrip||slidePreview())
       }else{
         update(stage.model,stage.look,dt,depth)
+        stage.figure.refreshWardrobe?.()
         hairDirty=true
         stage.renderer.shadowMap.needsUpdate=true
         if(request||!flushHair())stage.render()
@@ -320,7 +321,7 @@ export function clothingWorkspace(ctx){
       }
       return look
     }
-    const layers=[],body=ctx.runtime.root
+    const {layers,registry,register}=garmentStack(),body=ctx.runtime.root
     const animated=!!frame.preview
     const preview=dt>0&&(slidePreview()||localGrip)
     const weightOnly=frame.weightOnly&&!items.some(item=>item.visible&&item.pattern)
@@ -330,6 +331,7 @@ export function clothingWorkspace(ctx){
     for(let i=items.length-1;i>=0;i--){
       const item=items[i]
       let r=records.get(item.id)
+      if(r)r.instance.group.userData.garmentDepth=i
       // Only a tested layer replaces its cached draw. Leave every other
       // garment on the exact motion bake, including its original drape.
       if(animated&&!animatedMeshes.has(item.id)&&surfaceFamily(item)!=='jewelry'){
@@ -341,13 +343,18 @@ export function clothingWorkspace(ctx){
         continue
       }
       if(depth>=0&&i>depth&&r?.instance.group.visible){
-        if(r.instance.cloth)layers.push(r.instance.cloth)
+        register(r.instance,item)
         continue
       }
       if(!r){
         const refresh=geometryChanged=>{
           if(records.get(item.id)!==r)return
           if(geometryChanged){
+            if(stage.model&&!stage.model.preview){
+              const index=ctx.s.wardrobe?.items.indexOf(r.item)
+              if(index>=0)update(stage.model,ctx.s.look,0,index)
+              stage.figure.refreshWardrobe?.()
+            }
             stage.renderer.shadowMap.needsUpdate=true
             shadeOutfit(stage.model?.preview)
           }
@@ -358,6 +365,7 @@ export function clothingWorkspace(ctx){
         const previous=publication?.get(item.id)?.instance.rest?.snapshot().preview
         if(previous||cached?.preview)instance.rest?.apply(previous??cached.preview)
         r={item,instance}
+        instance.group.userData.garmentDepth=i
         stage.figure.group.add(instance.group)
         records.set(item.id,r)
       }
@@ -371,7 +379,7 @@ export function clothingWorkspace(ctx){
       if(isPullover(item.type)||item.type==='jacket'){
         if(weightOnly&&r.loadShift&&instance.group.visible&&!instance.active&&!instance.pinIndices().length){
           instance.group.position.subVectors(frame.dynamics.shift,r.loadShift)
-          layers.push(instance.cloth)
+          register(instance,item)
           continue
         }
         instance.group.position.set(0,0,0)
@@ -380,16 +388,16 @@ export function clothingWorkspace(ctx){
       // A moving thigh patch invalidates whole-body collision snapshots.
       // Keep the fitted layers live and reuse the last drape until release.
       if(preview&&instance.group.visible&&instance.cloth&&item.type!=='ribbon'&&item.type!=='stocking'){
-        layers.push(instance.cloth)
+        register(instance,item)
         continue
       }
       instance.group.visible=true
       instance.group.userData.ultrahumanGarment=garmentInfo(item)
       instance.update(frame,item,dt,!publication&&editing()&&overlay!=='none'?overlay:'',layers,
         !publication&&item.pattern&&item.id===highlight?.id?highlight.region:null,
-        item.type==='skirt'||item.type==='dress'?bands:null)
+        item.type==='skirt'||item.type==='dress'?bands:null,registry)
       if(animatedMeshes.has(item.id))instance.group.children[0].renderOrder=animatedMeshes.get(item.id).renderOrder
-      if(instance.cloth)layers.push(instance.cloth)
+      register(instance,item)
     }
     if(animated)return underLayer(look,items)
     if(!publication&&!ctx.motion.active&&!running&&!bake&&!dt&&!gestures?.dragging)trimHidden(items)
@@ -525,6 +533,7 @@ export function clothingWorkspace(ctx){
       return
     }
     update(stage.model,ctx.s.look,0)
+    stage.figure.refreshWardrobe?.()
     stage.figure.studio?.refresh()
     stage.renderer.shadowMap.needsUpdate=true
     stage.render()

@@ -1,3 +1,5 @@
+import {createGarmentSurface,createLayerRegistry} from '../clothing/garment-layers.js'
+import {solveLayerContact,resetLayerContact} from '../clothing/garment-contact.js'
 import {Group} from 'three'
 import {createTailored} from './tailor.js'
 import {contactLimit} from './ease.js'
@@ -22,23 +24,46 @@ export function createWardrobe(body){
   let safety
   const pending=new Map()
   let disposed=false
+  const registry=createLayerRegistry()
+  let active=new Set()
   function add(slot,id,m,look,limit,coat){
     if(!id||id==='none')return
     if(id!=='custom'&&!stock.has(id)&&factories[id])stock.set(id,factories[id](body))
     const piece=id==='custom'?imports.get(slot):stock.get(id)
     if(!piece)return
-    const mesh=piece.update(m,look,limit,coat)
+    const ownerId='wardrobe:'+slot
+    function contact(mesh,directions,topology,options){
+      if(!registry.size)return
+      if(!directions){
+        mesh.geometry.computeVertexNormals()
+        directions=mesh.geometry.attributes.normal.array
+      }
+      const target=createGarmentSurface(mesh,{ownerId,directions,topology,solid:true,fresh:true})
+      active.add(target)
+      solveLayerContact(target,registry.query(target,options?.bindings ? .09 : .045),
+        {...options,preview:m.preview,joints:m.joints})
+    }
+    const mesh=piece.update(m,look,limit,coat,registry.size?contact:undefined)
     group.add(mesh)
+    // Publish the entire garment only after all panels have finished fitting.
+    const panels=mesh.isMesh?[mesh]:mesh.children
+    registry.register(panels.map(panel=>createGarmentSurface(panel,{ownerId,solid:true})))
     return mesh
   }
-  function update(m,look={}){
+  function update(m,look={},inner=[]){
+    const previous=active
+    active=new Set()
+    registry.beginFrame()
     group.clear()
     group.visible=look.clothing!==false
-    if(!group.visible)return
-    const limit=look.outer==='warmup'||look.bottom==='trousers'?(safety??=contactLimit(body))(m):null
-    add('bottom',look.bottom,m,look,limit)
-    const coat=add('outer',look.outer,m,look,limit)
-    add('head',look.head,m,look,limit,coat?.geometry?.attributes.position.array)
+    if(group.visible){
+      registry.register(inner)
+      const limit=look.outer==='warmup'||look.bottom==='trousers'?(safety??=contactLimit(body))(m):null
+      add('bottom',look.bottom,m,look,limit)
+      const coat=add('outer',look.outer,m,look,limit)
+      add('head',look.head,m,look,limit,coat?.geometry?.attributes.position.array)
+    }
+    for(const target of previous)if(!active.has(target))resetLayerContact(target)
   }
   async function importGLB(bytes,options={}){
     const slot=options.slot||'outer'
@@ -61,6 +86,9 @@ export function createWardrobe(body){
   }
   function dispose(){
     disposed=true
+    registry.beginFrame()
+    for(const target of active)resetLayerContact(target)
+    active.clear()
     for(const piece of stock.values())piece.dispose()
     for(const slot of imports.keys())removeImport(slot)
     stock.clear()

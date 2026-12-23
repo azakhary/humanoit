@@ -1,3 +1,5 @@
+import {garmentPanels} from '../studio/garment-meshes.js'
+import {createLayerRegistry} from './garment-layers.js'
 import {surfaceFamily} from './definitions.js'
 import {createCouture} from './couture.js'
 import {createTailored} from './tailored.js'
@@ -16,4 +18,18 @@ export function createLayer(body,item,frame,layer,identity,refresh,prepared){
     case 'fitted':return createFitted(body,item,{refresh})
     default:throw Error('Unknown garment surface.')
   }
+}
+
+// Keep the native cloth stack for fitted shells and NeDO. The display
+// surfaces also include garments without a simulation mesh.
+export function garmentStack(){
+  const layers=[],registry=createLayerRegistry()
+  function register(instance,item){
+    if(instance.cloth)layers.push(instance.cloth)
+    const group=instance.group
+    if(!group.visible||surfaceFamily(item)==='jewelry')return
+    const meshes=group.children.filter(m=>m.visible&&m.isMesh&&m.geometry.attributes.position)
+    registry.register(garmentPanels(group,meshes,item.id,{solid:true}))
+  }
+  return {layers,registry,register}
 }

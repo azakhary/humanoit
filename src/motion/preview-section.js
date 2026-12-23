@@ -3,7 +3,7 @@ import {poseFromFit} from '../head/index.js'
 import {loadRoutine} from './routines.js'
 import {animateIdentity} from './frame.js'
 import {createDynamics} from '../dynamics/engine.js'
-import {createLayer} from '../clothing/layers.js'
+import {createLayer,garmentStack} from '../clothing/layers.js'
 import {prepareContacts} from '../clothing/contact.js'
 import {encodePreview} from './preview-encode.js'
 
@@ -31,15 +31,15 @@ export async function bake({body,model,state,items,template,fit,cuff,db,start,en
     const t=i/fps
     const tools={...prepareContacts({items},layerFor,model),cuff,contactTime:(i-first)*1000/fps}
     const frame=sim.step(actor.pose(i<0?length+t:t),state.dynamics,tools,t)
-    const layers=[],meshes=[]
+    const {layers,registry,register}=garmentStack(),meshes=[]
     for(const item of garments){
       let g=instances.get(item.id)
       if(!g){
         g=createLayer(body,item,frame,layers.length,()=>model)
         instances.set(item.id,g)
       }
-      g.update(frame,item,i===first?0:1/fps,'',layers)
-      if(g.cloth)layers.push(g.cloth)
+      g.update(frame,item,i===first?0:1/fps,'',layers,null,null,registry)
+      register(g,item)
       for(const mesh of g.group.children)meshes.push({mesh,id:item.id})
     }
     self.postMessage({step:true})
