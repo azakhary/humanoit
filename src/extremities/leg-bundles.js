@@ -221,7 +221,8 @@ function shape(node){
 
 export function smoothPath(path,source,dest,n,fixed=false){
   for(let i=0;i<n;i++){
-    for(const [j,node] of path.entries()){
+    for(let j=0;j<path.length;j++){
+      const node=path[j]
       const a=path[Math.max(j-1,0)],b=path[Math.min(j+1,path.length-1)]
       node[dest].copy(node[source]).multiplyScalar(.5).addScaledVector(a[source],.25).addScaledVector(b[source],.25)
     }
@@ -229,7 +230,23 @@ export function smoothPath(path,source,dest,n,fixed=false){
   }
 }
 
-function orient(path,length){
+// A sharp bend can take an outlet behind the common rim.
+// Tilt the preview plane towards the fan, by up to about 25 degrees.
+function tiltRim({at,axis,bundle}){
+  const paths=bundle.paths,floor=.0003
+  d.setScalar(0)
+  for(let i=1;i<paths.length;i++)d.add(paths[i][0].at).sub(at)
+  d.addScaledVector(axis,-d.dot(axis))
+  let t=0
+  for(let i=1;i<paths.length;i++){
+    q.subVectors(paths[i][0].at,at)
+    const h=q.dot(axis),s=q.dot(d)
+    if(h<floor&&s>0)t=Math.max(t,(floor-h)/s)
+  }
+  if(t)axis.addScaledVector(d,Math.min(t,.47/d.length())).normalize()
+}
+
+function orient(path,length,preview=false){
   const end=path.length-1
   for(let j=end;j>=0;j--){
     const {at,axis,x,z}=path[j]
@@ -240,6 +257,7 @@ function orient(path,length){
     if(!axis.lengthSq())axis.set(0,-1,0)
     axis.lerp(p.set(0,-1,0),w).normalize()
     if(!axis.lengthSq())axis.set(0,-1,0)
+    if(preview&&path[j].web)tiltRim(path[j])
     x.set(1,0,0).addScaledVector(axis,-axis.x).normalize()
     if(x.lengthSq()<.5)x.set(0,0,1).cross(axis).normalize()
     // A projected lateral vector flips where the tendon turns back over
@@ -383,6 +401,14 @@ function unfold(path,positions){
   }
 }
 
+// Restore the same five section values on every preview, without
+// enumerating an object for every station on the path.
+function copyProfile(to,from){
+  to.xx=from.xx;to.zz=from.zz;to.xz=from.xz
+  to.scale=from.scale;to.limit=from.limit
+  return to
+}
+
 // Carry one material point per section at playback rate instead of
 // reposing all the registered triangles. Use the same skin witnesses,
 // phalanx anchors and knee turn as the dense guides.
@@ -396,7 +422,7 @@ export function bindPreview(bundles,basis,register){
       n.at.toArray(local,3*i)
       p.copy(basis.ankle).addScaledVector(basis.out,x).addScaledVector(basis.up,y).addScaledVector(basis.front,z).toArray(bind,3*i)
       n.seated=n.at.clone()
-      n.profile={xx:n.xx,zz:n.zz,xz:n.xz,scale:n.scale,limit:n.limit}
+      n.profile=copyProfile({},n)
     }
     register(b.guide)
     // A skin witness can shift even the neutral guide. Apply its change
@@ -412,7 +438,8 @@ export function preview(bundles,world,pose){
     pose(b.guide)
     project(world,part.positions,local)
     b.pressure=b.bias
-    for(const [i,n] of b.nodes.entries()){
+    for(let i=0;i<b.nodes.length;i++){
+      const n=b.nodes[i]
       n.move.fromArray(local,3*i).sub(n.origin)
       if(n.plateau)n.move.multiplyScalar(1-plateauWeight(-n.u/world.length))
     }
@@ -421,10 +448,10 @@ export function preview(bundles,world,pose){
       smoothPath(path,'move','shift',5,true)
       for(const n of path)n.at.addVectors(n.seated,n.move)
       if(b.id==='plantaris')turn(path,world.length,true)
-      orient(path,world.length)
     }
+    for(const path of b.paths)orient(path,world.length,true)
     for(const n of b.nodes){
-      Object.assign(n,n.profile)
+      copyProfile(n,n.profile)
       n.goal.set(n.reference)
       n.r.set(n.reference)
       // The digital junction is an ellipse, not a circular ring.
