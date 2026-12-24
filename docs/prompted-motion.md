@@ -15,14 +15,15 @@ Providers listen on port 5880. Set `HUMANOIT_MOTION_PORT` before starting the ed
 
 ## Prompts to test with
 
-Results vary from take to take. These counts are from 16 takes each with humanoit-ardy at 4 seconds an action. A script read the joint positions to check for waving, jumping, sitting and standing up. It did not check walking or dancing.
+Results vary from take to take. These counts are from 16 takes each with humanoit-ardy at 4 seconds an action. A script checked every action from the joint positions.
 
 | Prompt | Takes that passed | What to look for |
 | --- | --- | --- |
 | `waves hello` | 16 | One action. |
 | `walks forward, then sits down on a chair, then stands up` | 16 | A sequence that holds together. |
-| `waves hello, then dances happily, then jumps up` | 16 | Three unrelated actions. |
-| `walks forward, then jumps up, then waves hello` | 10 | **A dropped step.** The jump went missing in 6 takes. The wave was always there. |
+| `waves hello, then does a salsa dance, then jumps up` | 13 | Three unrelated actions. The jump went missing in 3 takes. |
+| `walks forward, then jumps up, then waves hello` | 10 | **A step dropped in some takes.** The jump went missing in 6. |
+| `waves hello, then dances happily, then jumps up` | 0 | **A step dropped in every take.** The character stands almost still instead of dancing. Naming the dance, as above, brings it back. |
 
 Walking clips travel, so the character can leave the view.
 
