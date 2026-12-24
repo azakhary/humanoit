@@ -19,6 +19,7 @@ humanoit-favicon.png
 humanoit.png
 licenses/BodyParts3D.txt
 licenses/Dependencies.txt
+licenses/GNM.txt
 licenses/GroomLab-LICENSE.txt
 licenses/GroomLab-NOTICE.txt
 licenses/Humanoit.txt
@@ -35,6 +36,19 @@ thumbs/bodies/anime.webp
 thumbs/bodies/evan.webp
 thumbs/bodies/petite.webp
 thumbs/faces/anime.webp
+thumbs/faces/gnm-amara.webp
+thumbs/faces/gnm-dario.webp
+thumbs/faces/gnm-elias.webp
+thumbs/faces/gnm-freya.webp
+thumbs/faces/gnm-imani.webp
+thumbs/faces/gnm-juno.webp
+thumbs/faces/gnm-mei.webp
+thumbs/faces/gnm-neutral.webp
+thumbs/faces/gnm-omar.webp
+thumbs/faces/gnm-rowan.webp
+thumbs/faces/gnm-soren.webp
+thumbs/faces/gnm-tomas.webp
+thumbs/faces/gnm-yuna.webp
 thumbs/faces/neutral.webp
 thumbs/faces/sora-05.webp
 thumbs/features/eye-01.webp

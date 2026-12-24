@@ -67,4 +67,4 @@ For an untextured statue, set **Game hair** to **Closed shell** and **Game brows
 
 These controls also work with embedded textures. Leave them at **Default** or omit the arguments to keep the standard export. The choices reset when you reopen the dialog.
 
-Epic's terms apply to the character geometry, rig and textures in these exports. See [licenses and credits](../LICENSES.md).
+For a MetaHuman, Epic's terms apply to the character geometry, rig and textures in these exports. A GNM character carries the notices of Google and BodyParts3D in the file. Keep them when you pass it on. See [licenses and credits](../LICENSES.md).

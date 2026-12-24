@@ -224,6 +224,31 @@
     "bytes": 81116,
     "sha256": "84a76f7985ded3fe651941fb37a563dc911eb095f7b0f52b1676bd04f0b093a7"
   },
+  "Addons/footsie2-gnm/gnm-binding.json": {
+    "group": "footsie2-gnm",
+    "bytes": 722760,
+    "sha256": "2e517b9707e5d005cd52d4c03bacc47dbee7cc0ad609db2e84022e680b6b4d24"
+  },
+  "Addons/footsie2-gnm/gnm-residual.bin": {
+    "group": "footsie2-gnm",
+    "bytes": 232800,
+    "sha256": "ffb7ea6dd2dc1cfa74da10429d6e797cb90b8f6f34532b61981fca5bef1165ed"
+  },
+  "Addons/footsie2-gnm/gnm-complexion.bin": {
+    "group": "footsie2-gnm",
+    "bytes": 260464,
+    "sha256": "b27b3f2b99598a10cecd2683373f261e49d4ca5771d207d2b7c352c10542bc45"
+  },
+  "Addons/body/gnm.bin": {
+    "group": "gnm",
+    "bytes": 39706786,
+    "sha256": "d47bd743026991a78b4ef3f3ce2e26c9691a64af10e7741ae41dd6af6eaafe2d"
+  },
+  "Addons/body/gnm-face.bin": {
+    "group": "gnmFace",
+    "bytes": 31305012,
+    "sha256": "5b464750beb402be79b2cd79565f2ec20e4985d64456d884e85d656842fc0a59"
+  },
   "Addons/anatomy/lower-leg.bin": {
     "group": "lowerLeg",
     "bytes": 435317,

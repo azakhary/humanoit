@@ -1,6 +1,8 @@
+import {gnm} from '../gnm/engine.js'
+
 // Bodies that plug in beside MetaHuman and Momentum. A line here is all it takes for the
 // editor to offer one.
-export const added={}
+export const added={gnm}
 
 // MetaHuman and the added bodies have a whole figure: a head with a face and a scalp,
 // separate fingers and toes, and the joints that hair, clothes and motions are made for.
