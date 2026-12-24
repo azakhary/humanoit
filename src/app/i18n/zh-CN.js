@@ -158,7 +158,8 @@ export default {
       [/^Frame (\d+) \/ (\d+)$/, '第 $1 帧，共 $2 帧'],
       [/^With sculpt ([-.\d]+ .+)$/, '雕刻后 $1'],
       [/^([.\d]+) MB installer \+ up to (\d+) MB of editor files after approval$/, '安装程序 $1 MB，授权后最多再下载 $2 MB 编辑器文件'],
-      [/^([.\d]+) MB installer · keeps existing packages$/, '安装程序 $1 MB，保留现有资源包']
+      [/^([.\d]+) MB installer · keeps existing packages$/, '安装程序 $1 MB，保留现有资源包'],
+      [/^The motion provider answered with an error \((\d+)\)\.$/, '动作生成服务返回错误（$1）。']
     ]
   }
 }
