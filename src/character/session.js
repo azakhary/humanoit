@@ -1,3 +1,4 @@
+import {packVersion} from '../platform/host.js'
 import {isolatedModel} from './isolated.js'
 import {fittedMaterials} from './fitted-mesh.js'
 import {componentRoute} from './components.js'
@@ -9,7 +10,7 @@ export function session(get){
     .then(([json,calibration,layout,lining,...layers])=>{
       const spec=JSON.parse(new TextDecoder().decode(json))
       const materials=fittedMaterials(layout,lining)
-      const model=isolatedModel(spec,calibration,Object.fromEntries(networks.map((n,i)=>[n,layers[i]])),materials)
+      const model=isolatedModel(spec,calibration,Object.fromEntries(networks.map((n,i)=>[n,layers[i]])),materials,packVersion)
       const {mean,mask,patches}=model.head
       const copyPatch=p=>{
         const out=Object.defineProperties({},Object.getOwnPropertyDescriptors(p))

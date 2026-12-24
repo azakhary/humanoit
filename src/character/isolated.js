@@ -9,6 +9,7 @@ import {measurementContours,measurementKeypoints,measurementPlan} from './measur
 import {readArray} from './arrays.js'
 import {bindStudent} from './student.js'
 import {checkRig,composeFaceBind} from './bind.js'
+import {exportSurface} from './export-surface.js'
 import {petiteSurface} from './petite-surface.js'
 import {fittedMesh} from './fitted-mesh.js'
 import {checkMotionField} from '../head/rig-field.js'
@@ -16,15 +17,32 @@ import {fitHelpers} from './helper-fit.js'
 import {scanLocations,scanMeasurements} from './scan-locations.js'
 import {scanProgram} from './scan-program.js'
 
+// The original hosted chart and lining reference the original triangle
+// order. Keep that pair intact only for its published manifest. Never
+// infer legacy mode from an incomplete or mixed point profile.
+const publishedRevision='72b4b9adf080895dcb8b07009205c661cd8893851a5a854e90a6ea7fc4b6527f'
+export function legacyProfile({geometry,face,body},revision){
+  if(!Object.hasOwn(face,'petiteFrame')){
+    if(revision!==publishedRevision||!face.parameters?.native||!face.parameters.mean||
+       body?.surfaceFlow!==undefined||body?.surfaceFit!==undefined||
+       Object.keys(geometry).some(k=>!['triangles','bind','bindJoints','identity'].includes(k))||
+       geometry.triangles?.[0]!=='u4'||geometry.triangles[1]!==0||
+       geometry.bind?.[1]!==4*geometry.triangles[2])
+      throw Error('This editor requires the Petite facial calibration. Update the character manifest.')
+    return true
+  }
+  if(!geometry.blocks||geometry.bind?.[1]!==0||
+     Object.keys(geometry).some(k=>!['blocks','bind','bindJoints','identity'].includes(k)))
+    throw Error('This editor requires the point-only Petite profile. Update the character manifest.')
+  return false
+}
+
 // No archive reader, package service or network access. All inputs are
 // supplied by the caller and all typed arrays are bounds checked.
-export function isolatedModel(spec,calibration,weights,materials){
+export function isolatedModel(spec,calibration,weights,materials,revision){
   const array=ref=>readArray(calibration,ref)
   const shape=spec.body,face=spec.face
-  if(!Object.hasOwn(face,'petiteFrame'))throw Error('This editor requires the Petite facial calibration. Update the character manifest.')
-  if(!spec.geometry.blocks||spec.geometry.bind?.[1]!==0||
-     Object.keys(spec.geometry).some(k=>!['blocks','bind','bindJoints','identity'].includes(k)))
-    throw Error('This editor requires the point-only Petite profile. Update the character manifest.')
+  const legacy=legacyProfile(spec,revision)
   if(!face.parameters||Object.hasOwn(face,'activeExpression')!==Object.hasOwn(face.parameters,'psdCurveOffsets')||
      Object.hasOwn(face,'activeExpression')&&face.activeExpression?.version!==1)
     throw Error('Invalid active expression layout')
@@ -60,12 +78,12 @@ export function isolatedModel(spec,calibration,weights,materials){
       if(name in model)throw Error('Duplicate parameter')
       model[name]=readArray(bytes,ref)
     }
-    if(id==='face'){
+    if(id==='face'&&!legacy){
       bindPetiteFace(model,body,shape.headCount,face,portrait.fit.gains)
       if(model.attachments.length-model.fitAttachments.length!==spec.portrait.assetLashes.length)
         throw Error('Invalid detached facial parts')
     }
-    checkRig({id,parameters,student,layerBytes,petite:id==='face',bodyTree:spec[id].bodyTree},model)
+    checkRig({id,parameters,student,layerBytes,petite:id==='face'&&!legacy,bodyTree:spec[id].bodyTree},model)
     if(id==='face'){
       composeFaceBind(model)
       const field=['fieldOffsets','fieldIds','fieldGains']
@@ -85,7 +103,8 @@ export function isolatedModel(spec,calibration,weights,materials){
     head[p.id+'Weights']=p.weights
   }
   const {headCount}=shape
-  Object.assign(body,petiteSurface(body,spec.geometry.blocks,headCount))
+  Object.assign(body,legacy?exportSurface(array(spec.geometry.triangles),vertexCount,headCount):
+    petiteSurface(body,spec.geometry.blocks,headCount))
   // Locate the observed controls on the welded bind before measuring it
   // or choosing diagonals for rendering and scan alignment.
   const scan=scanLocations(scanProgram(spec.scan),body)

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {petiteSurface} from '../../src/character/petite-surface.js'
-import {isolatedModel} from '../../src/character/isolated.js'
+import {isolatedModel,legacyProfile} from '../../src/character/isolated.js'
 import {auditMesh} from '../../src/character/audit-mesh.js'
 import {bodyCorrespondence} from '../../src/dna/import-layout.js'
 import {Writer} from '../../src/dna/format.js'
@@ -36,6 +36,20 @@ test('the browser refuses a second surface source or a legacy calibration prefix
   for(const extra of [{triangles:[]},{traversal:[]},{quads:[]},{bind:['f4',24,42]}]){
     assert.throws(()=>isolatedModel({face:{petiteFrame:[]},geometry:{...geometry,...extra}}),/point-only/)
   }
+})
+
+test('only the original hosted revision may use its matching face and triangle chart',()=>{
+  const revision='72b4b9adf080895dcb8b07009205c661cd8893851a5a854e90a6ea7fc4b6527f'
+  const geometry={triangles:['u4',0,6],bind:['f4',24,12]}
+  const face={parameters:{native:['f4',4,12],mean:['f4',52,15]}}
+  const spec={geometry,face,body:{}}
+  assert.equal(legacyProfile(spec,revision),true)
+  for(const other of [undefined,'0'.repeat(64)])assert.throws(()=>legacyProfile(spec,other),/facial calibration/)
+  for(const extra of [{blocks:[]},{bind:['f4',0,12]},{triangles:['u4',4,6]}])
+    assert.throws(()=>legacyProfile({...spec,geometry:{...geometry,...extra}},revision),/facial calibration/)
+  assert.throws(()=>legacyProfile({...spec,body:{surfaceFit:1}},revision),/facial calibration/)
+  assert.throws(()=>legacyProfile({...spec,face:{petiteFrame:[]}},revision),/point-only/)
+  assert.equal(legacyProfile({geometry:{blocks:[3,3,1,1,3,3],bind:['f4',0,42]},face:{petiteFrame:[]}}),false)
 })
 
 test('conversion removes every prefix byte and relocates only calibration spans',()=>{

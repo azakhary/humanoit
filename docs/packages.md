@@ -26,7 +26,7 @@ The converter removes the exported triangle array from the calibration. The prev
 
 For a private comparison of small pivot changes, append `--rig-variation` to the conversion command and use a fresh destination. The converter shifts selected paired limb and finger pivots by at most 0.01 mm and selected facial leaf pivots by at most 0.002 mm. Each pair receives one fixed offset along its bone directions. The preview contains no per-frame randomness. This option retains the existing rig’s provenance, hierarchy, weights, motion response and notices. It cannot be applied twice to the same rig. To switch back, select the original preview directory.
 
-For a hosted release, update the character manifest and web client together. The browser requires the converted profile. The local conversion runs only on the Node server. Check older fitted and imported characters against the original preview before release because their coordinates can shift slightly.
+For a hosted release, update the character manifest and web client together. The browser also recognizes the original hosted revision `72b4b9ad` and keeps its face, triangle order and material chart together. Projects saved against that revision can reopen without a profile conversion. Its exports still use the original package notices. Other revisions require the converted profile. The local conversion runs only on the Node server. Check older fitted and imported characters against the original preview before release because their coordinates can shift slightly.
 
 ### Saving and compatibility
 
@@ -214,7 +214,9 @@ On the website, browsing the library loads previews. Selecting an item downloads
 - **Face → Shape → Face presets → Lexi or Sora 05** applies the editable face and appearance settings. You can include saved lighting. Hair, clothing and expression stay in place.
 - **Hair → Hairstyle → Library → Shadow Blonde · Layered Waves** applies the 20,000-strand cut with its painted roots and saved edits. The package includes a mannequin preview. Applying the style copies the editable source into the project. Existing workspace files and personal styles remain independent.
 
-**Humanoit Starter v6** is included with the editor. Expand it in Packages to see the Petite and Anime bodies, Neutral and Anime faces, one hand identity, four foot identities and the clothing presets.
+**Humanoit Starter v7** is included with the editor. Expand it in Packages to see the Petite, Anime and Evan bodies, Neutral and Anime faces, one hand identity, four foot identities and the clothing presets.
+
+Choose **Evan** in the starter gallery for a broader male build, an editable face and a short side part. Evan uses the standard character installation. The body fitter starts from a height of 181 cm and a chest circumference of 104 cm, leaving the measurement controls unpinned.
 
 [Open the Anime starter](editor.md#start-with-anime) to use an editable fit, gesture, illustrated face and complete outfit. The two Anime cards are available with the standard character installation. Opening the complete Anime starter on the website downloads Shadow Blonde on first use. Reopening a saved project keeps its own hairstyle.
 
