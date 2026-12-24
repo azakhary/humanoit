@@ -1,4 +1,5 @@
 import {smooth} from '../math/mesh.js'
+import {hasFigure} from '../app/bodies.js'
 import {animeFields} from './preview-fields.js'
 
 // The schema is shared by the settings dialog, saved projects and the
@@ -129,7 +130,7 @@ export function animeReliefPass({anchor,topology:{offsets,neighbors}}){
 // the alternate Side reference. Keep the buffers in welded vertex order.
 export function animeGuidePass(body){
   const guide=animeNormalPass(body)
-  const relief=body.engine==='epic'?animeReliefPass(body):null
+  const relief=hasFigure(body.engine)?animeReliefPass(body):null
   const delta=new Float32Array(body.anchor.length)
   return (position,normal,out)=>{
     guide(normal,delta)

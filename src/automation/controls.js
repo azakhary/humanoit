@@ -9,6 +9,7 @@ import {controlCatalog,listControls,setControls} from './controls-catalog.js'
 import {readPreview,setPreview} from './preview.js'
 import {rememberBrushView} from './face-groom.js'
 import {CommandError} from './errors.js'
+import {hasFigure} from '../app/bodies.js'
 
 // A brush point uses the very same projection and framing as its PNG.
 // Run the callback synchronously so no intermediate view is exposed.
@@ -53,7 +54,7 @@ export async function checkGarmentMotion(ctx,{version,angle},guard,progress){
   guard()
   const {s,origin,model,motion}=ctx
   const items=s.wardrobe?.items.filter(item=>item.visible&&(item.pattern||item.type==='projectGarment'))??[]
-  if(s.engine!=='epic'||s.look.clothing===false||!items.length)throw new CommandError('Show a sewn garment or projectGarment before testing motion.')
+  if(!hasFigure(s.engine)||s.look.clothing===false||!items.length)throw new CommandError('Show a sewn garment or projectGarment before testing motion.')
   if(ctx.clothing.pattern||ctx.footLift?.active||ctx.dom.references.active||motion.active||motion.dynamic||
     motion.loading||motion.baking||!['Body','Clothing'].includes(ctx.tab))
     throw new CommandError('Stop playback, leave Pattern and References, then open Body or Clothing.')
@@ -101,7 +102,7 @@ export function capture(ctx,args,verify){
   captureViews(ctx,args,(i,n)=>{
     const frame=photo(ctx)
     verify?.(frame)
-    if(!verify&&n===1&&ctx.s.engine==='epic'&&ctx.s.look.faceFidelity&&ctx.model?.head&&
+    if(!verify&&n===1&&hasFigure(ctx.s.engine)&&ctx.s.look.faceFidelity&&ctx.model?.head&&
       (args.angle==='current'||['head','eyes','mouth'].includes(args.focus)))
       brushCamera=ctx.stage.camera.clone()
     if(args.angle==='current'){
@@ -129,8 +130,8 @@ export function capture(ctx,args,verify){
 // Share the Measure panel's neutral sections without exposing attachments,
 // vertex indices or the cached geometry to the client.
 function extremityReport({s,body,model},{area,side}){
-  if(s.engine!=='epic'||!model?.restPositions||!model.restJoints||!model.restRotations)
-    throw new CommandError('Hand and foot measurements require a loaded MetaHuman body.')
+  if(!hasFigure(s.engine)||!model?.restPositions||!model.restJoints||!model.restRotations)
+    throw new CommandError('Hand and foot measurements require MetaHuman or another full body.')
   const report=measureExtremity(body,model,area==='hands'?'Hands':'Feet',side)
   return {
     area,side,space:'rest',unit:'mm',
@@ -145,7 +146,7 @@ function extremityReport({s,body,model},{area,side}){
 }
 
 function checkFace(ctx){
-  if(ctx.s.engine!=='epic'||!ctx.body?.head||!ctx.model?.head)throw new CommandError('Choose a character with a fitted face.')
+  if(!hasFigure(ctx.s.engine)||!ctx.body?.head||!ctx.model?.head)throw new CommandError('Choose a character with a fitted face.')
   if(ctx.s.rig)throw new CommandError('Remove the animation rig before smoothing the face.')
   if(ctx.motion?.active)throw new CommandError('Stop motion playback before smoothing the face.')
   if(ctx.dom?.references?.active||ctx.fullImage)throw new CommandError('Return to the character view before smoothing the face.')

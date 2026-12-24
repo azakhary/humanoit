@@ -191,8 +191,10 @@ function pupilResponse(look){
 function opening(authored,response){
   return lerp(authored,response>0 ? .7 : .09,Math.abs(response))
 }
-export function irisEditor(side){
-  const {base,atlas,seed,vessels,samples}=template(side)
+// white: what each channel of the painted sclera is multiplied by.
+export function irisEditor(side,white=[1,1,1]){
+  const {base:plain,atlas,seed,vessels,samples}=template(side)
+  const base=plain.map((v,i)=>i%4<3?byte(v*white[i%4]):v)
   let pattern=atlas,patternSeed=0
   const data=base.slice()
   const map=new DataTexture(data,size,size)

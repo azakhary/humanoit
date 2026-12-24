@@ -1,6 +1,7 @@
 import {Matrix4,Vector3} from 'three'
 import {HEAD} from '../../head/archive.js'
 import {headFrame} from '../../head/projection.js'
+import {headSkin} from '../../head/places.js'
 import {smooth,bell} from '../sand-finish.js'
 export {finish} from './knitCrew-yarn.js'
 
@@ -19,16 +20,16 @@ const {cos,sin,PI,abs,max,min}=Math
 // Measure the upper skull across a narrow slice above the ears. The pattern
 // sits on a plane tipped down toward the nape, with extra volume for hair.
 function cranium(body,frame){
-  const p=frame.positions
+  const p=headSkin(body,frame.positions),end=min(HEAD*3,p.length)
   const pivot=new Vector3().fromArray(frame.joints,body.jointNames.indexOf('head')*3)
-  const basis=new Matrix4().extractRotation(headFrame(p)).setPosition(pivot)
+  const basis=new Matrix4().extractRotation(headFrame(p,body.head?.frameVertices)).setPosition(pivot)
   const local=basis.clone().invert()
   const v=new Vector3()
   let top=0
-  for(let i=0;i<HEAD*3;i+=3)top=max(top,v.fromArray(p,i).applyMatrix4(local).y)
+  for(let i=0;i<end;i+=3)top=max(top,v.fromArray(p,i).applyMatrix4(local).y)
   const unit=top/161
   let width=0,back=Infinity,front=-Infinity
-  for(let i=0;i<HEAD*3;i+=3){
+  for(let i=0;i<end;i+=3){
     v.fromArray(p,i).applyMatrix4(local)
     if(abs(v.y-84*unit)>6*unit)continue
     width=max(width,abs(v.x))

@@ -1,4 +1,5 @@
 import {mapSize as N,packFaceMap} from '../../skin/face-map.js'
+import {headMesh} from '../../head/places.js'
 
 export const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
 export const median=a=>quantile(a,.5)
@@ -12,8 +13,8 @@ export function location(i){return [(i%N+.5)*mm-90,(Math.floor(i/N)+.5)*mm-100]}
 // Rasterize in the neutral head's frontal coordinates. Overlapping surfaces
 // keep the outermost rest depth. Source coordinates come from the fitted mesh.
 export function unwrap(body,project){
-  const a=body.anchor,t=body.triangles
-  const points=Array.from({length:24049},(_,id)=>{
+  const {anchor:a,triangles:t}=headMesh(body)
+  const points=Array.from({length:Math.min(24049,a.length/3)},(_,id)=>{
     const x=(a[3*id]*1000+90)/mm-.5,y=(a[3*id+1]*1000-1500)/mm-.5
     const z=a[3*id+2]*1000
     if(z>43&&y>=-18&&y<N+18)return {x,y,z,...project(id)}
@@ -94,7 +95,7 @@ export function confidence(x,y,rgb,base){
 }
 // Weighted local statistics. Masked taps never pull dark hair into skin.
 // Two radii distinguish small patches from changes in ambient illumination.
-function box(field,radius){
+export function box(field,radius){
   const result=new Float32Array(N*N),tmp=new Float32Array(N*N)
   for(const stride of [1,N]){
     const src=stride===1?field:tmp,dst=stride===1?tmp:result

@@ -17,7 +17,7 @@ export function fingerBeds(body){
     const sign=side==='left'?1:-1,name=id+'_03'
     const jointName=name+(sign===1?'_l':'_r'),joint=jointNames.indexOf(jointName)
     if(joint<0)continue
-    maps.set(joint,{side,id,sign,joint,jointName,jointRotation,bed:beds[name],indices:[],mask:[],samples:[]})
+    maps.set(joint,{side,id,sign,joint,jointName,jointRotation,bed:(body.nailBeds??beds)[name],indices:[],mask:[],samples:[]})
   }
   const v=new Vector3()
   for(let i=0;i<nailMask.length;i++)maps.get(jointIds[offsets[i]])?.indices.push(i)

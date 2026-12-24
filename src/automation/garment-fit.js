@@ -3,6 +3,7 @@ import {capture} from './controls.js'
 import {contributes} from './garment-capture.js'
 import {CommandError} from './errors.js'
 import {versionOf} from './outfit.js'
+import {hasFigure} from '../app/bodies.js'
 
 const legend='Panel statistics count each displayed vertex once per panel. Strain uses the strongest signed edge change from the arranged rest shape, interpolated onto the display mesh. Blue compresses, teal is neutral and yellow to red stretches. Contact estimates unsigned body proximity from blue (0 at ≥10 mm) to red (1 at ≤5 mm). nearFraction counts values ≥0.5. This cannot measure pressure, penetration or inter-layer contact.'
 const unavailable=()=>new CommandError('No live fit data for this layer. Show the sewn garment and wait for its mesh to load.')
@@ -43,7 +44,7 @@ export function run(ctx,name,{id,version,map,...view},options){
   if(name!=='humanoit_garment_fit_map')throw new CommandError('Unknown garment fit command.')
   if(versionOf(ctx)!==version)throw new CommandError('Outfit changed. Read humanoit_list_outfit again.')
   const item=s.wardrobe?.items.find(i=>i.id===id)
-  if(s.engine!=='epic'||!item?.pattern||!item.visible||s.look.clothing===false)
+  if(!hasFigure(s.engine)||!item?.pattern||!item.visible||s.look.clothing===false)
     throw new CommandError('Choose a visible sewn pattern from humanoit_list_outfit.')
   if(clothing.pattern||ctx.footLift?.active||motion?.active||motion?.dynamic||motion?.baking||motion?.loading||ctx.view.spin)
     throw new CommandError('Pause motion and turntable and exit Pattern or foot inspection first.')

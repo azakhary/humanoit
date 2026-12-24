@@ -10,11 +10,11 @@ import {footThumbnail} from './foot-thumbnail.js'
 
 export function footLibrary(ctx){
   const library=digitLibrary(ctx,'foot',{
-    items:[...starter.feet,...communityFeet],current:currentFootProfile,optional:loadFootProfile,capture:captureFeet,same:sameFeet,apply:applyFeet,thumbnail:footThumbnail,
+    items:[...starter.feet,...communityFeet],current:currentFootProfile,optional:()=>loadFootProfile(ctx.s.engine),capture:captureFeet,same:sameFeet,apply:applyFeet,thumbnail:footThumbnail,
     list:listFeet,save:saveFeet,rename:renameFeet,remove:deleteFeet
   })
   const open=()=>ctx.task('Opening Footsie 2…',async()=>{
-    const state=await footsieStudy(stateFor('neutral','epic',ctx.library))
+    const state=await footsieStudy(stateFor('neutral',ctx.s.engine,ctx.library))
     return ctx.replace(state,{newProject:true,tab:'Feet',sub:'Shape'})
   }).then(changed=>{
     if(!changed)return

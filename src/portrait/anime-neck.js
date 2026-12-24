@@ -187,7 +187,7 @@ function section(body){
 // follows the neck joints so head turns do not turn the shoulders with it.
 export function animeNeck(body,rig){
   const source=body.anchor
-  const removed=Uint8Array.from({length:body.vertexCount},(_,i)=>+(i<HEAD&&source[3*i+1]>1.466-.01*smooth(.012,.049,source[3*i+2])))
+  const removed=Uint8Array.from({length:body.vertexCount},(_,i)=>+(i<(body.portrait?body.vertexCount:HEAD)&&source[3*i+1]>1.466-.01*smooth(.012,.049,source[3*i+2])))
   const cut=openRing(body.triangles,removed)
   const skull=rig.getObjectByName('Anime face').geometry
   const p=skull.attributes.position.array

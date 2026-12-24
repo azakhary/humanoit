@@ -5,6 +5,9 @@ import {activeDetail} from '../epic/breasts.js'
 import {loadEpic} from '../epic/index.js'
 import {defaultRanges} from '../epic/ranges.js'
 import {studioLook} from '../studio/fabric.js'
+import {startingHandDetail} from '../extremities/hand-detail.js'
+import {added,hasFigure} from './bodies.js'
+import {bodyCode} from './body-code.js'
 
 import {bodyPreset,names,presetsFor,defaultPresetFor} from './studio-presets.js'
 export {names,order,presetsFor,defaultPresetFor,engines} from './studio-presets.js'
@@ -12,6 +15,7 @@ export function lookFor(key,engine){
   const petite=bodyPreset(key)?.fit==='petite'
   const [skin,top,shorts,hairColor]=petite?['#e7bbaa','#262527','#232327','#201c1b']:['#c89173','#656477','#393749','#4f392c']
   return {...studioLook,skin,top,shorts,hairColor,shade:engine==='momentum'?'clay':'studio',
+    ...(added[engine]&&{...added[engine].look,handDetail:startingHandDetail(engine)}),
     outer:'none',bottom:'none',head:'none',outerFit:0,bottomFit:0,bottomLength:0,scarfColor:'#98766e'}
 }
 export function project(key,engine='epic'){
@@ -21,7 +25,7 @@ export function project(key,engine='epic'){
     version:3,engine,preset:key,name:names[key]?names[key]+' 01':'Untitled',targets:{},prior:null,detail:{},
     layers:[],parametric:false,bodyDelta:1,pose:'relaxed',amount:100,correctives:true,angles:{},translations:{},poseOffsets:null,reference:true,
     ranges:{...defaultRanges},custom:false,clean:false,
-    head:faceSettings(),digits:{left:{},right:{}},solved:null,sourceRaw:null,attachments:{},material:{},
+    head:faceSettings(),digits:{left:{...added[engine]?.digits},right:{...added[engine]?.digits}},solved:null,sourceRaw:null,attachments:{},material:{},
     blend:{amount:0,region:'Whole'},
     look:lookFor(key,engine)
   }
@@ -38,6 +42,7 @@ export function getEngine(key,onProgress){
       onProgress?.(1)
       return b
     }
+    if(added[key])return (await bodyCode(key)).load({onProgress})
     const {loadBody,controls,defaults,presets,poses}=await import('../body/index.js')
     const data=await loadBody({onProgress})
     return {...data,engine:'momentum',controls:controls.map(c=>({...c,metric:c.id==='height',group:c.group==='Body'?'Global':c.group})),defaults,presets,poses,
@@ -53,7 +58,7 @@ export function getEngine(key,onProgress){
 export function calculate(body,s,extra={}) {
   const m=evaluate(body,s,extra)
   if(s.poseGround!=null&&!s.keepRootHeight&&Object.keys(s.angles).length){
-    const offset=s.poseGround+(s.translations[s.engine==='epic'?'root':'body_world']?.[1]??0)
+    const offset=s.poseGround+(s.translations[hasFigure(s.engine)?'root':'body_world']?.[1]??0)
     const lift=m.restJoints[1]+offset-m.joints[1]
     if(lift>1e-7){
       for(const a of [m.positions,m.joints])for(let i=1;i<a.length;i+=3)a[i]+=lift
@@ -67,7 +72,7 @@ function evaluate(body,s,extra) {
   // Only the survey's Studio pose was calibrated with the optional
   // contact relaxation. The rest pose, the A-pose and the other poses retain
   // their original skeleton-reproducible surfaces.
-  if(s.engine==='epic')return body.evaluate(s.targets,s.pose,{
+  if(hasFigure(s.engine))return body.evaluate(s.targets,s.pose,{
     surfaceRelief:s.pose==='study'&&s.custom&&s.detail?.survey?true:undefined,
     fittedArms:s.fittedArms===true&&s.pose==='relaxed'&&s.detail?.proportionVersion===2,
     reference:s.reference,creatorFit:s.ranges?.creatorFit===true,source:s.preset,blend:s.blend,detail:activeDetail(s),prior:s.prior,
@@ -93,5 +98,5 @@ export const epicPoseControls=[
 ]
 export const momentumPoseControls=[[7,'Spine twist'],[9,'Spine lean'],[11,'Spine bend'],[34,'Right shoulder'],[35,'Right upper arm'],[36,'Right elbow'],[44,'Left shoulder'],[45,'Left upper arm'],[46,'Left elbow'],[51,'Right thigh'],[52,'Right hip'],[53,'Right knee'],[55,'Right ankle'],[58,'Right toe'],[60,'Left thigh'],[61,'Left hip'],[62,'Left knee'],[64,'Left ankle'],[67,'Left toe']]
 export function poseLabels(engine){
-  return engine==='epic'?epicPoseControls:momentumPoseControls
+  return hasFigure(engine)?epicPoseControls:momentumPoseControls
 }

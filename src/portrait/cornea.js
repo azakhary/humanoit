@@ -31,8 +31,8 @@ function sample(a,row,x,out){
 
 // Card roots can sit above or below the edited lid by over a millimetre.
 // Follow the actual rim, preserving the card's local curl and direction.
-export function lashRoot(a,top,root){
-  const row=lids[root.x<0?0:1][top?0:1]
+export function lashRoot(a,top,root,rows=lids){
+  const row=rows[root.x<0?0:1][top?0:1]
   sample(a,row,Math.abs(root.x),root)
   root.y+=top ? .00008 : -.00009
   root.z-=top ? .000026 : .000095
@@ -66,10 +66,10 @@ export function projectEyeMargins(material,positions){
   if(positions)eyeSources.get(material)?.project(positions)
 }
 export function cornea(data,side,origin){
-  const pigment=irisEditor(side)
+  const pigment=irisEditor(side,data.white)
   const material=new T.MeshStandardMaterial({map:pigment.map,roughness:.23})
   material.name='Cornea and iris'
-  const upper=lids[side<0?0:1][0],lower=lidRims[side<0?0:1]
+  const h=side<0?0:1,[upper,lower]=data.rims?.[h]??[lids[h][0],lidRims[h]]
   const key=side<0?'eyeRight':'eyeLeft'
   const keySlot=side===1?'EyeLeft':'EyeRight'
   const uniforms={
@@ -78,7 +78,7 @@ export function cornea(data,side,origin){
     eyeCentre:{value:new T.Vector2(...irisCentre(side))},
     eyeLids:{value:new Float32Array(66)},eyeSpan:{value:new T.Vector2()},
     fidelityEye:{value:0},creatorEye:{value:0},irisNormalField:{value:pigment.map},
-    eyeRadius:{value:6},eyeWet:{value:1},eyeDepth:{value:1},eyePulse:{value:0}
+    eyeRadius:{value:6},eyeWet:{value:1},eyeDepth:{value:1},eyePulse:{value:0},tearRipple:{value:data.tearRipple??1}
   }
   uniforms.tintGlobe=uniforms['tint'+keySlot]
   uniforms.finishGlobe=uniforms['finish'+keySlot]
@@ -159,7 +159,7 @@ vEyeFrame=mat3(normalize(normalMatrix*eyeAxis[0]),normalize(normalMatrix*eyeAxis
 const fragmentHeader=varying+`
 uniform vec4 tintGlobe,finishGlobe,tintEyeShell,tintLacrimalFluid;
 uniform vec2 eyeCentre,eyeSpan,eyeLids[33];
-uniform float eyeRadius,eyeWet,eyeDepth,eyePulse,creatorEye,fidelityEye;
+uniform float eyeRadius,eyeWet,eyeDepth,eyePulse,creatorEye,fidelityEye,tearRipple;
 uniform sampler2D irisNormalField;
 float gaussian(float x){return exp(-x*x);}
 `
@@ -233,7 +233,7 @@ vec3 shine=vec3(0.);
 vec3 film=vec3(0.);
 vec3 focused=vec3(0.);
 vec2 irisPoint=(q+travel)/eyeRadius;
-float lower=below-.25-.035*sin(41.*across);
+float lower=below-.25-.035*tearRipple*sin(41.*across);
 float aa=max(.04,.55*fwidth(below));
 float meniscus=gaussian(lower/(.065+aa))*.11/(.065+aa)
   +.14*gaussian((lower-.12)/(.24+aa));
@@ -275,7 +275,7 @@ if(tintLacrimalFluid.a>0.&&tintLacrimalFluid.x>=0.)
 outgoingLight=totalDiffuse*mix(1.,.78,corneal)+totalEmissiveRadiance;
 outgoingLight+=diffuseColor.rgb*focused*corneal*.34;
 outgoingLight+=gloss*visibility*mix(.18,1.,corneal)*min(.22,fresnel)*reflected;
-outgoingLight+=gloss*openEye*meniscus*film*corners*(.68+.19*sin(127.*across)+.13*cos(69.*across));
+outgoingLight+=gloss*openEye*meniscus*film*corners*(.68+tearRipple*(.19*sin(127.*across)+.13*cos(69.*across)));
 #include <opaque_fragment>
 `
 

@@ -1,6 +1,7 @@
 import {clamp,smooth,normals} from '../math/mesh.js'
 import {handChart} from './hand-landmarks.js'
 import {localNormals} from './local-normals.js'
+import {added} from '../app/bodies.js'
 
 // Reuse the same triangle patch through parameter drags and pose changes.
 const patches=new WeakMap()
@@ -31,6 +32,7 @@ export const handFields=[
 ].map(([id,label,value,min=0,max=100])=>({id,label,value,min,max,unit:'%',step:1}))
 const source=Object.fromEntries(handFields.map(c=>[c.id,c.value]))
 export const sourceHandDetail={left:{...source},right:{...source,veinPattern:36}}
+export const startingHandDetail=engine=>Object.fromEntries(Object.entries(sourceHandDetail).map(([side,detail])=>[side,{...detail,...added[engine]?.handDetail}]))
 export function checkedHandDetail(input){
   const sides={}
   for(const side of ['left','right']){

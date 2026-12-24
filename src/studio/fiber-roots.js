@@ -4,6 +4,8 @@ export const fiberGroups=['beard','mustache','brows','vellus','lashes']
 // The render mesh can split a welded vertex at a chart boundary. Always
 // resolve all three corners of the host triangle before interpolating UV.
 const cache=new WeakMap()
+// Hair counts the vertices of the head, which can start later in the body.
+export const rootVertex=(body,offset)=>offset/3+(body.head?.offset??0)
 export function faceRootLookup(body){
   const {baseIndex,indices}=body
   const uv=body.tileUV??body.uv,scale=body.tileUV?2:1
@@ -19,9 +21,9 @@ export function faceRootLookup(body){
     if(!Number.isFinite(u+v)||Math.min(u,v,1-u-v)<-1e-5||j===k||j===l)return null
     const edge=k===l&&v===0
     let nearest=Infinity,fallback=null
-    for(const i of adjacency[j/3]??[]){
+    for(const i of adjacency[rootVertex(body,j)]??[]){
       const ids=[indices[i],indices[i+1],indices[i+2]]
-      const find=offset=>ids.find(q=>baseIndex[q]*3===offset)
+      const find=offset=>ids.find(q=>baseIndex[q]===rootVertex(body,offset))
       const a=find(j),b=find(k),c=edge?ids.find(q=>q!==a&&q!==b):find(l)
       if(b===undefined||c===undefined)continue
       const interp=d=>uv[2*a+d]*(1-u-v)+uv[2*b+d]*u+uv[2*c+d]*v
@@ -30,8 +32,8 @@ export function faceRootLookup(body){
     }
     // Lash guides may span more than one edge. Choose the shortest pair
     // of chart coordinates, without crossing a distant island.
-    if(edge)for(const i of adjacency[j/3]??[])for(const n of adjacency[k/3]??[]){
-      const id=(i,offset)=>[indices[i],indices[i+1],indices[i+2]].find(q=>baseIndex[q]*3===offset)
+    if(edge)for(const i of adjacency[rootVertex(body,j)]??[])for(const n of adjacency[rootVertex(body,k)]??[]){
+      const id=(i,offset)=>[indices[i],indices[i+1],indices[i+2]].find(q=>baseIndex[q]===rootVertex(body,offset))
       const a=id(i,j),b=id(n,k),dx=(uv[2*b]-uv[2*a])*scale,dy=uv[2*b+1]-uv[2*a+1]
       const distance=dx*dx+dy*dy
       const x=uv[2*a]*scale+dx*u,y=uv[2*a+1]+dy*u

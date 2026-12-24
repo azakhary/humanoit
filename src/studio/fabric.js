@@ -7,6 +7,7 @@ import {receiveSoftbox} from './softbox.js'
 import {fetchRuntime} from '../epic/package-reader.js'
 import {ankleGain,updateDorsal} from '../extremities/dorsal-contours.js'
 import {nailTransmission} from '../extremities/nail-contact.js'
+import {hasFigure} from '../app/bodies.js'
 import {footComplexion} from '../extremities/foot-complexion.js'
 import {footSkinGLSL,updateFootFinish} from '../extremities/foot-skin.js'
 import {handSkinGLSL} from '../extremities/hand-skin.js'
@@ -245,7 +246,7 @@ export async function createSurface(body,{studio=false}={}){
   const overrides=createOverrides(),makeup=makeupMaterial(),slots=slotSurface()
   const motion=skinMotion(overrides.posed)
   const uniforms={
-    ...slots.uniforms,...motion.uniforms,lashShadow:{value:1},
+    ...slots.uniforms,...motion.uniforms,lashShadow:{value:1},lidUnroll:{value:body.portrait?.lidUnroll??0},motionChinFade:{value:body.portrait?.chinFade??0},
     studioFabric:{value:new T.Color()},studioOpacity:{value:1},animePreview:{value:false},...animeUniforms(),
     animeHead:{value:false},animeViewToHead:{value:new T.Matrix4()},animeJawOpen:{value:0},
     studioClayTint:{value:new T.Color()},studioClayRoughness:{value:.63},
@@ -285,7 +286,9 @@ export async function createSurface(body,{studio=false}={}){
   // have different lifetimes, so each owns a separate component.
   const ao=new Float32Array(n*4)
   for(let i=0;i<n;i++)ao[4*i]=ao[4*i+1]=1
-  const [optics,res]=await Promise.all([opticsAttribute(body.engine,n),
+  // A body can carry the maps of its own skin.
+  const own=body.appearance
+  const [optics,res]=own?own.maps():await Promise.all([opticsAttribute(body.engine,n),
     body.engine==='epic'?fetchRuntime('studio/epic.ao'):packFetch((import.meta.env?.BASE_URL||'./')+'studio/'+body.engine+'.ao')])
   if(res.ok){
     const bytes=new Uint8Array(await res.arrayBuffer())
@@ -296,7 +299,7 @@ export async function createSurface(body,{studio=false}={}){
   }
   const [micro,installedDetail]=await Promise.all([acquireMicro(),
     studio&&body.engine==='epic'?acquireBodyDetail():null])
-  const detail=installedDetail??(studio&&body.blocks?proceduralDetail():null)
+  const detail=installedDetail??(studio&&(body.blocks||own)?proceduralDetail():null)
   uniforms.nativeTiles={value:!!body.nativeOnly}
   uniforms.generatedRelief={value:!!detail?.procedural}
   uniforms.bodyDetailMap={value:detail?.texture??null}
@@ -317,8 +320,8 @@ export async function createSurface(body,{studio=false}={}){
     footField:new T.BufferAttribute(new Float32Array(n*4),4),
     footVein:new T.BufferAttribute(new Float32Array(n*4),4),
     footStyle:new T.BufferAttribute(new Float32Array(n*4),4),
-    optics,lipBand:lipField(body),features:new T.BufferAttribute(featureMasks(body),4),
-    form:new T.BufferAttribute(body.anchor,3),cut:new T.BufferAttribute(garmentField(body),2),
+    optics,lipBand:own?new T.BufferAttribute(own.lipBand,3):lipField(body),features:new T.BufferAttribute(own?.features??featureMasks(body),4),
+    form:new T.BufferAttribute(own?.form??body.anchor,3),cut:new T.BufferAttribute(garmentField(body),2),
     pigment,shade:new T.BufferAttribute(ao,4)
   }
   if(body.lining){
@@ -344,6 +347,7 @@ export async function createSurface(body,{studio=false}={}){
     guideVersion=normal.version
   }
   uniforms.nailTransmission={value:nailTransmission(attributes.shade)}
+  const paint=own?.painter()
   const attrs=`
     attribute vec3 form,pigment,lipBand;
     varying vec2 vTileUV,vNativeUV;
@@ -636,7 +640,7 @@ export async function createSurface(body,{studio=false}={}){
     uniforms.bodyDefinition.value=detail&&look.shade==='studio'&&inheritSource(look)?skinValues.skinBodyDefinition*.01:0
     const base=look.clothing===false
     uniforms.baseLayer.value=base
-    uniforms.tailored.value=body.engine==='epic'&&!!look.tailored
+    uniforms.tailored.value=hasFigure(body.engine)&&!!look.tailored
     uniforms.seamTension.value=(look.seamTension??70)/70
     const feet=look.footDetail
     uniforms.ankleGain.value.set(ankleGain(feet?.left),ankleGain(feet?.right))
@@ -654,6 +658,7 @@ export async function createSurface(body,{studio=false}={}){
     uniforms.clayMode.value=look.shade==='studio'?0:1
     if(studio)updateClayShading(look)
     uniforms.detailLevel.value=look.details*.01
+    if(paint)tint=paint(look,tint)
     if(tint){pigment.array.set(tint);pigment.needsUpdate=true}
   }
   return {attributes,uniforms,material,motion,shadows,keyDisk,update,animeNormals,updatePolish,updateClayShading,quality,refreshBaseTint,attrs,assign,overrides,makeup,library}

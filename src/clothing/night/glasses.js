@@ -1,5 +1,6 @@
 import {BackSide,DoubleSide,MeshPhysicalMaterial,Vector3} from 'three'
 import {headFrame} from '../../head/projection.js'
+import {headSkin,placed} from '../../head/places.js'
 
 // The fitted nose rests and earpieces need closer support than loose cloth.
 export const clearance=.001
@@ -217,10 +218,10 @@ function bow(stations){
 export function cut(b,body,frame,item){
   // The cheekbones set nominal frame size. Follow the nasal bridge and the
   // two ears separately on asymmetric faces, with no baked mesh positions.
-  const anchor=v=>new Vector3().fromArray(frame.positions,3*v)
+  const skin=headSkin(body,frame.positions),anchor=v=>new Vector3().fromArray(skin,3*placed(body.head,v))
   const center=anchor(3891).lerp(anchor(820),.5)
   const mm=anchor(9921).distanceTo(anchor(15919))/133
-  const basis=headFrame(frame.positions)
+  const basis=headFrame(skin,body.head?.frameVertices)
   basis.scale(new Vector3().setScalar(mm/new Vector3().setFromMatrixColumn(basis,0).length()))
   const inv=basis.clone().invert()
   const local=v=>anchor(v).sub(center).applyMatrix4(inv)

@@ -22,17 +22,22 @@ export function path(a,ids){
   return new T.CatmullRomCurve3(ps)
 }
 
+// The surface that portrait parts and hair are fitted to. A body is that surface itself, or
+// offers one in the frame of the reference head, with the head and skin of a model on it.
+export const headSurface=body=>body.portrait??body
+export const wornHead=(body,m)=>headSurface(body).wear?.(m)??{head:m.head??m.rest?.head,positions:m.positions}
+
 // Skin and accessories share a closed head surface. The cheek points and
 // the midline of the face have 100% head weight on the body rig.
-export function follower(anchor,group){
+export function follower(anchor,group,[left,right,upper,lower]=[9958,15954,2949,2970]){
   const x=new T.Vector3(),y=x.clone(),z=x.clone(),c=x.clone(),b=x.clone()
   const neutral=new T.Matrix4(),now=new T.Matrix4()
   function fit(v,target){
-    c.fromArray(v,3*9958)
-    b.fromArray(v,3*15954)
+    c.fromArray(v,3*left)
+    b.fromArray(v,3*right)
     x.subVectors(c,b)
     c.lerp(b,.5)
-    y.fromArray(v,3*2949).sub(b.fromArray(v,3*2970))
+    y.fromArray(v,3*upper).sub(b.fromArray(v,3*lower))
     const scale=x.length()
     x.normalize()
     z.crossVectors(x,y).normalize()

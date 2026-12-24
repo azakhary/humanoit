@@ -13,12 +13,13 @@ import {createLayer} from '../clothing/layers.js'
 import {fittedBandKeys,prepareContacts} from '../clothing/contact.js'
 import {encodePreview} from './preview-encode.js'
 import {previewHair} from '../hair-studio/preview.js'
+import {wornHead} from '../portrait/surface.js'
 import {N} from '../hair-studio/curves.js'
 
 export async function sittingSection(input){
   const {body,model,state,items,fit,cuff,db,tracks,stride,groom,take}=input
   const clip=take?await takeTrack(take):seatedTrack(tracks.Sitting,await loadClip('Idle'))
-  body.head={rawControls:db.raw,previewPose:settings=>poseFromFit(db,body.anchor,settings,fit)}
+  body.head??={rawControls:db.raw,previewPose:settings=>poseFromFit(db,body.anchor,settings,fit)}
   for(const cages of [model.rest.breastCages,model.rest.gluteCages]){
     for(const cage of cages??[]){
       for(const v of [cage.root,cage.normal,...cage.rest,...cage.upright])Object.setPrototypeOf(v,Vector3.prototype)
@@ -29,7 +30,7 @@ export async function sittingSection(input){
   const bakeFace=take&&bakeFaceKeys(input)
   const sim=createDynamics(body,model),instances=new Map()
   const layerFor=id=>instances.get(id)
-  const garments=items.slice().reverse(),encode=encodePreview()
+  const garments=items.slice().reverse(),encode=encodePreview(body)
   const bands=fittedBandKeys({items})
   const fps=clip.fps/stride
   const sample=take?.physics&&!cached?actor.forDynamics:actor.pose
@@ -60,7 +61,7 @@ export async function sittingSection(input){
     // Only legacy guides run here. The stream coordinator owns the lock
     // rig so its history survives parallel workers and disk page reloads.
     const hairStride=take?Math.max(1,Math.round(fps/5)):5
-    const advance=groom&&!groom.rig&&previewHair(body,model.head,groom,fps/hairStride,4)
+    const advance=groom&&!groom.rig&&previewHair(body,wornHead(body,model).head,groom,fps/hairStride,4)
     let previous,previousKey
     sim.clearGarments()
     const first=start-(take?2:1)

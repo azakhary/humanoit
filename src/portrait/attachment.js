@@ -4,7 +4,7 @@ import {fittedBrows} from './brow-fibers.js'
 // Bind brows orthographically to the forehead and hair radially to the
 // skull. The bindings refer back to the actual skin triangles, so they work
 // for expression edits and identity edits without freezing a second rig.
-export function projector({anchor:a,triangles},radial,snap=false){
+export function projector({anchor:a,triangles,crown=16642},radial,snap=false){
   const w=radial?180:104,h=radial?90:36
   const grid=Array.from({length:w*h},()=>[])
   const f=Math.min(a.length,24049*3)
@@ -68,7 +68,7 @@ export function projector({anchor:a,triangles},radial,snap=false){
         ids[i]=hit.j/3;ids[i+1]=hit.k/3;ids[i+2]=hit.l/3
         weights[i]=hit.w;weights[i+1]=hit.u;weights[i+2]=hit.v
       }else if(radial){
-        ids[i]=16642
+        ids[i]=crown
         weights[i]=1
       }
     }

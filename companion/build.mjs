@@ -8,6 +8,7 @@ import {buildWindows} from './windows/build.mjs'
 import {digest,installRuntime,targets} from './runtimes.mjs'
 import pkg from '../package.json' with {type:'json'}
 import {editorOrigin} from './server.mjs'
+import {added} from '../src/app/bodies.js'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const output=join(root,'output/companion')
@@ -20,9 +21,14 @@ async function checkedSource(name){
 }
 const read=async name=>readFile(await checkedSource(name),'utf8')
 
+// A body lists the files that its packages need.
+const bodies=await Promise.all(Object.values(added).map(body=>import(new URL('../'+body.companion,import.meta.url))))
+const listed=key=>bodies.flatMap(files=>files[key])
+
 // Do not copy the checkout recursively. A developer machine can contain
 // credentials, private character packs, exports and local Python environments.
 const sources=[
+  'src/app/bodies.js',...listed('copied'),
   'companion/main.mjs','companion/update.mjs','companion/ports.mjs','companion/native.mjs','companion/server.mjs','companion/pairing.mjs',
   'services/humanoit-home.mjs','services/character-catalog.mjs','services/character-pins.json','services/character-download.mjs','services/character-install.mjs',
   'services/character-maps/index.mjs','services/character-maps/bake.mjs','services/character-maps/recipe.json',
@@ -55,8 +61,8 @@ const sources=[
 // Use the actual bundle graph, including transitive packages the browser
 // build does not use. Never ship all of node_modules or host-native addons.
 const entries=['companion/unpack.mjs','mcp/server.mjs','services/package-convert.mjs','services/character-body/index.mjs','services/character-head/archive.mjs',
-  'services/character-tools/archive.mjs','services/projects.mjs']
-const bundledSources=new Set([...entries,'services/humanoit-home.mjs','src/platform/hairstyles.js','services/anatomy-source.mjs','companion/ports.mjs','mcp/bridge.mjs','mcp/paired-editor.mjs','mcp/discovery.mjs','src/automation/protocol.js',
+  'services/character-tools/archive.mjs','services/projects.mjs',...listed('entries')]
+const bundledSources=new Set([...entries,...listed('bundled'),'services/humanoit-home.mjs','src/platform/hairstyles.js','services/anatomy-source.mjs','companion/ports.mjs','mcp/bridge.mjs','mcp/paired-editor.mjs','mcp/discovery.mjs','src/automation/protocol.js',
   'src/clothing/shader-settings.js','src/automation/garment-maps-protocol.js','src/automation/sewing-protocol.js',
   'src/automation/garment-fit-protocol.js','src/automation/garment-capture-protocol.js',
   'src/automation/garment-import-protocol.js','src/automation/garment-bake-protocol.js',
@@ -126,6 +132,7 @@ export async function stageShared(stage,origin){
     ...['head','rig','dna','maps'].map(group=>'character-'+group+'/index.mjs')]){
     await import(pathToFileURL(join(stage,'services',path)))
   }
+  for(const path of listed('entries'))await import(pathToFileURL(join(stage,path)))
 }
 
 export function selectTargets(args,host=process.platform){

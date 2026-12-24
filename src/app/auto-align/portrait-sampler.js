@@ -77,7 +77,7 @@ export async function createPortraitSampler(ctx,state,data){
   const scene=new Scene(),light=makeLight(scene)
   const figure=await createFigure(ctx.body)
   scene.add(figure.group)
-  const target=new WebGLRenderTarget(1,1,{colorSpace:SRGBColorSpace,samples:4})
+  const target=ctx.body.head.photos?.screen(1,1,{samples:4})??new WebGLRenderTarget(1,1,{colorSpace:SRGBColorSpace,samples:4})
   const bone=3*ctx.body.jointNames.indexOf('head')
   let closed=false,buf,pose,signature
   function dispose(){

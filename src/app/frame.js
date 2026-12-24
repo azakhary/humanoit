@@ -2,13 +2,14 @@ import {attr,button,div,h,pressed} from './ui.js'
 import {propertyInspector} from './inspector.js'
 import {handle} from './nixie/panels.js'
 import {pref} from './preferences.js'
+import {hasFigure} from './bodies.js'
 
 export const tabs=[['Body','UserRound'],['Face','ScanFace'],['Eyes','Eye'],['Hair','Scissors'],['Hands','Hand'],['Feet','Footprints'],['Style','Palette'],['Clothing','Shirt'],['Pose','PersonStanding'],['Dynamics','Activity'],['Animation','Play']]
 
 export function sections(nav,engine,select){
   nav.replaceChildren()
   for(const [tab,ico] of [['Presets','Library'],...tabs]){
-    if(engine!=='epic'&&!['Presets','Body','Style','Clothing','Pose'].includes(tab))continue
+    if(!hasFigure(engine)&&!['Presets','Body','Style','Clothing','Pose'].includes(tab))continue
     const btn=button(tab,select?()=>select(tab):null,ico,'library-entry mode',tab)
     btn.dataset.id=tab
     btn.setAttribute('aria-label',tab)

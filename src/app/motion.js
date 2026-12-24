@@ -1,4 +1,5 @@
 import {displayFootFrame} from '../motion/foot-material.js'
+import {hasFigure} from './bodies.js'
 import {clips as builtins,loadClip,labelOfClip,clipGroups} from '../motion/clip.js'
 import {footsie,loadFootsie} from '../motion/footsie.js'
 import {footTests} from '../motion/foot-tests.js'
@@ -263,7 +264,7 @@ export function motionPlayback(ctx){
     player=null;enabled=false;time=0;loading=false;rendered=-1
     if(changed&&redraw&&!suspended&&ctx.model)ctx.stage.update(ctx.dynamics.update(ctx.model,0,true),ctx.s.look)
     if(restoreHead&&redraw&&ctx.model)ctx.focus('head',false)
-    if(priorEyes!=='off'&&ctx.s.engine==='epic')ctx.eyes.set(priorEyes)
+    if(priorEyes!=='off'&&hasFigure(ctx.s.engine))ctx.eyes.set(priorEyes)
     priorEyes='off'
     if(updateBody&&redraw&&ctx.tab==='Body'){ctx.refresh();ctx.updateView()}
     if(wasClothing&&redraw){ctx.clothing.sync();ctx.refresh();ctx.updateView()}
@@ -293,7 +294,7 @@ export function motionPlayback(ctx){
   }
   async function start(id=selected,dir=1,seconds=null){
     if(capture)return
-    if((id==='Voice'?!voicePage()||!voice.item:id===paired?!sequences.available():!Object.hasOwn(clips,id))||ctx.s.engine!=='epic'||ctx.loading)return
+    if((id==='Voice'?!voicePage()||!voice.item:id===paired?!sequences.available():!Object.hasOwn(clips,id))||!hasFigure(ctx.s.engine)||ctx.loading)return
     if(dynamic||selected==='Voice'&&id!==selected)stop()
     if(clips[id]?.footsie||clips[id]?.footTest)ctx.footLift?.cancel()
     const same=selected===id
@@ -546,7 +547,7 @@ export function motionPlayback(ctx){
       selected='Sitting';ready=null;player=null;time=0
     }
     const creator=wantsSequences(ctx)
-    if(ctx.tab==='Pose')area.append(motionWorkflow(ctx,on=>{
+    if(ctx.tab==='Pose'&&ctx.s.engine==='epic')area.append(motionWorkflow(ctx,on=>{
       stop();ctx.creatorSequence=on;ctx.panel();ctx.repaint()
     }))
     if(creator!==(selected===paired)){
@@ -764,7 +765,7 @@ export function motionPlayback(ctx){
     startRoutine(0,{automatic:true})
   }
   function startRoutine(at=0,{rebuild=false,garmentTest=false,automatic=false}={}){
-    if(ctx.s.engine!=='epic'||ctx.tab!==(garmentTest?'Clothing':'Body')||ctx.comparing||ctx.dom.references.active)return
+    if(!hasFigure(ctx.s.engine)||ctx.tab!==(garmentTest?'Clothing':'Body')||ctx.comparing||ctx.dom.references.active)return
     if(!dynamic){
       if(enabled||loading)stop()
       clothing=garmentTest

@@ -7,7 +7,7 @@ import {hasHeadMaps,lashTint,lashCards,showLashCards} from './head-material.js'
 import {lashStrands} from './lash-fibers.js'
 import {movingLids} from './lash-attachment.js'
 import {globeUV} from './iris.js'
-import {lashRoot,projectEyeMargins} from './cornea.js'
+import {lids,lashRoot,projectEyeMargins} from './cornea.js'
 import * as T from 'three'
 import {random,smooth} from './surface.js'
 
@@ -140,7 +140,7 @@ function lashClusters(refs,{lashBase,strips},segments){
 // strip follows the LOD0 eyelash rig and the selected shape variation.
 export function lashFibres(group,head,data){
   const fallback=group.getObjectByName('Lashes')
-  const {strips}=head.layout
+  const {strips}=head.layout,rows=data.lids??lids
   const rand=random(218782)
   const refs=[],uv=[],index=[],rgb=[]
   const segments=10
@@ -212,7 +212,7 @@ export function lashFibres(group,head,data){
         const span=start.distanceTo(end)
         bend.lerp(other.lerpVectors(start,end,.5),.37)
         other.copy(start)
-        lashRoot(current.anchor,top,start)
+        lashRoot(current.anchor,top,start,rows)
         other.subVectors(start,other)
         end.add(other)
         bend.add(other)
@@ -241,7 +241,7 @@ export function lashFibres(group,head,data){
         bend.z+=span*curlAmount*.3
         // Very short nasal hairs used to disappear under the fold at
         // mid-span and leave detached tips visible at oblique angles.
-        const edge=Math.abs(current.anchor[(start.x<0?938:4009)*3])
+        const edge=Math.abs(current.anchor[rows[start.x<0?0:1][0][0]*3])
         const nasal=smooth(.0017,.005,Math.abs(start.x)-edge)
         bend.z=Math.max(bend.z,start.z+.00045*(1-nasal))
         bend.lerp(start,1-nasal)
@@ -278,7 +278,7 @@ export function articulation(group,data){
       if(!parts)parts=[
         globe(group.getObjectByName('Right eye'),'eyeRight',head.layout),
         globe(group.getObjectByName('Left eye'),'eyeLeft',head.layout),
-        dentition(group,head,data.head?.mirrorVertex),lashFibres(group,head,data)
+        dentition(group,head,data.head),lashFibres(group,head,data)
       ]
       if(parts.length===4&&head?.layout.lashAtlas?.vertex&&hasHeadMaps())parts.push(lashCards(group.getObjectByName('Brows and lashes'),head,updatePositions,data))
       const fidelity=opts?.faceFidelity===true

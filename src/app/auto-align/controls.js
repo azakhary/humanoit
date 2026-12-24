@@ -2,6 +2,7 @@ import {sliders,adjusted,protectedPoints,displaced,motionGuard} from '../../prec
 import {folded} from '../../precision/solve/step.js'
 import {pinned,fitBounds} from '../fit-targets.js'
 import {momentumPoseControls} from '../models.js'
+import {hasFigure} from '../bodies.js'
 
 export function faceControls(ctx,state,model,views,scope){
   const rig=ctx.body.head
@@ -44,18 +45,18 @@ function bounded(value,min,max,unit,limit){
 }
 
 export function bodyControls(ctx,state,model,views){
-  const epic=state.engine==='epic'
+  const epic=state.engine==='epic',figure=hasFigure(state.engine)
   const marks=new Set(views.flatMap(v=>v.marks.map(m=>m.key)))
   const regions=views.flatMap(v=>v.spans.map(s=>s.region))
   const ids=new Set()
-  const add=(key,id)=>ids.add(epic?key:id)
+  const add=(key,id)=>ids.add(epic?key:ctx.body.controlFor?.(key)??id)
   const has=k=>marks.has(k)||marks.has(k+1)
   if(marks.has(11)&&marks.has(12))add(21,'shoulders')
   if(has(13)&&has(11))add(15,'armLength')
   if(has(15)&&has(13))add(16,'armLength')
   if(has(23)&&has(27))add(6,'legLength')
   if(has(11)&&has(23))add(20,'torsoLength')
-  if(has(25)&&has(23)&&!epic)ids.add('thighLength')
+  if(has(25)&&has(23)&&!figure)ids.add('thighLength')
   for(const region of regions){
     if(region.startsWith('torso')){
       const t=Number(region.slice(5))
@@ -72,14 +73,14 @@ export function bodyControls(ctx,state,model,views){
   const params=[]
   for(const c of ctx.body.controls){
     const id=c.id
-    if(!ids.has(id)||epic&&pinned(state,id))continue
+    if(!ids.has(id)||figure&&pinned(state,id))continue
     const initial=state.targets[id]??(model.creatorValues??model.values)[id]
     if(!Number.isFinite(initial))continue
-    const {min,max}=epic?fitBounds(initial,ctx.bounds[id]):c
-    const unit=epic?Math.min(.35,(max-min)/90):2
-    if(unit>0)params.push({id,...bounded(initial,min,max,unit,epic?25:30)})
+    const {min,max}=figure?fitBounds(initial,ctx.bounds[id]??c):c
+    const unit=figure?Math.min(.35,(max-min)/90):2
+    if(unit>0)params.push({id,...bounded(initial,min,max,unit,figure?25:30)})
   }
-  return {params,probe:6,penalty:.004,iterations:4,quantum:epic?.5:1,
+  return {params,probe:6,penalty:.004,iterations:4,quantum:figure?.5:1,
     change(x){
       const targets={...state.targets}
       const estimates={...state.fitTargets}
@@ -87,14 +88,14 @@ export function bodyControls(ctx,state,model,views){
         if(!d)return
         const p=params[i]
         targets[p.id]=p.value(d)
-        if(epic)estimates[p.id]=targets[p.id]
+        if(figure)estimates[p.id]=targets[p.id]
       })
-      return {...state,targets,...(epic&&x.some(Boolean)?{fitTargets:estimates}:{}),solved:x.some(Boolean)?null:state.solved}
+      return {...state,targets,...(figure&&x.some(Boolean)?{fitTargets:estimates}:{}),solved:x.some(Boolean)?null:state.solved}
     }}
 }
 
 export function poseControls(ctx,state,views,support){
-  const params=[],epic=state.engine==='epic'
+  const params=[],epic=hasFigure(state.engine)
   const seen=new Set(views.flatMap(v=>v.marks.map(m=>m.key)))
   const mirror=epic&&ctx.poseMirror
   // Unobserved depth can trade against projected limb length. Penalize

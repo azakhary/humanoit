@@ -62,6 +62,15 @@ test('large differences converge over passes while a pinned measurement holds it
   assert.ok(held.state.detail.proportions.shoulderY<-40)
 })
 
+// An added body names its controls. Its pins matched no number, and the fit moved what somebody had typed.
+test('a pin of an added body holds the contour of the MetaHuman control it stands for',async()=>{
+  const {ctx,s,ref}=fixture()
+  ctx.body={...ctx.body,controlFor:key=>key===15?'armLength':undefined}
+  const arm=async pins=>(await refineT(ctx,{state:s,results:[]},s,ref,()=>{},pins)).state.detail.proportions?.arm
+  assert.ok(await arm([]))
+  assert.equal(await arm(['body.armLength']),undefined)
+})
+
 test('remaining gaps are signed in the review frame',()=>{
   const {ctx,s,ref}=fixture()
   const low=meshT(ctx.body,ctx.fitIdentity(false,{...s,detail:{proportions:{shoulderY:-66,arm:7,ribZ:22}}}))

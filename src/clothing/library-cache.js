@@ -2,6 +2,7 @@ import {templates} from './definitions.js'
 import {nightDesigns} from './night.js'
 import {equalBuffer,libraryPattern} from './library-fit.js'
 import {fittingPose} from './tailored.js'
+import {packBody} from '../head/places.js'
 
 const createWorker=()=>new Worker(new URL('./library-fit-worker.js',import.meta.url),{type:'module'})
 
@@ -25,7 +26,7 @@ function sessionFor(body,model){
   // in the spread-arm reference pose.
   const {offsets,jointIds,weights}=skin
   ref.skin={offsets:offsets.slice(),jointIds:jointIds.slice(),weights:weights.slice()}
-  return {body:{triangles:body.triangles,jointNames:body.jointNames},frame,ref}
+  return {body:packBody(body),frame,ref}
 }
 
 // Allow the six looks to coexist, including both pressured and ordinary
@@ -135,6 +136,7 @@ export function libraryCache(factory=createWorker,limit=4){
     return promise
   }
   async function prepare(body,model,items,frame=model){
+    if(body.dressed){model=body.dressed(model);frame=body.dressed(frame)}
     if(!current(body,model)){
       clear()
       session=sessionFor(body,model)

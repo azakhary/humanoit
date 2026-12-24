@@ -1,5 +1,5 @@
 import {Matrix4,Object3D,Quaternion,Vector3} from 'three'
-import {follower} from '../portrait/surface.js'
+import {follower,headSurface,wornHead} from '../portrait/surface.js'
 import {projector} from '../portrait/attachment.js'
 import {N,preset,style} from './curves.js'
 import {scalpField,scalpOrigin,earColliders} from './scalp-field.js'
@@ -16,7 +16,7 @@ export {earColliders}
 // Both solvers receive the same measured head motion. Only the dense reference
 // uses per-fiber contact corrections. Hybrid works on fitted lock envelopes.
 export function previewHair(body,head,{settings,src,rest,rig},fps,maxSteps=Infinity){
-  const field=scalpField(body,head)
+  const skin=headSurface(body),field=scalpField(skin,head)
   const surface=new Matrix4()
   const updateField=rig?createLockField():contactField
   let contact,solver
@@ -27,12 +27,12 @@ export function previewHair(body,head,{settings,src,rest,rig},fps,maxSteps=Infin
     const roots=new Float32Array(base.src.length/N)
     for(let k=0;k<roots.length;k+=3)roots.set(base.src.subarray(k*N,k*N+3),k)
     const fitted=roots.slice()
-    projector(body,true,true)(roots)(fitted,head)
+    projector(skin,true,true)(roots)(fitted,head)
     const styled=style(base,settings,fitted)
     if(rest)styled.out.set(rest)
     solver=simulate(styled,settings,earColliders,field,{project:(p,k,m)=>contact.project(p,k,m)})
   }
-  const parent=new Object3D(),follow=follower(body.anchor,parent)
+  const parent=new Object3D(),follow=follower(skin.anchor,parent,skin.skull)
   const previous=new Quaternion(),delta=new Quaternion(),inverse=new Quaternion()
   const pivot=new Vector3(...scalpOrigin),center=new Vector3(),lastCenter=new Vector3()
   const velocity=new Vector3(),omega=new Vector3(),lastVelocity=new Vector3(),lastOmega=new Vector3()
@@ -40,7 +40,7 @@ export function previewHair(body,head,{settings,src,rest,rig},fps,maxSteps=Infin
   const steps=Math.min(maxSteps,Math.round(1/(fps*dt)))
   let first=true,lastTime,carry=0
   function fitSurface(frame,layers){
-    follow(frame.positions,frame.head.anchor)
+    follow(wornHead(body,frame).positions,frame.head.anchor)
     contact=updateField([{positions:frame.positions,index:body.triangles,anchor:body.anchor},...layers],
       surface.copy(parent.matrix).invert())
   }
@@ -132,14 +132,14 @@ export function fitHairLoop({body,model,groom},samples,layouts,fps,progress){
 export function fitLoopJoin({body,groom},samples,layouts,stride){
   const a=samples.at(-1),b=samples[0]
   if(!groom?.fibers||!a?.contact||a.id!==b.id||stride<2)return
-  const parent=new Object3D(),follow=follower(body.anchor,parent)
+  const skin=headSurface(body),parent=new Object3D(),follow=follower(skin.anchor,parent,skin.skull)
   const initial=new Uint8Array(a.contactSize)
   a.joinContacts=[]
   for(let k=1;k<stride;k++){
     const t=k/stride
     const mix=(p,q)=>p.map((v,i)=>v+(q[i]-v)*t)
     const positions=a.positions.map((p,i)=>mix(p,b.positions[i]))
-    follow(positions[0],positions[1])
+    follow(wornHead(body,{positions:positions[0]}).positions,positions[1])
     const layers=layouts[a.id].meshes.map(({index},i)=>({positions:positions[6+i],index}))
     const field=contactField([{positions:positions[0].subarray(0,body.anchor.length),
       index:body.triangles,anchor:body.anchor},...layers],parent.matrix.invert())

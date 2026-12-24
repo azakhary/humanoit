@@ -7,8 +7,8 @@ const square=x=>x*x
 const lum=(r,g,b)=>.28*r+.57*g+.15*b
 const mean=a=>a.reduce((s,v)=>s+v,0)/Math.max(1,a.length)
 const median=a=>a.sort((x,y)=>x-y)[a.length>>1]
-const count=44,half=24,rows=2*half+1,cols=5
-const samples=rows*cols
+export const count=44,half=24,rows=2*half+1,cols=5
+export const samples=rows*cols
 
 // The detector's outer landmarks frequently fall below the actual tip.
 // Use confident sections to predict its height and continue the search
@@ -39,7 +39,7 @@ function section(frame,trace,side,i){
     indices.push(Math.round(a),Math.round(b))
   }
   const radius=nearest.length?Math.max(11,width/pitch*.65+4):18
-  return {i,u,v,indices,visible:nearest.length>0,radius,broad:width>.092*span}
+  return {i,u,v,pitch,indices,visible:nearest.length>0,radius,broad:width>.092*span}
 }
 
 function index(section,{width,height,x=0,y=0}){

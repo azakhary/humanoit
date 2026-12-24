@@ -1,4 +1,5 @@
 import {previewSurfaceMesh} from '../clothing/preview-geometry.js'
+import {hasFigure} from '../app/bodies.js'
 import * as T from 'three'
 import {controlsFor} from './controls.js'
 import {handTone} from './hand-color.js'
@@ -167,7 +168,7 @@ export function createFingerNails({body,mesh,rest,restRotations=body.jointRotati
 
 export function syncFingerNails({body,mesh,m,look,geometry}){
   const digits=m.digits??{}
-  if(body.engine!=='epic'||look.shade==='wire'||!sides.some(s=>digits[s]?.fingerPlates??digits.fingerPlates)){
+  if(!hasFigure(body.engine)||look.shade==='wire'||!sides.some(s=>digits[s]?.fingerPlates??digits.fingerPlates)){
     disposeFingerNails(mesh)
     return
   }

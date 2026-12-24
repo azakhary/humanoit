@@ -2,7 +2,7 @@ import {BufferAttribute,BufferGeometry,DoubleSide,FrontSide,Matrix4,Mesh,MeshSta
 import {fiberState} from '../portrait/fiber-light.js'
 import {sampleLashCells} from '../character/lash-surface.js'
 import {browVolume,hybridRibbons} from './fiber-hybrid.js'
-import {faceRootLookup} from './fiber-roots.js'
+import {faceRootLookup,rootVertex} from './fiber-roots.js'
 import {fiberCorrections} from '../rig/fiber-residual.js'
 
 export function fiberOutput(look){
@@ -18,7 +18,7 @@ export function fiberBindings(body){
   body.baseIndex.forEach((id,i)=>{split[id]??=i})
   return ({j,k,l,u,v,id})=>{
     const ref=lookup({j,k,l,u,v})
-    const indices=ref?.indices??[split[j/3],split[k/3],split[l/3]]
+    const indices=ref?.indices??[j,k,l].map(offset=>split[rootVertex(body,offset)])
     if(indices.some(index=>index==null)||!Number.isFinite(u+v)||Math.min(u,v,1-u-v)<-1e-5)
       throw Error('Invalid facial hair attachment. Refit the portrait and try again.')
     return {id,indices,weights:[1-u-v,u,v],uv:ref?[ref.u,ref.v]:null}
@@ -237,7 +237,7 @@ export function writeFiberMorphs(writer,mesh,definition){
   const targets=[]
   if(layout){
     const deltas=expressionDeltas(mesh,layout)
-    for(const target of layout.targets)targets.push({POSITION:sparseTarget(writer,deltas(target))})
+    for(const [i,target] of layout.targets.entries())targets.push({POSITION:sparseTarget(writer,layout.drawn?.[i]??deltas(target))})
   }
   if(correction){
     const {stride}=correction
@@ -260,7 +260,8 @@ export function facialHairExport(look,body,skin,skeleton,bind,fit){
     maps:mode==='hybrid'&&skeleton?'The skin includes the complementary projection. Keep the supplied 3D hairs.':
       mode==='both'?'Separate Face textures export. Use the groom composite only after hiding corresponding ribbons.':undefined}
   let resolve
-  function collect(obj,matrix){
+  // A body can say how far each expression moves the drawn ribbons, vertex by vertex.
+  function collect(obj,matrix,drawn){
     const {layer,roots,segments,shaved,shavedRoots}=obj.userData.faceFibers
     if(mode==='none')return
     const count=shaved?0:roots.length
@@ -290,7 +291,8 @@ export function facialHairExport(look,body,skin,skeleton,bind,fit){
       if(targets?.length){
         mesh.morphTargetDictionary=Object.fromEntries(targets.map((a,i)=>[a.name,i]))
         mesh.morphTargetInfluences=targets.map(()=>0)
-        shapes.set(mesh,{bindings,stride,base:skin.attributes.position,targets})
+        const size=3*geometry.attributes.position.count
+        shapes.set(mesh,{bindings,stride,base:skin.attributes.position,targets,drawn:subset?null:drawn?.map(deltas=>deltas.subarray(0,size))})
         info.expressions=targets.length
       }
     }

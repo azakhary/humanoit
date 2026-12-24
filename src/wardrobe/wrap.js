@@ -11,7 +11,7 @@ const center=(p,ids)=>{
   return c.multiplyScalar(1/ids.length)
 }
 function fitting(body){
-  const a=body.anchor,left=[],right=[],crown=[],neck=[],chin=[],forehead=[],skin=[]
+  const a=body.portrait?.onBody(body.anchor)??body.anchor,left=[],right=[],crown=[],neck=[],chin=[],forehead=[],skin=[]
   for(let i=0;i<a.length;i+=3){
     const x=a[i],y=a[i+1],z=a[i+2]
     if(y<1.318||abs(x)>.19)continue

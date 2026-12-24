@@ -19,10 +19,10 @@ export const beds={
 }
 
 export function createNailMask(data){
-  const {anchor,jointNames,jointBase,jointRotation,offsets,jointIds}=data
+  const {anchor,jointNames,jointBase,jointRotation,offsets,jointIds,nailBeds=beds}=data
   const mask=new Float32Array(anchor.length/3)
   const v=new Vector3()
-  for(const [name,[start,end,center,radius,z0,z1]] of Object.entries(beds)){
+  for(const [name,[start,end,center,radius,z0,z1]] of Object.entries(nailBeds)){
     const toe=name.includes('toe')
     for(const s of [1,-1]){
       const joint=jointNames.indexOf(name+(s>0?'_l':'_r'))

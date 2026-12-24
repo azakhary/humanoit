@@ -4,6 +4,7 @@ import {guideWidth} from '../hair-studio/guide-width.js'
 import {classicShell,groomShell} from '../hair-studio/locks/game-shell.js'
 import {fiberState} from '../portrait/fiber-light.js'
 import {lids} from '../portrait/cornea.js'
+import {rootVertex} from './fiber-roots.js'
 
 // One opaque strip per fitted render strand. No coverage texture, guide
 // retessellation or motion solver. Carry the lateral direction through bends.
@@ -79,7 +80,7 @@ function tracks(obj,brow){
 // ends. Each cross section has a single animated anchor on the fitted face.
 function solidFeatures(obj,brow,matrix,body,skin){
   const xyz=[],triangles=[],anchors=[]
-  const groups=tracks(obj,brow)
+  const groups=tracks(obj,brow),edges=body.portrait?.lids??lids
   const quantile=(sorted,t)=>sorted[Math.floor((sorted.length-1)*t)]
   const average=(pts,key)=>pts.reduce((sum,p)=>sum+p[key],0)/pts.length
   for(const [id,points] of groups.entries()){
@@ -108,7 +109,7 @@ function solidFeatures(obj,brow,matrix,body,skin){
         rz=Math.max(.00016,(average(tips,'z')-z)*.48)
         depth=id%2?.00021:.00036
       }
-      anchors.push({point:new Vector3(x,y,z).applyMatrix4(matrix),row:brow?null:lids[id>>1][id%2]})
+      anchors.push({point:new Vector3(x,y,z).applyMatrix4(matrix),row:brow?null:edges[id>>1][id%2].map(i=>rootVertex(body,3*i))})
       const taper=.17+.83*Math.min(1,j/3,(steps-j)/3),radius=Math.hypot(ry,rz)
       for(let k=0;k<sides;k++){
         const theta=k*2*Math.PI/sides,along=taper*Math.cos(theta)+(brow?0:taper)

@@ -1,5 +1,7 @@
 import {Box3,Vector3} from 'three'
 import {clamp} from './ui.js'
+import {hasFigure} from './bodies.js'
+import {headSkin,placed} from '../head/places.js'
 
 // Center a crop in the calibrated photo's coordinates. At 1 px/m and a
 // 2-by-2 viewport, projected X and Y are the offsets from the photo origin
@@ -21,12 +23,12 @@ export function referenceCrop(ctx,p,{id,side},anchor,midHeight,w,h,base){
   let width,height,padding=0
   // Without a face to point at, the whole head stands in for its eyes and mouth.
   if(id==='head'||!body.head&&(id==='eyes'||id==='mouth')){
-    joint(body.engine==='epic'?'head':'c_head',.052,.024)
+    joint(hasFigure(body.engine)?'head':'c_head',.052,.024)
     width=.30;height=.37
   }else if(id==='eyes'||id==='mouth'){
     const mouth=id==='mouth',both=side==='both'
     const ids=mouth?[2909,2879]:both?[4009,3896,938,825]:side==='left'?[4009,3896]:[938,825]
-    for(const i of ids)include(m.positions,i,0,mouth?.003:.005)
+    for(const i of ids)include(headSkin(body,m.positions),placed(body.head,i),0,mouth?.003:.005)
     width=mouth?.116:both?.135:.062
     height=mouth?.077:both?.079:.048
     padding=.024

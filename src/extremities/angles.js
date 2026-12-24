@@ -45,6 +45,9 @@ function toeSupport(angles){
   return result
 }
 
+// A body whose hand rests in another shape turns the controls into angles of its own.
+export const anglesOf=body=>body.digitAngles??digitAngles
+
 // Positive Z curls fingers toward the palm and lifts toes off the sole.
 // The two phalanges of a toe use opposite signs for extension and flexion.
 export function digitAngles(settings={},base,poseId,amount=1){

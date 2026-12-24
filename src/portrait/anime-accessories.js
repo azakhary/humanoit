@@ -1,11 +1,13 @@
 import {Matrix4,Vector3} from 'three'
+import {headSkin,placed} from '../head/places.js'
 
 // Remap a fitted eye accessory from the original head into the illustrated
 // one. Both frames are in head heights. Preserve the original size and
 // offset adjustments relative to the nasal bridge, temples and ear tops.
-export function eyeMount(positions,rig){
+export function eyeMount(positions,rig,head){
+  const skin=headSkin({head},positions)
   const inverse=rig.restMatrix.clone().invert()
-  const point=i=>new Vector3().fromArray(positions,3*i).applyMatrix4(inverse)
+  const point=i=>new Vector3().fromArray(skin,3*placed(head,i)).applyMatrix4(inverse)
   const bridge=point(2935),ear=point(8143).lerp(point(14121),.5)
   const cheek=point(9921).distanceTo(point(15919))
   if(!(cheek>0))return
@@ -20,7 +22,7 @@ export function eyeMount(positions,rig){
 // The mesh already carries the posed source fit. Apply only the difference
 // in head space for this draw. Do not move the garment's vertices, local
 // transform, contact surfaces, picking geometry or export.
-export function eyeAccessories(rig){
+export function eyeAccessories(rig,head){
   const transform=new Matrix4(),inverse=new Matrix4(),saved=[]
   let previous,mount
   function restore(){
@@ -32,7 +34,7 @@ export function eyeAccessories(rig){
   return (meshes,rest)=>{
     if(!meshes.length)return
     if(previous!==rest){
-      mount=eyeMount(rest,rig)
+      mount=eyeMount(rest,rig,head)
       previous=rest
     }
     if(!mount)return

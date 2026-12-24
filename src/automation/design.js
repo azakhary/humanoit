@@ -10,6 +10,7 @@ import {validateGroom} from '../hair-studio/curves.js'
 import {fitShape} from '../hair-studio/fit-shape.js'
 import {commitShape} from '../hair-studio/shape-stroke.js'
 import {inspectLocks} from '../hair-studio/design/inspect.js'
+import {hasFigure} from '../app/bodies.js'
 
 const drafts=new WeakMap()
 function snapshot(ctx){
@@ -31,7 +32,7 @@ function verify(ctx,token,guard){
 }
 export function cleanup(ctx){drafts.delete(ctx)}
 export async function run(ctx,name,args,{guard}){
-  if(ctx.s.engine!=='epic')throw new CommandError('Use a MetaHuman character for Hair Studio.')
+  if(!hasFigure(ctx.s.engine))throw new CommandError('Hair Studio requires MetaHuman or another full body.')
   if(name==='humanoit_measure_hair_guides'){
     const studio=ctx.stage.figure.studio
     const {look}=ctx.s

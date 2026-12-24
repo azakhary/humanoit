@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {createPoser} from '../posing/index.js'
+import {poserOf} from '../posing/index.js'
 import {createExtremities} from '../extremities/index.js'
 import {createSurface,studioLook} from '../studio/fabric.js'
 import {makeLight} from '../studio/rig-light.js'
@@ -28,7 +28,7 @@ export function fitThumbnail(camera,box){
 // editor reuses its pose, skinning and measurement arrays while dragging.
 async function makeStudio(body){
   const neutral={positions:body.anchor,joints:Float32Array.from(body.jointBase,v=>v*.01),rotations:body.jointRotation}
-  const pose=createPoser(body),limbs=createExtremities(body)
+  const pose=poserOf(body),limbs=createExtremities(body)
   const surface=await createSurface(body)
   surface.material.defines.STUDIO_PREVIEW=1
   const geometry=new T.BufferGeometry()

@@ -1,5 +1,5 @@
 import {configure} from '../posing/poses.js'
-import {digitAngles} from '../extremities/angles.js'
+import {anglesOf} from '../extremities/angles.js'
 import {digitPose} from '../extremities/captured-toes.js'
 import {createFolds} from '../extremities/folds.js'
 import {createFootContact} from '../extremities/foot-contact.js'
@@ -52,7 +52,7 @@ export function seatedSolver(body,model,s,rig,convert,sample){
     }
     idle.fill(0)
     convert(keys.rotations,keys.translations,idle)
-    const angles=digitAngles(digits,undefined,'sitting')??{}
+    const angles=anglesOf(body)(digits,undefined,'sitting')??{}
     function solve(){
       setup(d,'sitting',{feet,angles},rest)
       for(const [k,gain] of upper)for(let j=k;j<k+3;j++)d[j]+=(idle[j]-neutral[j])*gain*weight

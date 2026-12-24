@@ -1,4 +1,5 @@
 import {previewSurfaceMesh} from '../clothing/preview-geometry.js'
+import {hasFigure} from '../app/bodies.js'
 import * as T from 'three'
 import {bedResponse,enamelMaps} from './toe-enamel.js'
 import {enamelLight} from './enamel-light.js'
@@ -17,10 +18,12 @@ const sides=['left','right']
 // Fit a smooth second-order surface to each canonical nail bed. We store only
 // the projection weights, so a new body shape uses its own metric curvature.
 // The distal overhang is excluded because those vertices turn sharply plantar.
-function coefficients(samples){
+// A sparsely meshed bed damps the second-order terms, which a few vertices
+// cannot determine.
+function coefficients(samples,damping=0){
   const n=6
   const a=Array.from({length:n},(_,i)=>[
-    ...Array.from({length:n},(_,j)=>samples.reduce((s,p)=>s+p.b[i]*p.b[j],0)),
+    ...Array.from({length:n},(_,j)=>samples.reduce((s,p)=>s+p.b[i]*p.b[j],i===j&&i>2?damping:0)),
     ...samples.map(p=>p.b[i])
   ])
   for(let i=0;i<n;i++){
@@ -43,7 +46,7 @@ function registration(body){
     const name=id+'_02',joint=jointNames.indexOf(name+(sign===1?'_l':'_r'))
     const center=new V().fromArray(jointBase,3*joint).multiplyScalar(.01)
     const inv=new T.Quaternion().fromArray(jointRotation,joint*4).conjugate()
-    const [lo,hi,x,r]=beds[name],samples=[],mask=[],pad=[]
+    const [lo,hi,x,r]=(body.nailBeds??beds)[name],samples=[],mask=[],pad=[]
     const p=new V()
     for(let i=0;i<nailMask.length;i++){
       if(jointIds[offsets[i]]!==joint)continue
@@ -51,10 +54,11 @@ function registration(body){
       mask.push(i)
       p.fromArray(anchor,i*3).sub(center).applyQuaternion(inv).multiplyScalar(1000*sign)
       const u=sign*(p.z-x)/r,v=2*(p.x-lo)/(hi-lo)-1
-      if(v<-.87||v>.54||Math.abs(u)>.90||nailMask[i]<.35)continue
+      // Beds measured on the body itself hold nail vertices only, with no overhang.
+      if(!body.nailBeds&&(v<-.87||v>.54||Math.abs(u)>.90)||nailMask[i]<.35)continue
       samples.push({k:i*3,b:[1,u,v,u*u,u*v,v*v]})
     }
-    maps.push({id,side,sign,mask,pad,indices:samples.map(p=>p.k),weights:coefficients(samples)})
+    maps.push({id,side,sign,mask,pad,indices:samples.map(p=>p.k),weights:coefficients(samples,body.nailBeds&&.5)})
   }
   bedTriangles(body,maps)
   fitted.set(body,maps)
@@ -601,7 +605,7 @@ export function recolorToePlates(mesh,look){
 
 export function syncToePlates({body,mesh,m,look,geometry}){
   const digits=m.digits??{}
-  if(body.engine!=='epic'||!sides.some(s=>digits[s]?.toePlates??digits.toePlates)||
+  if(!hasFigure(body.engine)||!sides.some(s=>digits[s]?.toePlates??digits.toePlates)||
     (look.clothing!==false&&(look.stockings>0||look.fittedStockings||look.closedFootwear))||look.shade==='wire'){
     disposeToePlates(mesh)
     return

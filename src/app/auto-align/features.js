@@ -1,10 +1,12 @@
 import {faceOutline} from './face-outline.js'
+import {hasFigure} from '../bodies.js'
 import {silhouette} from './silhouette.js'
 import {estimateCamera} from './projection.js'
 import {measureExtremity} from '../../extremities/measure.js'
 import {Matrix4,Vector3} from 'three'
 import {cameraForReference} from '../reference-camera.js'
 import {register,section,maskEdges,meshSpan,mix} from './geometry.js'
+import {placed} from '../../head/places.js'
 
 // Pair MediaPipe indices with actual LOD0 landmarks. Left is the subject's
 // left. On a profile only the near side and midline participate.
@@ -16,18 +18,24 @@ const bilateral=[
 ]
 const center=[[2935,6,.65],[17088,1,1],[17148,2,1],[2909,0,.8],[2905,13,.4],[12691,14,.4],
   [2879,17,.8],[16958,175,.45],[2977,152,1]]
+// The vertex of a body at a landmark, and the one across from it.
+function sides({head},id){
+  const own=placed(head,id),start=head.offset??0
+  return [start+own,start+head.mirrorVertex(own)]
+}
 function faceMarks(body,angle,{points,retry}){
   const rows=[]
-  function add(id,index,weight){
+  function add(id,index,weight,midline=false){
     const photo=points[index]
-    if(photo.confidence)rows.push({id,photo,weight})
+    if(photo.confidence)rows.push({id,photo,weight,midline})
   }
   for(const [id,l,r,w] of bilateral){
     if(angle!=='Front'&&[9921,5339,5542,4009].includes(id))continue
-    if(angle!=='Right')add(id,retry?r:l,w)
-    if(angle!=='Left')add(body.head.mirrorVertex(id),retry?l:r,w)
+    const [near,far]=sides(body,id)
+    if(angle!=='Right')add(near,retry?r:l,w)
+    if(angle!=='Left')add(far,retry?l:r,w)
   }
-  for(const [id,index,w] of center)add(id,index,w)
+  for(const [id,index,w] of center)add(sides(body,id)[0],index,w,true)
   return rows
 }
 const bones=[
@@ -39,7 +47,7 @@ function jointMarks(body,angle,{points},scope,model,sideSelection){
   // A back-view detector can label the shoulders as if facing the lens.
   const swap=angle!=='Side'&&(points[11].x<points[12].x)!==(angle==='Back')
   for(const [key,epic,mhr] of bones)for(const [i,side] of ['l','r'].entries()){
-    const name=body.engine==='epic'?epic+'_'+side:side+'_'+mhr
+    const name=hasFigure(body.engine)?epic+'_'+side:side+'_'+mhr
     const id=body.jointNames.indexOf(name),photo=points[key+(swap?1-i:i)]
     if(id>=0&&photo.confidence>=.55)rows.push({id,key:key+i,photo,weight:photo.confidence})
   }
@@ -49,9 +57,10 @@ function jointMarks(body,angle,{points},scope,model,sideSelection){
     const add=(key,id,weight)=>{
       if(points[key].confidence>.6)rows.push({key,id,vertex:true,photo:points[key],weight})
     }
-    add(0,17088,.85)
-    add(2,4050,.45)
-    if(angle==='Front')add(5,body.head.mirrorVertex(4050),.45)
+    const [lid,otherLid]=sides(body,4050)
+    add(0,sides(body,17088)[0],.85)
+    add(2,lid,.45)
+    if(angle==='Front')add(5,otherLid,.45)
   }
   if(scope==='feet'||scope==='hands'){
     const hands=scope==='hands'
@@ -137,15 +146,15 @@ export function createView(ctx,pair,detection,portrait,scope){
         // Facial oval points describe apparent contours, not material
         // vertices. A fixed jaw vertex is rarely on that contour.
         for(const id of [9921,5339,5542]){
-          for(const k of [id,body.head.mirrorVertex(id)]){
+          for(const k of sides(body,id)){
             const j=marks.findIndex(r=>r.id===k)
             if(j>=0)marks.splice(j,1)
           }
         }
       }else{
         // A profile can hide the brow tail and far nostril.
-        for(const r of marks)if([5117,5118,5120,11424].includes(r.id)||
-          [5117,5118,5120,11424].includes(body.head.mirrorVertex(r.id)))r.weight*=.2
+        const hidden=[5117,5118,5120,11424].flatMap(id=>sides(body,id))
+        for(const r of marks)if(hidden.includes(r.id))r.weight*=.2
       }
     }
     return {key,angle,marks,outline,rotation:item.rotation??0,spans:[],
@@ -249,9 +258,9 @@ export function createView(ctx,pair,detection,portrait,scope){
       if(!edges)continue
       const span=meshSpan(dst[id],xy,body.triangles)
       if(!span||span.width<.024)continue
-      if(body.engine==='epic'&&/^(fore)?arm/.test(id)){
+      if(hasFigure(body.engine)&&/^(fore)?arm/.test(id)){
         const accept=id.startsWith('arm')?['bicep','shoulders','elbow']:['forearm','wrist','elbow']
-        if([span.left,span.right].some(edge=>!accept.some(k=>body.regions[k][edge.a]>.2))){
+        if([span.left,span.right].some(edge=>!accept.some(k=>body.regions[k]?.[edge.a]>.2))){
           rejected.push(id)
           continue
         }

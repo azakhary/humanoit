@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {hasFigure} from '../app/bodies.js'
 import {fabricGLSL} from './fabric.js'
 import {groomVisibility} from './fiber-occlusion.js'
 import {bakeFaceGroom,compositeGroom} from './fiber-maps.js'
@@ -66,12 +67,12 @@ export function bakeOutfit(stage,geometry,resolution=2048,{tile=null,onGroom,pro
   if(surface.overrides?.pending)throw Error('Skin maps are still loading. Retry the export when the preview is ready.')
   const motion=!preview&&tile===0&&stage.look.faceFidelity&&surface.motion?.active
   const mode=stage.look.shade
-  const tiles=body.engine==='epic'?2:1
+  const tiles=hasFigure(body.engine)?2:1
   const single=tile!==null
-  const aperture=stage.look.faceFidelity===true&&body.engine==='epic'&&mode==='studio'
+  const aperture=stage.look.faceFidelity===true&&hasFigure(body.engine)&&mode==='studio'
     &&stage.look.renderStyle!=='anime'&&(!single||preview&&tile===0)
   const h=Math.min(resolution,Math.floor(renderer.capabilities.maxTextureSize/tiles)),w=single?h:h*tiles
-  const visibility=mode==='studio'&&tile!==1&&body.engine==='epic'&&groomVisibility(figure,geometry,stage.look,!single)
+  const visibility=mode==='studio'&&tile!==1&&hasFigure(body.engine)&&groomVisibility(figure,geometry,stage.look,!single)
   const uvMesh=geometry.clone()
   if(visibility)uvMesh.setAttribute('fiberAccess',new T.BufferAttribute(visibility,1))
   if(body.tileUV)uvMesh.setAttribute('paintUV',new T.BufferAttribute(body.tileUV,2))
@@ -82,7 +83,7 @@ export function bakeOutfit(stage,geometry,resolution=2048,{tile=null,onGroom,pro
   uniforms.faceTile={value:tile===0&&stage.look.faceFidelity===true}
   uniforms.groomPreview={value:preview}
   if(stage.look.faceFidelity&&stage.look.fiberOutput==='none'){
-    const tint=figure.portrait?.bareTint?.()
+    const bare=figure.portrait?.bareTint?.(),tint=bare&&body.appearance?.painter()(stage.look,bare)||bare
     if(tint)uvMesh.setAttribute('pigment',expandAttribute(new T.BufferAttribute(tint,3),body.baseIndex))
     uniforms.lashShadow={value:0}
   }

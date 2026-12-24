@@ -1,4 +1,5 @@
 import {createReferenceArmPoser,referenceArmPose,sideArmPoseAvailable} from './reference-arm-pose.js'
+import {hasFigure} from './bodies.js'
 import {contourControls} from '../epic/contour.js'
 import {proportions} from '../epic/proportions.js'
 import {button,pressed,span,div,clamp,attr,h} from './ui.js'
@@ -180,7 +181,7 @@ export function referenceOutline(ctx,pairs,inspect){
     discard()
   }
   function sync(enabled){
-    toggle.hidden=!enabled||ctx.body.engine!=='epic'||ctx.fixed||isRigged(ctx.s)
+    toggle.hidden=!enabled||!hasFigure(ctx.body.engine)||ctx.fixed||isRigged(ctx.s)
     if(!views)return
     if(toggle.hidden||project!==ctx.s||referenceKey()!==refs||ctx.motion.active||style!==styleKey())return clear()
     if(!ctx.pending&&!ctx.loading&&(signature(ctx.s)!==bodyKey||alternate!==sidePose()))update()

@@ -1,4 +1,5 @@
 import {facePlacement,slot} from '../app/reference-data.js'
+import {hasFigure} from '../app/bodies.js'
 
 export async function fitPhotos({ctx,state,nodeId,imageUrl,signal,onProgress,onBodySolved,refitOnCopy=false,checkCopy}){
   const face=nodeId==='head'
@@ -10,7 +11,7 @@ export async function fitPhotos({ctx,state,nodeId,imageUrl,signal,onProgress,onB
     !['working','ready','error'].includes(state.nodes[nodeId].status)||
     !['done','approved'].includes(previews.status))throw Error('Finish the previews and resume fitting first.')
   const {s,origin}=ctx
-  if(s.engine!=='epic'||s.rig||!face&&ctx.fixed)throw Error('Open an editable, unrigged character project.')
+  if(!hasFigure(s.engine)||s.rig||!face&&ctx.fixed)throw Error('Open an editable, unrigged character project.')
   if(!face&&ctx.supports?.size)throw Error('Release hand and foot support locks before fitting Body.')
   const busy=()=>ctx.pending||ctx.motion.active||ctx.motion.dynamic||ctx.motion.baking||ctx.motion.loading
   if(ctx.loading||busy())throw Error('Stop motion and finish the current edit before fitting.')

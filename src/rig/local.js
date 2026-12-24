@@ -10,6 +10,7 @@ import {loadClip} from '../motion/clip.js'
 import {glb,posedRig} from '../studio/rig-export.js'
 import {joinRig} from './combined.js'
 import {withBakedHair} from '../hair-studio/bake.js'
+import {hasFigure} from '../app/bodies.js'
 
 function progress(ctx){
   let tick=0
@@ -22,16 +23,17 @@ async function attach(s,key,bytes,name){
   s.attachments[key]=await saveAsset(bytes,name,{bytes:bytes.byteLength})
 }
 export async function buildRig(ctx,mode){
-  if(!modes.includes(mode)||ctx.s.engine!=='epic')throw Error('Choose a supported character rig.')
+  const {assemble}=ctx.runtime.root
+  if(!modes.includes(mode)||!hasFigure(ctx.s.engine)||assemble&&mode!=='joints')throw Error('Choose a supported character rig.')
   const step=progress(ctx)
   ctx.motion.stop()
   const s=detachRig(ctx.snapshot())
   const neutral=neutralState(s),b=ctx.runtime.root
   try{
     const m=ctx.fitIdentity(false,neutral)
-    const rig=joinRig(posedRig(b,m),b,m,performanceSettings(neutral))
+    const rig=assemble?assemble(posedRig(b,m)):joinRig(posedRig(b,m),b,m,performanceSettings(neutral))
     rig.skeleton.dispose()
-    const version=import.meta.env?.HUMANOIT_PROFILE_ONLY?2:1
+    const version=import.meta.env?.HUMANOIT_PROFILE_ONLY||assemble?2:1
     if(version===1){
       await step('Calibrating the neutral body…')
       await attach(s,'rigBody',await writeDNA(b,'body',m,neutral),'body.dna')
@@ -50,7 +52,7 @@ export async function buildRig(ctx,mode){
     await checkRig(normalizeProject(s,ctx.library),getAsset)
   }finally{ctx.draw();ctx.repaint()}
   await ctx.replace(s,{fit:false,keep:true,id:ctx.saveId,tab:'Pose',sub:'Rigging'})
-  ctx.notify('Rig ready · '+(mode==='shapes'?'1,185 joints and 51 expressions':'1,185 joints'))
+  ctx.notify('Rig ready · '+(assemble?b.jointNames.length+' joints':mode==='shapes'?'1,185 joints and 51 expressions':'1,185 joints'))
 }
 export async function removeRig(ctx){
   const doc=detachRig(ctx.snapshot())
@@ -65,13 +67,14 @@ function exportedMix(s){
 // Fit the face directly for a game export without creating DNA files,
 // locking the editor or replacing the user's existing animation rig.
 export async function exportGame(ctx,name,onGarments,options){
-  if(ctx.s.engine!=='epic')throw Error('Choose an editable character for game export.')
+  if(!hasFigure(ctx.s.engine))throw Error('Choose an editable character for game export.')
   const project=ctx.snapshot(),state=neutralState(project),step=progress(ctx)
   const mix=exportedMix(project)
   try{
     await step('Preparing the game skeleton…')
     const m=ctx.fitIdentity(false,state)
-    const shapes=await transientShapes(ctx.runtime.root.head,performanceSettings(state),
+    const {assemble,head}=ctx.runtime.root
+    const shapes=assemble?head.mappedExpressions:await transientShapes(head,performanceSettings(state),
       (i,n)=>step('Fitting expressions · '+i+' / '+n))
     let sampled
     if(mix){

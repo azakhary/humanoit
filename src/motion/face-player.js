@@ -6,6 +6,7 @@ import {previewAttachments} from '../head/weld.js'
 // transforms. A standalone Face Studio fit already lives in its rest frame.
 export function facePlayer(b,m,settings,bodyMoves=false){
   const head=b.head,base=m.head
+  if(head?.player&&base)return head.player(m,bodyMoves)
   if(!head||!base?.raw?.length||!head.previewPose)return null
   const deform=head.previewPose(base.faceFidelity===true?{...settings,faceFidelity:true}:settings)
   const first=deform(base.raw),vertices=first.slice()

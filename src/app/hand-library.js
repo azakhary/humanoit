@@ -19,7 +19,7 @@ export function handLibrary(ctx){
     const state=crossedHands(stateFor('asian','epic',ctx.library))
     return ctx.replace(state,{newProject:true,tab:'Hands',sub:'Shape'})
   })
-  library.append(button('Open crossed hands study',open,'FilePlus2','hand-study',
+  if(ctx.s.engine==='epic')library.append(button('Open crossed hands study',open,'FilePlus2','hand-study',
     'Open the paired pose and close-up lighting in a new project tab'))
   return library
 }

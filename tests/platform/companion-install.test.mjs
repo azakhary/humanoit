@@ -69,6 +69,15 @@ test('managed data alone passes the startup check, CLI verification and local ta
   await assert.rejects(readdir(source),{code:'ENOENT'})
 })
 
+// An added body opens without the MetaHuman pack. One table missing from an older pack must not empty the others.
+test('a pack that lacks one table still gives the others',async t=>{
+  const {pack,root}=await setup(t),[lost,...kept]=tables
+  for(const table of kept)await fixture(t,pack,'Tables/'+table,table.endsWith('.json')?'{"kept":1}':'export const kept=1')
+  const data=loadTables(pack,root)
+  assert.ok(kept.every(table=>data[table].kept===1))
+  assert.deepEqual(Object.values(data[lost]),[[]])
+})
+
 test('read-only optional data works independently alongside installed stocking details',async t=>{
   const {get,pack,root,source}=await setup(t)
   const key='BodySources/Athletic.body'

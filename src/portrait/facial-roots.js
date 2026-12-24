@@ -22,11 +22,11 @@ function noise(x,y){
 // Millimetres on the welded neutral template. Positive x on either side
 // means away from the midline. Use the lip loops as a hard exclusion even
 // if a photo or brush stroke would otherwise extend the growth field.
-function zone(anchor,position,fuzz,extended){
+function zone(anchor,position,fuzz,extended,earlobe,lips){
   const x=Math.abs(position.x)*1000,y=position.y*1000-1600,z=position.z*1000
   // Only photo fits use the extra skin below the welded neutral earlobe.
   // The lip and inner-mouth exclusions still apply. Legacy IDs never move.
-  const back=extended&&!fuzz&&x>38&&y<anchor[22672*3+1]*1000-1602&&z<33&&z>8&&y>-121
+  const back=extended&&!fuzz&&x>38&&y<anchor[earlobe*3+1]*1000-1602&&z<33&&z>8&&y>-121
   if(x>77||y< -146||y>82||z<26&&!back)return
   // Exclude the oral cavity. Behind the chin the skin curves under the
   // mandible, so a fixed frontal depth gate would cut a line at the rim.
@@ -34,7 +34,7 @@ function zone(anchor,position,fuzz,extended){
   const turn=Math.max(throat,smooth(25,44,x)*smooth(-54,-83,y))
   const inner=lerp(Math.max(26,97-.014*x*x),26,turn)
   if(z<inner&&!back)return
-  const [top,bottom]=x<28?lipBounds(anchor,x):[-62,-65]
+  const [top,bottom]=x<28?lipBounds(anchor,x,lips):[-62,-65]
   if(x<28&&(y>bottom-1&&y<top+1||!Number.isFinite(top+bottom)))return
   const side=Math.sign(position.x)||1
   const edge=back?1:smooth(76,66,x)*smooth(32,53,z)*smooth(inner,inner+8,z)
@@ -93,7 +93,7 @@ function zone(anchor,position,fuzz,extended){
 // Stochastic rounding by neutral surface area (m² -> mm²), independent of
 // UV scale. Reserve a second population so density strokes have headroom.
 // A triangle owns its random stream, even when another triangle is masked.
-export function plantFacialRoots({anchor,triangles},fuzz=false,extended=false){
+export function plantFacialRoots({anchor,triangles,earlobe=22672,lips},fuzz=false,extended=false){
   const layers={beard:[],mustache:[],fuzz:[]}
   const a=new Vector3(),e=new Vector3(),f=new Vector3(),normal=new Vector3(),p=new Vector3()
   for(let i=0;i<triangles.length;i+=3){
@@ -116,7 +116,7 @@ export function plantFacialRoots({anchor,triangles},fuzz=false,extended=false){
       if(u+v>1){u=1-u;v=1-v}
       const rank=rng()*2
       p.copy(a).addScaledVector(e,u).addScaledVector(f,v)
-      const field=zone(anchor,p,fuzz,extended)
+      const field=zone(anchor,p,fuzz,extended,earlobe,lips)
       if(!field||!(field.cover>0||field.centerExtra>0))continue
       const id=(i/3)*8192+2*n+Number(fuzz)
       layers[field.layer].push({j,k,l,u,v,id,position:p.clone(),field,rank,shell})

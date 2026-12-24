@@ -28,6 +28,7 @@ import {eyeFields,eyeLook,paintEye} from '../portrait/eye-settings.js'
 import {skinGroups} from '../skin/parameters.js'
 import {isRigged} from '../rig/modes.js'
 import {CommandError} from './errors.js'
+import {hasFigure} from '../app/bodies.js'
 
 const sides=['left','right']
 const surfaces=[
@@ -173,7 +174,7 @@ export function controlCatalog(ctx,changes=[]){
     add('body',c.group,{...c,...bounds[id],unit:c.metric?'cm':''},
       s.targets[id]??(m.creatorValues||m.values)[id],v=>{s.targets[id]=v;forgetEstimate(s,id)},!!(locked||ctx.fixed||c.diagnostic))
   }
-  if(s.engine==='epic'){
+  if(hasFigure(s.engine)){
     const poseReadOnly=poseLocked(ctx)||!!s.poseOffsets
     // Base stance only. Joint rotations stay, so a fitted T keeps its corrections.
     add('pose','Stance',{id:'t',label:'Full-strength T stance (0 returns to relaxed)',min:0,max:1},
@@ -284,7 +285,7 @@ export function controlCatalog(ctx,changes=[]){
       add('head','Surface relief',{id:'hfFine',label:'Shallow relief',min:0,max:1},+(h.hfFine===true),v=>h.hfFine=!!v)
     }
     // Same local Z rotations as Posture. These travel with the body pose.
-    if(s.engine==='epic')for(const [id,label] of [['neck_01','Lower neck'],['neck_02','Upper neck'],['head','Head pitch']]){
+    if(hasFigure(s.engine))for(const [id,label] of [['neck_01','Lower neck'],['neck_02','Upper neck'],['head','Head pitch']]){
       const value=s.angles?.[id]?.[2]??0
       add('posture','Neck and head pitch',{id,label,min:Math.min(-25,value),max:Math.max(25,value),unit:'°',step:.1},value,v=>{
         const angles=s.angles??={},[x,y]=angles[id]??[0,0]
@@ -341,12 +342,12 @@ export function controlCatalog(ctx,changes=[]){
   }
   for(const {name,controls} of skinGroups)fields('skin',name,controls,s.look,false)
   fields('appearance','',appearanceControls.filter(c=>c.type==='range'&&c.group!=='Skin'&&c.group!=='Beard'),s.look,false)
-  if(s.engine==='epic'&&b.head){
+  if(hasFigure(s.engine)&&b.head){
     const material=c=>add('appearance',c.group,c,s.look[c.id]??c.default,v=>{s.look[c.id]=v;s.look.shade='studio'},false)
     for(const c of appearanceControls)if(c.group==='Beard'&&c.type==='range')material(c)
     for(const c of accents)material({...c,min:0,max:100,step:1,unit:'%',default:0})
   }
-  materialColors(add,s.look,s.engine==='epic'&&b.head,fidelity)
+  materialColors(add,s.look,hasFigure(s.engine)&&b.head,fidelity)
   return entries
 }
 

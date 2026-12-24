@@ -1,6 +1,7 @@
 import {browFollicles} from '../../portrait/brow-fibers.js'
 import {projector} from '../../portrait/attachment.js'
 import {browStyle} from '../../portrait/brows.js'
+import {headMesh,headSkin} from '../../head/places.js'
 import {createView} from './features.js'
 import {inferLocks,lockError} from './brow-locks.js'
 
@@ -23,7 +24,7 @@ export function lockView(ctx,model,pair,data){
   const cache=new Map()
   function pixel(offset){
     if(!cache.has(offset)){
-      const [x,y]=image(point(model.positions,offset/3))
+      const [x,y]=image(point(headSkin(ctx.body,model.positions),offset/3))
       cache.set(offset,[(.5+(reverse?-1:1)*x/ratio)*width-.5,(.5-y)*height-.5])
     }
     return cache.get(offset)
@@ -35,9 +36,9 @@ export async function fitBrowLocks(ctx,model,coarse,views,sampler,target,progres
   if(!views.length)return coarse
   await progress('Tracing aligned brow strands…')
   const {state,info}=coarse
-  const style=browStyle(state.look,Math.max(0,Math.min(1,.5-.25*model.values[28])),state.head.anatomy)
-  const {anchor}=ctx.body
-  const candidates=browFollicles(style,anchor,projector(ctx.body,false,true).sample)
+  const style=browStyle(state.look,Math.max(0,Math.min(1,.5-.25*(model.values[28]??0))),state.head.anatomy)
+  const skin=headMesh(ctx.body),{anchor}=skin
+  const candidates=browFollicles(style,anchor,projector(skin,false,true).sample)
     .filter(c=>target.support[+(c.side>0)]>=4)
   const locks=inferLocks(anchor,candidates,views)
   if(!locks)return coarse

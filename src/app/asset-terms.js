@@ -1,6 +1,7 @@
 import {attr,div,h,icon,span} from './ui.js'
 import {researchHair} from '../hair-studio/export-terms.js'
 import {preference} from './preferences.js'
+import {added} from './bodies.js'
 import {nativeTemplates} from '../character/components.js'
 import {characterNotice} from '../character/export-source.js'
 import {sourceNotices} from '../epic/export-terms.js'
@@ -27,7 +28,8 @@ export function assetTerms(ctx){
       link('agreement','./licenses/Unreal-Engine.txt'),' for commercial distribution.')
     if(nativeTemplates)row('Templates','Humanoit generates the OBJ templates from the fitted character and its current UV maps.')
     row('Other files','Textures and character records can include installed assets. The measurements CSV contains numbers and labels only.')
-  }else if(engine!=='epic')row('Body & rig',link('Momentum Human Rig','./body/NOTICE.txt'),' · ',link('Apache 2.0','./body/LICENSE.txt'))
+  }else if(added[engine])row('Body & rig',...added[engine].terms.map(part=>Array.isArray(part)?link(...part):part))
+  else if(engine!=='epic')row('Body & rig',link('Momentum Human Rig','./body/NOTICE.txt'),' · ',link('Apache 2.0','./body/LICENSE.txt'))
   if(portrait)row('SAFE-Hair',link('Internal noncommercial research only.','./licenses/SAFE-Hair.txt'),
     preference('hideResearchHair')?' Remove this style to export the character.':' Replace this style before commercial use.')
   if(stocking)row('Stockings','Distribution rights for the detail maps are under review.')

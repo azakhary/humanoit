@@ -5,6 +5,7 @@ import {supportFeet} from './contact.js'
 import {improvesOutline} from './silhouette.js'
 import {bodyControls,poseControls,seedPose} from './controls.js'
 import {solve} from './solve.js'
+import {hasFigure} from '../bodies.js'
 
 // Block coordinate fit. Each camera has its own nuisance parameters.
 // The stance, measurements and contact constraints are shared by all views.
@@ -37,7 +38,8 @@ export async function fitBody(ctx,original,views,modes,progress,pinnedState){
     await progress('Preparing '+mode+' fit',true)
     const m=model(state)
     const before=scores(m)
-    const height=m.creatorValues?.[0]
+    const stature=m=>m.creatorValues?.[0]??(hasFigure(ctx.body.engine)?m.values.height:undefined)
+    const height=stature(m)
     for(const view of views)view.sample(m)
     const pose=mode==='pose'
     const controls=pose?poseControls(ctx,state,views,support):bodyControls(ctx,state,m,views)
@@ -68,7 +70,7 @@ export async function fitBody(ctx,original,views,modes,progress,pinnedState){
       }
       // A single image scale cannot determine stature. Counteract
       // indirect changes through correlated leg and torso sliders.
-      if(!pose&&height!=null)residual.push((m.creatorValues[0]-height)*2)
+      if(!pose&&height!=null)residual.push((stature(m)-height)*2)
       return {model:m,residual}
     },(pass,i,n)=>progress('Fitting '+mode+' · pass '+(pass+1)+(n?' · '+(i+1)+'/'+n:'')))
     const {start,count}=result
@@ -78,11 +80,11 @@ export async function fitBody(ctx,original,views,modes,progress,pinnedState){
     if(best)state=best.state
   }
   const side=views.find(v=>v.angle==='Side')
-  if(side?.profileFrame&&ctx.body.engine==='epic'&&!glutesOnly){
+  if(side?.profileFrame&&hasFigure(ctx.body.engine)&&!glutesOnly){
     const fit=await fitNeck(ctx.body,state,modes,side,model,scores,support,baseline,progress)
     if(fit){state=fit.state;results.push(fit.info)}
   }
-  if(side?.hipFrame&&ctx.body.engine==='epic'&&(modes.includes('body')||glutesOnly)){
+  if(side?.hipFrame&&hasFigure(ctx.body.engine)&&(modes.includes('body')||glutesOnly)){
     const fit=await fitGlutes(state,ctx.body,side,model,scores,baseline,progress)
     if(fit){state=fit.state;results.push(fit.info)}
   }

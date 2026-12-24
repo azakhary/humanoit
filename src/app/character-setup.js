@@ -61,7 +61,7 @@ async function openSetup({referenceOnly=false,startup=false,migration=false,addo
     const service=currentCompanion()?.services?.packages
     const addons=migration?[]:extras.filter(item=>{
       if(addon)return item.id===addon&&!models.includes(addon)
-      return !(referenceOnly&&item.key)&&!models.includes(item.id)&&(!service||supportsPackageRoute(item.route,service))
+      return !item.onDemand&&!(referenceOnly&&item.key)&&!models.includes(item.id)&&(!service||supportsPackageRoute(item.route,service))
     })
     addons.push(...missing)
     queue=[...groups,...addons]

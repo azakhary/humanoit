@@ -176,7 +176,8 @@ export async function refineT(ctx,fit,seed,ref,progress,pins=[]){
   if(!initial.every(Number.isFinite))return fit
   const improves=after=>after.every((v,i)=>v<=initial[i]+1.5)&&mean(after)<mean(initial)-.35
   const start=fit.state!==seed&&improves(rates(fit.state))?fit:{state:seed,results:[]}
-  const held=new Set(pins.flatMap(id=>holds[id.slice(5)]??[])),ids=new Set()
+  const slider=key=>'body.'+(ctx.body.controlFor?.(+key)??key)
+  const held=new Set(Object.entries(holds).flatMap(([key,contours])=>pins.includes(slider(key))?contours:[])),ids=new Set()
   const rest=ctx.fitIdentity(false,start.state).restPositions.slice()
   let best
   for(let pass=0;pass<passes;pass++){

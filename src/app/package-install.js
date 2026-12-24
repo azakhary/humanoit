@@ -1,7 +1,8 @@
-import {directLibrary} from '../platform/library-cache.js'
+import {createLibraryReader,directLibrary} from '../platform/library-cache.js'
 import {featureBytes} from '../platform/features.js'
 import {addPackageFiles} from '../platform/pack-reader.js'
 import {libraryRoute} from '../../services/content-catalog.mjs'
+import {featureObjects} from '../../services/feature-objects.mjs'
 import {characterPackages} from '../../services/character-catalog.mjs'
 import files from '../../services/pack-files.json' with {type:'json'}
 import {matchesHash,managed,modelRoute} from '../../services/package-catalog.mjs'
@@ -65,17 +66,30 @@ export function ensureModel(id){
     if(!await ensureCompanion('packages'))return false
     const status=await packageStatus()
     if(status.installed.includes(id))return true
+    const {needs}=managed[id]
+    if(needs&&!status.installed.includes(needs)&&!await ensureModel(needs))return false
     const {characterSetup}=await import('./character-setup.js')
-    const result=await characterSetup({referenceOnly:web&&!nativePack()})
+    const result=await characterSetup(managed[id].onDemand?{addon:id}:{referenceOnly:web&&!nativePack()})
     return !!result?.verified.includes(id)
   })().finally(()=>jobs.delete(id)))
   return jobs.get(id)
 }
 
-export async function modelBytes(id){
-  if(directLibrary)return featureBytes(id)
+async function installedModel(id){
   if(!await ensureModel(id))throw new DOMException('Package installation cancelled.','AbortError')
-  const response=await localFetch('packages',modelRoute(id),{cache:'no-store'},{interactive:false})
+  return localFetch('packages',modelRoute(id),{cache:'no-store'},{interactive:false})
+}
+// The website serves none of these files. It takes them from Companion once and keeps them, because
+// Companion need not run the next time and the workers cannot ask it.
+async function keptModel(id){
+  const {key,title}=managed[id],read=createLibraryReader({request:()=>installedModel(id),notify:()=>()=>{}})
+  try{return new Uint8Array(await read(files[key],title))}
+  catch(error){throw error.cause?.name==='AbortError'?error.cause:error}
+}
+
+export async function modelBytes(id){
+  if(directLibrary)return Object.hasOwn(featureObjects,id)?featureBytes(id):keptModel(id)
+  const response=await installedModel(id)
   if(!response.ok)throw Error('Package unavailable. Check Settings → Packages.')
   const bytes=await response.arrayBuffer()
   const item=managed[id],expected=item.key?files[item.key]:item

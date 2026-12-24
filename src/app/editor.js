@@ -40,6 +40,8 @@ import {startPrecision} from './precision-panel.js'
 import {rangeDialog} from './range-report.js'
 import {shell,pages,libraryOverlay} from './shell.js'
 import {project} from './models.js'
+import {engines} from './studio-presets.js'
+import {askForPack,hasFigure,MissingPack,openingEngine} from './bodies.js'
 import {normalizeProject,lastSavedProject,rememberSavedProject,legacyDraft,listProjects,saveProject,saveOutfit,removeProject,saveAsset,readProject,needsPrivateCopy,labelOf,bundle,projectFilename} from './storage.js'
 import {bindRuntime,engineFor,openPreset,stateFor} from './runtime.js'
 import {editorSession} from '../automation/session.js'
@@ -59,7 +61,7 @@ const requestedFile=query.get('project')
 const params=requestedFile?new URLSearchParams([...query].filter(([key])=>['tab','tool','motion','precision'].includes(key))):query
 // Reload linked presets in this tab until Save or Open.
 const preview=!requestedFile&&history.state?.presetPreview
-const validTab=(tab,s)=>['Body','Style','Clothing','Pose'].includes(tab)||s.engine==='epic'&&['Face','Eyes','Hair','Hands','Feet','Dynamics','Animation'].includes(tab)
+const validTab=(tab,s)=>['Body','Style','Clothing','Pose'].includes(tab)||hasFigure(s.engine)&&['Face','Eyes','Hair','Hands','Feet','Dynamics','Animation'].includes(tab)
 const cropFor=tab=>({Face:'head',Eyes:'eyes',Hair:'head',Hands:'hands',Feet:'feet'})[tab]||'full'
 const ctx={
   measurements:measurementPreview(),
@@ -188,7 +190,7 @@ const ctx={
     try{
       const goal=ctx.gazeGoal
       write(ctx.s)
-      if(end&&ctx.s.engine==='epic')recordGroomEdit(ctx.s,ctx.pending.s,ctx.body)
+      if(end&&hasFigure(ctx.s.engine))recordGroomEdit(ctx.s,ctx.pending.s,ctx.body)
       // Gaze edits can come from Eyes, Expression, Precision or the raw rig.
       if(goal&&goal===ctx.gazeGoal&&gazeChanged(ctx.pending.s.head,ctx.s.head))ctx.gazeGoal=null
       if(isRigged(ctx.pending.s)&&identityKey(ctx.s)!==identityKey(ctx.pending.s)){
@@ -204,7 +206,7 @@ const ctx={
       // Pose gestures move the fitted skeleton. Keep the identity cache
       // intact and carry clothing with the skin until the final contact fit.
       const pose=posing(ctx)||(ctx.tab==='Hands'||ctx.tab==='Feet')&&ctx.sub==='Pose'
-      const bodyEditing=scene&&!end&&(pose||ctx.s.engine==='epic'&&modeling)&&!ctx.motion.active&&!ctx.motion.dynamic
+      const bodyEditing=scene&&!end&&(pose||modeling&&(ctx.s.engine==='epic'||face&&!measure))&&!ctx.motion.active&&!ctx.motion.dynamic
       if(!bodyEditing){ctx.bodyPreview=null;ctx.measurements.cancel()}
       else{
         if(!ctx.bodyPreview||first){
@@ -294,7 +296,7 @@ const ctx={
       if(ctx.assistant.enabled&&!ctx.assistant.openingProject(assistantSignal))ctx.assistant.leaveProject()
     }
     if(newProject||ctx.s?.engine!==state.engine)ctx.inspector.select(null)
-    const continuing=ctx.motion.dynamic&&!ctx.motion.clothing&&restore&&state.engine==='epic'&&(!tab||tab==='Body')
+    const continuing=ctx.motion.dynamic&&!ctx.motion.clothing&&restore&&hasFigure(state.engine)&&(!tab||tab==='Body')
     const resume=ctx.motion.dynamic&&!ctx.motion.clothing&&!continuing&&!newProject?ctx.motion.time:null
     if(!continuing)ctx.motion.stop(false)
     ctx.clothing.clear()
@@ -311,13 +313,13 @@ const ctx={
     }
     // Assign before the first checkpoint so undo, renaming and replacing a
     // hairstyle cannot detach the draft from its local generation history.
-    if(state.engine==='epic')state.hairHistoryId??=id||crypto.randomUUID()
+    if(hasFigure(state.engine))state.hairHistoryId??=id||crypto.randomUUID()
     if(origin?.state.hairHistoryId)state.hairHistoryId=origin.state.hairHistoryId
     if(isRigged(state))await checkRig(state,getAsset)
-    if(state.engine==='epic'){
-      if(directLibrary&&state.head?.tissue)await prepareAtlas()
+    if(hasFigure(state.engine)){
+      if(state.engine==='epic'&&directLibrary&&state.head?.tissue)await prepareAtlas()
       const {usesFootProfile,loadFootProfile}=await import('./footsie-profile.js')
-      if(usesFootProfile(state))await loadFootProfile().catch(()=>ctx.notify(directLibrary?'Could not download fitted feet. Reopen to retry.':'Fitted foot details unavailable. Check Settings → Integrations → Packages.'))
+      if(usesFootProfile(state))await loadFootProfile(state.engine).catch(()=>ctx.notify(directLibrary?'Could not download fitted feet. Reopen to retry.':'Fitted foot details unavailable. Check Settings → Integrations → Packages.'))
     }
     await ctx.openIdentity(state)
     if(state.engine==='epic')ctx.measurements.warm()
@@ -376,7 +378,7 @@ const ctx={
     }
     if(resume!=null)await ctx.motion.startRoutine(resume)
     if(newProject&&!assistantSignal)ctx.assistant.restore()
-    const mismatch=state.engine==='epic'&&groomMismatch(state.look,ctx.body)
+    const mismatch=hasFigure(state.engine)&&groomMismatch(state.look,ctx.body)
     if(mismatch)ctx.notify(mismatch+' Rebind in Hair → Brows & lashes to restore brush and photo edits.',true)
   },
   async replace(state,options={}){
@@ -514,7 +516,7 @@ const ctx={
         if(!await ctx.replace(result.state,{newProject:true,tab:result.tab,sub:result.tab==='Body'?'Params':'Shape'}))return false
         ctx.notify(result.message)
       }else{
-        const library=(await engineFor('epic')).library
+        const library=(await engineFor(openingEngine())).library
         let state
         if(/\.json$/i.test(file.name)){
           const json=JSON.parse(new TextDecoder().decode(bytes))
@@ -529,7 +531,7 @@ const ctx={
     })
   },
   async addGarment(slot,file,fit){
-    if(ctx.s.engine!=='epic')return ctx.notify('Switch to the MetaHuman body to fit a garment.')
+    if(!hasFigure(ctx.s.engine))return ctx.notify('Switch to MetaHuman or another full body to fit a garment.')
     file??=await readFile('.glb')
     if(!file)return
     if(!fit)return ctx.chooseGarment(file,slot)
@@ -637,7 +639,7 @@ const ctx={
   },
   showDental(){
     const teeth=ctx.tab==='Style'&&ctx.sub==='Textures'&&ctx.textureTeeth===true
-    return ctx.s.engine==='epic'&&!ctx.suspendDental&&(teeth||ctx.featureCrop()==='mouth'&&ctx.teethVisible!==false)
+    return hasFigure(ctx.s.engine)&&!ctx.suspendDental&&(teeth||ctx.featureCrop()==='mouth'&&ctx.teethVisible!==false)
   },
   previewDentalPose(){
     return ctx.showDental()&&ctx.featureCrop()==='mouth'?ctx.dentalPose||'':''
@@ -839,7 +841,9 @@ export async function start(choice){
     const prev=record?.state
     let origin
     const key=params.get('source')==='creator'?'neutral':params.get('preset')||choice?.preset||preview?.key
-    const engine=(params.get('engine')||choice?.engine||preview?.engine||(!key&&(workspace?.engine||prev?.engine)))==='momentum'?'momentum':'epic'
+    const asked=params.get('engine')||choice?.engine||preview?.engine||(!key&&(workspace?.engine||prev?.engine))||openingEngine()
+    const engine=Object.hasOwn(engines,asked)?asked:'epic'
+    if(engine==='epic'&&openingEngine()!=='epic')return askForPack()
     // Engine progress ends before the project, materials and viewport are ready.
     const data=await engineFor(engine,f=>advance(Math.round(5+70*f),f>.59?'Preparing face and rig…':'Reading body model…'))
     advance(80,'Opening project…')
@@ -860,16 +864,16 @@ export async function start(choice){
     // A try-on URL only dresses a fresh Starter preview. Never apply
     // a query-string garment to a restored draft, project or imported file.
     const garment=params.has('preset')?params.get('garment'):preview?.garment
-    const footStudy=engine==='epic'&&state.preset==='neutral'&&!choice&&!requestedFile&&
+    const footStudy=hasFigure(engine)&&state.preset==='neutral'&&!choice&&!requestedFile&&
       (params.has('preset')?params.get('study'):preview?.study??draft?.study)==='footsie'
     if(footStudy){
       try{await (await import('./footsie-profile.js')).footsieStudy(state)}
       catch{warning=directLibrary?'Could not download Footsie 2. Reopen the study to retry.':'Download both Footsie 2 packages in Settings → Integrations → Packages.'}
     }
-    const portraitStudy=engine==='epic'&&(key||draft?.preset)==='neutral'&&!choice&&!requestedFile&&
+    const portraitStudy=hasFigure(engine)&&(key||draft?.preset)==='neutral'&&!choice&&!requestedFile&&
       (params.has('preset')?params.get('study'):preview?.study??draft?.study)==='face-fidelity'
     if(portraitStudy)faceFidelityStudy(state,data.root)
-    const tryOn=!portraitStudy&&!footStudy&&!study&&!choice&&!requestedFile&&engine==='epic'&&
+    const tryOn=!portraitStudy&&!footStudy&&!study&&!choice&&!requestedFile&&hasFigure(engine)&&
       starter.bodies.some(body=>body.id===key)&&starter.garments.some(g=>g.id===garment)
     if(tryOn)addGarmentPreset(state,garment)
     params.delete('garment')
@@ -880,13 +884,19 @@ export async function start(choice){
       try{
         if(choice.external.size>256e6)throw Error('Choose a file under 256 MB.')
         state=await readProject(new Uint8Array(await choice.external.arrayBuffer()),data.library)
-      }catch(e){warning=e.message}
+      }catch(e){
+        if(e instanceof MissingPack)return askForPack(choice.external.name)
+        warning=e.message
+      }
     }
     if(restoreWorkspace&&workspace?.file){
       try{
         const opened=await readWorkspaceProject(workspace.file,data.library)
         state=opened.state;origin=opened.origin;origin.updated??=workspace.updated
-      }catch(e){warning='Could not reopen '+workspace.file+'. '+e.message}
+      }catch(e){
+        if(e instanceof MissingPack)return askForPack()
+        warning='Could not reopen '+workspace.file+'. '+e.message
+      }
     }
     if(!key&&!params.has('engine')&&prev){
       try{
@@ -911,7 +921,7 @@ export async function start(choice){
       ctx.materialPage=true;ctx.materialKey=params.get('slots')
       params.delete('slots')
     }
-    if(params.get('eyeSurfaces')==='creator'&&params.has('preset')&&engine==='epic'){
+    if(params.get('eyeSurfaces')==='creator'&&params.has('preset')&&hasFigure(engine)){
       const {addEyeSurfaces}=await import('./material-panel.js')
       addEyeSurfaces(state)
       ctx.materialPage=true;ctx.materialKey??='EyeShell'
@@ -923,7 +933,7 @@ export async function start(choice){
       state.pose=pose
     }
     if(params.get('sculpt')==='off')state.custom=false
-    if(engine==='epic'&&params.has('eyes')&&eyePresets[Number(params.get('eyes'))-1]){
+    if(hasFigure(engine)&&params.has('eyes')&&eyePresets[Number(params.get('eyes'))-1]){
       state.look.creatorEyes=checkedPair(eyePresets[Number(params.get('eyes'))-1])
       state.look.eyeSource='creator';state.look.shade='studio';params.delete('eyes')
     }
@@ -937,9 +947,9 @@ export async function start(choice){
     ctx.dom=shell(ctx)
     ctx.dom.root.inert=true
     // Legacy Studio links open the library without fitting a demo cut.
-    ctx.openHairGenerator=engine==='epic'&&params.get('tab')==='Hair'&&params.get('tool')==='Generate'
-    const oldHair=engine==='epic'&&(params.get('tab')==='Style'&&params.get('tool')==='Hair'||params.get('hair')==='studio')
-    const oldEyes=engine==='epic'&&params.get('tab')==='Style'&&params.get('tool')==='Eyes'
+    ctx.openHairGenerator=hasFigure(engine)&&params.get('tab')==='Hair'&&params.get('tool')==='Generate'
+    const oldHair=hasFigure(engine)&&(params.get('tab')==='Style'&&params.get('tool')==='Hair'||params.get('hair')==='studio')
+    const oldEyes=hasFigure(engine)&&params.get('tab')==='Style'&&params.get('tool')==='Eyes'
     const oldClothing=params.get('tab')==='Style'&&params.get('tool')==='Clothing'
     const page=oldHair?{tab:'Hair'}:oldEyes?{tab:'Eyes',sub:'Iris'}:
       oldClothing?{tab:'Clothing'}:{tab:params.get('tab')||(study?'Hands':footStudy?'Feet':null),sub:params.get('tool')}
@@ -966,7 +976,7 @@ export async function start(choice){
     catch(e){
       console.error(e)
       warning='Project unavailable. Open a saved project or import a bundled copy.'
-      await ctx.setup(stateFor(undefined,'epic'))
+      await ctx.setup(stateFor(undefined,openingEngine()))
     }
     if(footStudy&&!warning)ctx.origin.study='footsie'
     if(portraitStudy&&!warning)ctx.origin.study='face-fidelity'
@@ -994,7 +1004,7 @@ export async function start(choice){
         glutes.closest('details').scrollIntoView({block:'start'})
       }
     }
-    if(ctx.s.engine==='epic'){
+    if(hasFigure(ctx.s.engine)){
       ctx.eyes.set(params.get('motion'))
       if(params.has('clip')){
         const clip=params.get('clip')

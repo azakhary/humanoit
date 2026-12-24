@@ -17,6 +17,7 @@ import {athleticKey,loadAthleticBody} from '../epic/definition.js'
 import {textureSlots} from '../studio/overrides.js'
 import {normalizeProject,getAsset,saveAsset,labelOf,nativeProject} from './storage.js'
 import {comparisonLook,keepFrame} from '../studio/stage.js'
+import {checkPack} from './bodies.js'
 
 const clone=structuredClone
 const slots=['outer','bottom','head']
@@ -26,6 +27,7 @@ const adapt=(body,file)=>file?{...body,evaluate:file.evaluate}:body
 const missingAthletic=import.meta.env?.HUMANOIT_PROFILE_ONLY?'This project uses the Athletic body source. Open it in its original editor to keep those edits.':'This project needs Athletic shape. Restore your licensed Athletic.body file in ~/Humanoit/PrivateAssets/Epic/BodySources/ and reload the editor.'
 const engineData={}
 export async function engineFor(key,progress){
+  checkPack(key)
   if(!engineData[key])engineData[key]=(async()=>{
     const root=await getEngine(key,progress)
     const [library,athletic]=key==='epic'

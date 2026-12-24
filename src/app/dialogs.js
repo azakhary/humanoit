@@ -1,4 +1,5 @@
 import {assetTerms} from './asset-terms.js'
+import {added,hasFigure} from './bodies.js'
 import {showAbout} from './about.js'
 import {settingsDialog} from './settings/dialog.js'
 import {legacyDraft,assemblyIncludesProject,projectTypes} from './storage.js'
@@ -81,7 +82,7 @@ export function bindDialogs(ctx){
     if(/\.hair$/i.test(file.name)){
       if(ctx.loading||state!==ctx.s)return
       if($('dialog.pg-project-launcher[open]'))return ctx.notify('Open a character before importing a hairstyle.',true)
-      if(state.engine!=='epic')return ctx.notify('Switch to the MetaHuman body to apply a hairstyle.')
+      if(!hasFigure(state.engine))return ctx.notify('Switch to MetaHuman or another full body to apply a hairstyle.')
       if(ctx.hairPreview)return ctx.notify('Apply or leave the hairstyle preview before importing a style.')
       if(file.size>hairstyleLimit(false))return ctx.notify('Choose a hairstyle under 130 MB',true)
       // Keep parsing and attachment storage inside the library's undoable task.
@@ -165,16 +166,16 @@ export function bindDialogs(ctx){
   }
   ctx.changeEngine=()=>{
     const {main,close}=modal('Choose a body engine')
-    for(const [key,name] of Object.entries(engines))main.append(action(name,key==='epic'?'MetaHuman body, face, rig and wardrobe':'Momentum parametric body and pose preview',key==='epic'?'UserRound':'PersonStanding',async()=>{
+    for(const [key,name] of Object.entries(engines))main.append(action(name,added[key]?.about??(key==='epic'?'MetaHuman body, face, rig and wardrobe':'Momentum parametric body and pose preview'),key==='epic'?'UserRound':'PersonStanding',async()=>{
       close()
       if(key!==ctx.s.engine)ctx.task('Preparing model…',()=>ctx.replace(stateFor(undefined,key),{newProject:true,tab:'Body',sub:'Params'}))
     }))
     main.append(info('Changing engines opens a new project. Undo to return to this one.'))
   }
   ctx.importPrecision=async json=>{
-    if(ctx.s.engine!=='epic')throw Error('Open a MetaHuman body first.')
+    if(!hasFigure(ctx.s.engine))throw Error('Switch to MetaHuman or another full body to open a face.')
     await ctx.body.head.enableCreator()
-    const doc=await openFaceDocument(json,ctx.body.head)
+    const doc=await openFaceDocument(json,ctx.body.head,ctx.s.engine)
     const state=ctx.snapshot()
     applyFace(state,doc);state.head={...faceSettings(),...state.head}
     delete state.attachments.face
@@ -183,8 +184,8 @@ export function bindDialogs(ctx){
   }
   const downloadFace=()=>{
     try{
-      const {head,look,name}=ctx.s
-      download(faceJSON(faceDocument(head,look,name)),slug(name)+'.face.json','application/json')
+      const {head,look,name,engine}=ctx.s
+      download(faceJSON(faceDocument(head,look,name,engine)),slug(name)+'.face.json','application/json')
     }catch(e){ctx.notify(e.message,true)}
   }
   ctx.faceFiles=()=>{
@@ -230,7 +231,7 @@ export function bindDialogs(ctx){
     main.append(div('line atlas',span('','Texture size per tile'),size),
       div('line atlas game-bones',span('','GLB textures'),
         select('GLB textures',{embedded:'Embedded',none:'None · Geometry only'},textures,v=>textures=v)))
-    if(ctx.s.engine==='epic')main.append(div('line atlas game-bones',span('','Game bone names'),
+    if(hasFigure(ctx.s.engine))main.append(div('line atlas game-bones',span('','Game bone names'),
       select('Game bone names',Object.fromEntries(Object.entries(boneNames).map(([id,{label}])=>[id,label])),
         preference('boneNames'),id=>setPref('boneNames',id))),
       div('line atlas game-bones',span('','Game hair'),
@@ -245,10 +246,10 @@ export function bindDialogs(ctx){
       sharePreset(ctx,'characters',{name:data.name.slice(0,64),data,thumb:await ctx.motion.still(()=>thumbnail(ctx))})
     })
     save('Rigged model','GLB with current pose and visible wardrobe','PersonStanding',send('glb'))
-    if(ctx.s.engine==='epic'){
+    if(hasFigure(ctx.s.engine)){
       save('Game-ready GLB','Neutral A-pose · 52 bones · 51 facial shapes','Waypoints',send('game'))
       if(isRigged(ctx.s))save('Animation rig','Neutral GLB with the clips selected in Pose → Rigging','Bone',send('animation'))
-      else save('Build animation rig','Join the body and face in Pose → Rigging','Bone',()=>ctx.switchTab('Pose',true,'Rigging'))
+      else save('Build animation rig',(ctx.body.assemble?'Bind the body':'Join the body and face')+' in Pose → Rigging','Bone',()=>ctx.switchTab('Pose',true,'Rigging'))
     }
     save('Surface model','OBJ mesh with current pose','Box',send('obj'))
     if(ctx.clothing?.instances().length)main.append(info('GLB exports include visible clothing with up to four skin weights per vertex. Live cloth stays in Humanoit.'))
@@ -268,7 +269,7 @@ export function bindDialogs(ctx){
         '. Includes the editable project.':'. Save the project separately to keep imported sources.'),
         'Archive',send('assembly'))
     }
-    if(ctx.s.engine==='epic'){
+    if(hasFigure(ctx.s.engine)){
       main.append(titleRow('Textures'))
       save('Material maps','PNG maps for face and body · UV tiles 1001 and 1002','Layers',send('maps'))
       save('Face textures','Base color, normal, roughness, cavity and occlusion','ScanFace',send('faceMaps'))
@@ -276,7 +277,7 @@ export function bindDialogs(ctx){
         save('Facial hair curves','Alembic strands and skin bindings in the current pose · ZIP','Waypoints',send('faceCurves'))
     }
     main.append(titleRow('Reference'))
-    if(ctx.s.engine==='epic')save('Editable face','Humanoit face settings and precision points','FileJson2',downloadFace)
+    if(hasFigure(ctx.s.engine))save('Editable face','Humanoit face settings and precision points','FileJson2',downloadFace)
     save('Measurements','CSV with active pins, targets, fits and slider bounds','FileSpreadsheet',send('csv'))
     save('Viewport image','PNG of the current camera view','Camera',()=>ctx.capture())
     main.append(info('Use the editable project to keep the full rig, imported sources and wardrobe settings.'))

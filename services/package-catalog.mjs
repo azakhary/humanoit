@@ -3,7 +3,10 @@ import {libraryProtocol,libraryRoute,libraryStatusRoute,contentItems} from './co
 // only against allowlisted Humanoit objects. No client-supplied URLs or paths.
 import {characterRoutes,requiredKeys} from './character-catalog.mjs'
 import {anatomyArchive} from './anatomy-source.mjs'
+import {added} from '../src/app/bodies.js'
 import files from './pack-files.json' with {type:'json'}
+
+const addedPackages=()=>structuredClone(Object.assign({},...Object.values(added).map(body=>body.packages)))
 
 const unreal='https://www.unrealengine.com/eula/unrealengine'
 const epic={publisher:'Epic Games',terms:unreal,license:'Unreal Engine EULA · 5.9'}
@@ -14,6 +17,7 @@ export const groups={
   athletic:{...epic,title:'Athletic shape',use:'Optional body source in BodySources.'},
   momentum:{title:'Momentum Human Rig',publisher:'Meta',license:'Apache 2.0',terms:'./body/NOTICE.txt',
     use:'Legacy body rig and studio shading. Repack the v1.2.2 rig locally.'},
+  ...addedPackages(),
   anatomy:{title:'Facial anatomy',publisher:'BodyParts3D',license:'CC BY 4.0',terms:'./licenses/BodyParts3D.txt',
     use:'Skull geometry for tissue simulation. Run the atlas converter locally.'},
   lowerLeg:{title:'Lower leg anatomy',publisher:'BodyParts3D',license:'CC BY 4.0',terms:'./licenses/BodyParts3D.txt',
@@ -37,7 +41,7 @@ export function matchesHash(record,size,hash){
     fileVersions(record).some(pin=>pin.bytes===size&&pin.sha256===hash)
 }
 export const entries=Object.entries(files)
-export const footsieKeys=entries.filter(([,record])=>record.group==='footsie2'||record.group==='footsie2-profile').map(([key])=>key)
+export const footsieKeys=entries.filter(([,record])=>record.group?.startsWith('footsie2')).map(([key])=>key)
 export const textileKeys=entries.filter(([,record])=>record.group==='textiles').map(([key])=>key)
 export const packageBase='/api/humanoit/packages'
 export const fileRoute=key=>packageBase+'/file/'+key
@@ -58,6 +62,7 @@ Object.freeze(models)
 export const conversions={
   lowerLeg:{...groups.lowerLeg,bytes:1606542,key:'Addons/anatomy/lower-leg.bin',path:'lower-leg.bin',
     url:anatomyArchive.url},
+  ...addedPackages(),
   anatomy:{...groups.anatomy,bytes:2797236,key:'Addons/anatomy/atlas.json',path:'atlas.json',
     url:anatomyArchive.url,
     use:'Download selected skull surfaces and simplify them locally for tissue simulation.'}
@@ -66,6 +71,8 @@ for(const [id,item] of Object.entries(conversions))Object.freeze(Object.assign(i
   revision:id+'-v1-'+files[item.key].sha256
 }))
 export const managed=Object.freeze({...models,...conversions})
+// These come with a converter of their own.
+export const addedModels=Object.keys(conversions).filter(id=>conversions[id].converter)
 
 export const packageRoutes=new Map([
   [packageBase,['GET']],
@@ -79,6 +86,8 @@ export const packageRoutes=new Map([
 // look like a network failure and disconnect the entire editor session.
 export function supportsPackageRoute(path,service){
   if(path===modelRoute('lowerLeg')||path===fileRoute(conversions.lowerLeg.key))return service?.lowerLeg===true
+  const own=addedModels.find(id=>path===modelRoute(id)||path===fileRoute(conversions[id].key))
+  if(own)return service?.[own]===true
   if(path===libraryRoute||path===libraryStatusRoute)return service?.library===libraryProtocol
   return packageRoutes.has(path)
 }

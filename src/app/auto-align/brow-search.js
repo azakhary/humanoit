@@ -85,6 +85,9 @@ export async function searchBrows(state,sampler,target,progress,derive){
   }
   const initial=await evaluate(state)
   let {look,values,tone,warmth}=guess(target)
+  // Under this bound a pale strand over painted skin cannot stand for a dark brow.
+  const {lightest=185}=target,bounded=lightest<185
+  if(tone>lightest){tone=lightest;look.browColor=pigment(tone,warmth)}
   const active=target.support.map(n=>n>=4)
   // Fill darkens the skin even with pale strands. Check it on the original
   // groom first so a tint correction alone can preserve a good shape.
@@ -94,7 +97,7 @@ export async function searchBrows(state,sampler,target,progress,derive){
   if(both){
     // A heavy cosmetic shadow can hide a missing patch of actual hair.
     // In fidelity mode prefer visible strands to adding a new makeup layer.
-    for(const browFill of fidelity?[0,12,25]:[0,25,50,75,100]){
+    for(const browFill of fidelity||bounded?[0,12,25]:[0,25,50,75,100]){
       if(browFill===(state.look.browFill??0))continue
       const trial=await evaluate({...state,look:{...state.look,browFill}})
       if(trial.total<tintOnly.total)tintOnly=trial
@@ -111,6 +114,7 @@ export async function searchBrows(state,sampler,target,progress,derive){
   // before letting the continuous fit adjust width and hair thickness.
   for(const [value,chroma] of [[28,.2],[115,.75],[155,.53]]){
     if(keepShared)break
+    if(value>lightest)continue
     const test={...look,browColor:pigment(value,chroma)}
     const lighter=value>90
     const q={...values}
@@ -159,13 +163,13 @@ export async function searchBrows(state,sampler,target,progress,derive){
       const base=best.state,t=tone,a=warmth
       for(const sign of [-1,1]){
         const look={...base.look}
-        const value=key==='tone'?clamp(t+size*.48*sign,8,185):t
+        const value=key==='tone'?clamp(t+size*.48*sign,8,lightest):t
         const chroma=key==='warmth'?clamp(a+.01*size*sign,0,1.6):a
         if(key==='tone'||key==='warmth')look.browColor=pigment(value,chroma)
         else if(key==='browLengthMm')look[key]=Math.round(10*clamp((look[key]??6)+size*.044*sign,2,12))/10
         else if(key==='browDirection')look[key]=clamp((look[key]??0)+Math.round(size*.3)*sign,-45,45)
         else if(key==='browDiameterMm')look[key]=Math.round(1000*clamp((look[key]??.075)+size*.00048*sign,.035,.135))/1000
-        else look[key]=clamp((look[key]??0)+Math.round(size*.5)*sign,key==='browDensity'?35:0,key==='browFill'&&fidelity?25:100)
+        else look[key]=clamp((look[key]??0)+Math.round(size*.5)*sign,key==='browDensity'?35:0,key==='browFill'&&(fidelity||bounded)?25:100)
         if(fidelity&&look[key]===base.look[key]&&key!=='tone'&&key!=='warmth')continue
         const trial=await evaluate({...base,look})
         if(trial.total<best.total){best=trial;tone=value;warmth=chroma}

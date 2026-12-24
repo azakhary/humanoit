@@ -15,7 +15,8 @@ const lipKeys=appearanceControls.filter(c=>c.group==='Lips').map(c=>c.id)
 export const sharedKey='forma.face.saved.1'
 export const draftKey='forma.face.draft.1'
 export const lookDefaults={...defaults,...Object.fromEntries(accents.map(c=>[c.id,0])),skin:'#e7bba8',hair:'none',hairColor:'#261e1d',frame:-.85,light:'daylight',portraitScatter:85,portraitContrast:0,portraitAngle:0}
-export function faceDocument(head={},look={},name='Untitled face'){
+// Points and regions belong to one mesh. A document without an engine is a MetaHuman face.
+export function faceDocument(head={},look={},name='Untitled face',engine='epic'){
   const copy=structuredClone(head)
   delete copy.faceFidelity
   if(copy.preset&&!copy.preset.includes(':')&&/^[A-Z]/.test(copy.preset))copy.preset='ue:'+copy.preset
@@ -24,7 +25,7 @@ export function faceDocument(head={},look={},name='Untitled face'){
   if(look.lipMap!=null)vars.lipMap=look.lipMap
   if(look.creatorDental)vars.creatorDental=dentalSettings(look.creatorDental)
   if(look.creatorLashes)vars.creatorLashes=lashSettings(look.creatorLashes)
-  return {version:1,name,eyeMaterial:materialPreset(look,name),head:{preset:'neutral',values:{},expression:{},precision:{version:1,strength:1,points:{}},...copy},look:vars}
+  return {version:1,...(engine==='epic'?{}:{engine}),name,eyeMaterial:materialPreset(look,name),head:{preset:'neutral',values:{},expression:{},precision:{version:1,strength:1,points:{}},...copy},look:vars}
 }
 const faceLimit=1.2e6 // Includes the optional lip chart.
 const fileLimit=faceLimit+1024*1024
@@ -62,16 +63,17 @@ export async function readFaceFile(file){
   return doc
 }
 
-export async function openFaceDocument(obj,head){
-  const doc=parseFace(obj,head)
+export async function openFaceDocument(obj,head,engine){
+  const doc=parseFace(obj,head,engine)
   if(import.meta.env?.HUMANOIT_PROFILE_ONLY)await migratePartOffsets(doc.head)
   return doc
 }
 
-export function parseFace(obj,head){
+export function parseFace(obj,head,engine='epic'){
   if(obj?.version!==1||!head.hasIdentity(obj.head?.preset)||typeof obj.name!=='string'||obj.name.length>120)throw Error('Choose a compatible Humanoit face file')
+  if((obj.engine??'epic')!==engine)throw Error('This face was made on another body.')
   if(obj.look)validateLipLook(obj.look)
-  const doc=faceDocument(obj.head,obj.look,obj.name)
+  const doc=faceDocument(obj.head,obj.look,obj.name,engine)
   if(obj.eyeMaterial)doc.eyeMaterial=readMaterialPreset(obj.eyeMaterial)
   else delete doc.eyeMaterial
   if(obj.previewBody==='asian')doc.previewBody='asian'

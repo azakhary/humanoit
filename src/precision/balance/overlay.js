@@ -1,5 +1,6 @@
 import {rfMarks} from './rf.js'
 import {landmarks,links} from './geometry.js'
+import {placed} from '../../head/places.js'
 
 // Vector interpretation of the supplied MBA RF illustration. Keep one half
 // and reflect it, preserving the construction lines separately from outlines.
@@ -21,13 +22,13 @@ export function drawGuide(point,mirror,{projectBase=point,target,enabled,mask,op
   let w=along(cheeks[1])-along(cheeks[0]),h=across(chin)
   // A frontal stencil is misleading in profile. Test foreshortening using
   // landmarks so this also follows head pose, pan, roll and camera projection.
-  if(h<30||w/h<.94||w/h>1.78||Math.abs(along(point(17088)))>.10*w||
-    Math.abs(along(chin))>.12*w||along(point(3896))<along(point(4009)))return ''
+  if(h<30||w/h<.94||w/h>1.78||Math.abs(along(point(placed(mirror,17088))))>.10*w||
+    Math.abs(along(chin))>.12*w||along(point(placed(mirror,3896)))<along(point(placed(mirror,4009))))return ''
   // Reproject the original outer eye corners for pan, roll and zoom. Their distance in the
   // frozen neutral pose converts template millimetres to screen pixels.
   let base=origin
   if(frame&&baseline){
-    const i=3896,j=mirror(i),a=projectBase(j),b=projectBase(i)
+    const i=placed(mirror,3896),j=mirror(i),a=projectBase(j),b=projectBase(i)
     const length=Math.hypot(b[0]-a[0],b[1]-a[1])
     const mm=1000*Math.hypot(baseline[i*3]-baseline[j*3],baseline[i*3+1]-baseline[j*3+1])
     if(length<10||mm<1)return ''

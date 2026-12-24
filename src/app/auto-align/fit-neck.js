@@ -3,6 +3,7 @@ import {neckSections} from '../../survey/neck.js'
 import {maskEdges,meshSpan,refineEdge} from './geometry.js'
 import {solve} from './solve.js'
 import {improvesOutline} from './silhouette.js'
+import {placed} from '../../head/places.js'
 
 // Only local pitch is observable from this profile. Roll, yaw and
 // existing asymmetries belong to the multi-view pose pass.
@@ -18,12 +19,12 @@ const backStrips=[
   [5854,5839,11557,5919,24006,24005,23972,23786,47485,50594,50606],
   [2783,2768,17603,2848,20993,20992,20959,20773,51288,54397,54409]
 ]
-function backResidual(p){
+function backResidual(p,body){
   const residual=[]
   for(const strip of backStrips){
     let prev
     for(let i=1;i<strip.length;i++){
-      const a=3*strip[i-1],b=3*strip[i]
+      const a=3*placed(body,strip[i-1]),b=3*placed(body,strip[i])
       const angle=Math.atan2(p[a+2]-p[b+2],p[a+1]-p[b+1])
       // Penalize steep shelves and abrupt changes in tangent. The
       // zero-cost range allows a gently curved or upright upper back.
@@ -35,7 +36,7 @@ function backResidual(p){
   // The medial trapezius should flow down towards the acromion
   // instead of leaving a hollow on either side of the neck.
   for(const [inner,mid,outer] of [[11547,5964,5962],[17592,3014,3012]]){
-    const y=id=>p[3*id+1]
+    const y=id=>p[3*placed(body,id)+1]
     residual.push(650*Math.max(0,.018-y(inner)+y(outer)),
       480*Math.max(0,(y(inner)+y(outer))*.5-y(mid)-.001))
   }
@@ -73,7 +74,7 @@ export async function fitNeck(body,state,modes,side,model,scores,support,baselin
   }
   if(lines.filter(l=>l.throat).length<2)return
   const marks=[[17088,1],[2977,152],[2905,13],[4050,frame.retry?159:386]]
-    .filter(([,k])=>points[k].confidence).map(([id,k])=>({id,photo:points[k],vertex:true}))
+    .filter(([,k])=>points[k].confidence).map(([id,k])=>({id:placed(body,id),photo:points[k],vertex:true}))
   // Raising both arms can improve the rear shoulder edge at the expense
   // of the front view. Keep their established height more tightly than depth.
   const arms=armJoints.map(name=>{
@@ -94,7 +95,7 @@ export async function fitNeck(body,state,modes,side,model,scores,support,baselin
   if(modes.includes('body')&&state.custom){
     for(const [name,limit,id,min=-limit] of offsets){
       const start=state.detail.survey?.[name]??0
-      if(pinned(state,id)||start<min||start>limit)continue
+      if(pinned(state,body.controlFor?.(id)??id)||start<min||start>limit)continue
       params.push({lo:min-start,hi:limit-start,set(s,d){
         s.detail={...s.detail,survey:{...s.detail.survey,[name]:+(start+d).toFixed(1)}}
       }})
@@ -117,7 +118,7 @@ export async function fitNeck(body,state,modes,side,model,scores,support,baselin
   }
   const result=await solve(controls,s=>{
     const m=model(s),{point,xy}=side.profileFrame(m)
-    const residual=backResidual(m.positions)
+    const residual=backResidual(m.positions,body)
     const add=d=>residual.push(240*d*Math.sqrt(2/(1+Math.hypot(1,d/.012))))
     for(const {i,p} of arms){
       residual.push((m.joints[i+1]-p[1])*340,(m.joints[i+2]-p[2])*45)
@@ -137,7 +138,7 @@ export async function fitNeck(body,state,modes,side,model,scores,support,baselin
       residual.push((delta(a)-delta(b))*.11)
     }
     // The nose-to-chin direction constrains tilt independently of translation.
-    const tip=point(m.positions,17088),jaw=point(m.positions,2977)
+    const tip=point(m.positions,placed(body,17088)),jaw=point(m.positions,placed(body,2977))
     add(2.4*(tip.x-jaw.x-(nose.x-chin.x)))
     // A shirt or raised arm can project beyond the actual back. Check
     // deeper rows as well and resist a local bulge below the shoulders.

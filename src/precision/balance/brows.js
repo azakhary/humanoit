@@ -1,4 +1,5 @@
 import {browStyle,browEnvelope} from '../../portrait/brows.js'
+import {headMesh} from '../../head/places.js'
 import {projector} from '../../portrait/attachment.js'
 
 // The solid upper outline runs through (43,28), (136,58), (179,28)
@@ -9,7 +10,7 @@ const xs=[52,71,94,118,136,151,166]
 const projectors=new WeakMap()
 export function browSamples(data,look,head,anchor,frame){
   let bind=projectors.get(data)
-  if(!bind)projectors.set(data,bind=projector(data,false,true))
+  if(!bind)projectors.set(data,bind=projector(headMesh(data),false,true))
   const m=Math.max(0,Math.min(1,.5+.5*(look.frame??-.85)))
   const b=browStyle(look,m,head.anatomy)
   const src=browEnvelope(b,stations),points=new Float32Array(src.length)

@@ -1,4 +1,5 @@
 import {createPatch,reconstruct} from '../dynamics/refine.js'
+import {hasFigure} from '../app/bodies.js'
 import {layerTree} from '../clothing/cloth-contact.js'
 import {smooth} from '../math/mesh.js'
 import {createNailSeats} from './nail-seat.js'
@@ -135,7 +136,7 @@ export function createToeRefinement(body){
     const left=Math.min(100,detail?.left?.tipSmoothness||0)*.01
     const right=Math.min(100,detail?.right?.tipSmoothness||0)*.01
     const active=(left>0?1:0)|(right>0?2:0)
-    if(!active||body.engine!=='epic'||!body.nailMask||look.shade==='wire'||
+    if(!active||!hasFigure(body.engine)||!body.nailMask||look.shade==='wire'||
        (look.clothing!==false&&(look.stockings>0||look.fittedStockings||look.closedFootwear))){
       bound=null
       return null

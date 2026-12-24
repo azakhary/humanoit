@@ -488,7 +488,7 @@ export function createDigitSculpt(data){
         }
         const fitted=c.footResidual&&applyFootResidual(data,site.sign,c.footResidual,positions,joints,rest)
         if(c.toeBaseFullness||c.littleToeCurve)
-          applyToeBase(data,site,c,positions,rest.joints,fitted?fittedFootCage():undefined)
+          applyToeBase(data,site,c,positions,rest.joints,fitted?fittedFootCage(data):undefined)
         applyToeGaps(site,c,positions,joints,frame.across,data.triangles,fitted)
       }
     }

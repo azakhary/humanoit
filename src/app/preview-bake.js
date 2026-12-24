@@ -32,7 +32,7 @@ function inputs(ctx,template){
     look.hair==='studio'&&look.groom&&!look.groom.pending?
       [motionSettings(look.groom),studio.assetId,fullFitKey(model.head.anchor),
         look.groom.renderMode!=='strands'&&studio.locks?.key]:null,
-    motionOutfit(outfit.items,template),outfit.cuff])
+    motionOutfit(outfit.items,template),outfit.cuff,...ctx.runtime.root.head.bakeInputs?.(s)??[]])
 }
 
 export function previewBake(ctx,swap,failed,live=liveRoutine){

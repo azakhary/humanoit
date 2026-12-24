@@ -38,8 +38,8 @@ export function smoothingPins(head,settings){
 // including the hidden return into the mouth, and leave the frame and neck
 // to their own solvers. Use the bind position so expressions cannot move
 // vertices into or out of these protections.
-export function relaxWeight(anchor,id){
-  if(frameVertices.includes(id))return 0
+export function relaxWeight(anchor,id,fixed=frameVertices){
+  if(fixed.includes(id))return 0
   const j=3*id,x=Math.abs(anchor[j])*1000,y=anchor[j+1]*1000-1600,z=anchor[j+2]*1000
   const throat=smooth(12,64,z),neck=smooth(-58-60*throat,-45-60*throat,y)
   if(!neck)return 0
@@ -165,14 +165,16 @@ function regionalStrength(layer,{forehead,chin}){
   return forehead?percent(layer.forehead):percent(layer.cheeks)*(1-chin)+percent(layer.chin)*chin
 }
 
-export function smoothingLayer(db,anchor,triangles){
+// The zones are read at chart and the skin at anchor. A template that is its own
+// reference frame passes one array for both.
+export function smoothingLayer(db,anchor,triangles,chart=anchor){
   const m=db.fit
   const v=new Vector3()
   const inverse=new Matrix3().set(m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10]).invert()
   const rows=[]
   for(let i=0;i<HEAD;i++){
     if(db.mask[i]<.9)continue
-    const zone=smoothZone(anchor,i)
+    const zone=smoothZone(chart,i)
     if(zone)rows.push({id:i,...zone})
   }
   // Cache the three radii against the unfiltered identity. Expressions,
@@ -223,7 +225,7 @@ export function smoothingLayer(db,anchor,triangles){
     if(local)for(const [key,d] of Object.entries(local)){
       const id=+key
       if(!validId(key)||!validOffset(d))throw Error('Invalid face smoothing layer')
-      if(pins.has(id)||db.mask[id]<.9||!relaxWeight(anchor,id))continue
+      if(pins.has(id)||db.mask[id]<.9||!relaxWeight(chart,id,db.frameVertices))continue
       if(out===delta)out=delta.slice()
       v.fromArray(d).multiplyScalar(.1/db.mask[id]).applyMatrix3(inverse)
       const i=origin+3*id

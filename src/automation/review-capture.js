@@ -1,10 +1,11 @@
 import {Quaternion,Scene,Vector3} from 'three'
 import {readyGarmentMaps} from '../clothing/shader.js'
 import {getAsset} from '../app/storage.js'
-import {createPoser} from '../posing/index.js'
+import {poserOf} from '../posing/index.js'
 import {poseTorso} from '../epic/torso.js'
 import {activeDetail} from '../epic/breasts.js'
 import {createExtremities,digitControls} from '../extremities/index.js'
+import {anglesOf} from '../extremities/angles.js'
 import {normals} from '../math/mesh.js'
 import {createFigure} from '../studio/figure.js'
 import {resolvePipeline} from '../studio/preview-pipelines.js'
@@ -13,6 +14,7 @@ import {CommandError} from './errors.js'
 import {checkOutfit,reviewOutfit} from './review-outfit.js'
 import {bodyInputs} from '../wizard/body.js'
 import {reviewFrames} from './review-render.js'
+import {hasFigure} from '../app/bodies.js'
 
 export function reviewLook(source,nodeId){
   const look={...structuredClone(source),shade:'studio',light:'daylight'}
@@ -64,7 +66,7 @@ export function reviewFrame({body,model,s},nodeId){
   for(const {id,kind} of digitControls)if(kind==='pose'){
     for(const settings of [digits,digits?.left,digits?.right])if(settings)delete settings[id]
   }
-  const frame=createPoser(body)(rest,'t',{previewSkin:skin,detail:activeDetail(s),reference:s.reference,angles})
+  const frame=poserOf(body)(rest,'t',{previewSkin:skin,detail:activeDetail(s),reference:s.reference,angles:anglesOf(body)(digits,angles,'t')})
   createExtremities(body).finish(frame,digits,{rest,ground:true})
   poseTorso(body,rest,frame)
   return {...model,...frame,digits,seated:false,normals:normals(frame.positions,body.triangles)}
@@ -72,7 +74,7 @@ export function reviewFrame({body,model,s},nodeId){
 
 async function isolated(ctx,nodeId,check){
   const {body,s,stage}=ctx
-  if(body?.engine!=='epic'||!ctx.model?.rest?.positions)
+  if(!hasFigure(body?.engine)||!ctx.model?.rest?.positions)
     throw new CommandError('Load a fitted Creator character before capturing this comparison.')
   const dressed=nodeId==='clothing'
   const pipeline=resolvePipeline(reviewLook(s.look,nodeId))

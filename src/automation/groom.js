@@ -11,6 +11,7 @@ import {digest} from '../platform/web/projects.js'
 import {CommandError} from './errors.js'
 import {commitCurl,curlStroke} from '../hair-studio/lock-curl.js'
 import {settingNames} from './groom-protocol.js'
+import {hasFigure} from '../app/bodies.js'
 
 const zones=['all','fringe','sides','back']
 const revisions=new WeakMap()
@@ -155,7 +156,7 @@ function groom(ctx,{changes,comb,zone,trimMm}){
 }
 
 export async function run(ctx,name,args,options){
-  if(ctx.s.engine!=='epic')throw new CommandError('Hair Studio requires the MetaHuman body.')
+  if(!hasFigure(ctx.s.engine))throw new CommandError('Hair Studio requires MetaHuman or another full body.')
   const {guard,signal}=options
   if(name==='humanoit_curl_hair'){
     check(ctx,args.expected,guard)

@@ -1,3 +1,4 @@
+import {placed} from '../../head/places.js'
 // Ratios in the neutral head frame. Horizontal coordinates are cheek-span
 // fractions. Vertical coordinates run from the eye line to the chin base.
 // RF values are approximations read from the supplied 497 x 618 diagram.
@@ -12,12 +13,12 @@ export const links=[
 export const rf=Object.fromEntries(links.map(x=>[x.key,x.rf]))
 const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2]
 export function landmarks(point,mirror){
-  const pair=id=>[point(mirror(id)),point(id)]
+  const at=id=>point(placed(mirror,id)),pair=id=>[point(mirror(placed(mirror,id))),at(id)]
   const outer=pair(3896),inner=pair(4009)
   const eyes=outer.map((p,i)=>mid(p,inner[i]))
   const marks={eyeSpace:eyes}
-  for(const {key,mark,vertical} of links.slice(1))marks[key]=vertical?point(mark):pair(mark)
-  return {eyes,origin:mid(...eyes),cheeks:pair(9921),chin:point(2977),marks}
+  for(const {key,mark,vertical} of links.slice(1))marks[key]=vertical?at(mark):pair(mark)
+  return {eyes,origin:mid(...eyes),cheeks:pair(9921),chin:at(2977),marks}
 }
 export function proportions(p,mirror){
   const {cheeks,origin,chin,marks}=landmarks(i=>[p[3*i],p[3*i+1]],mirror)

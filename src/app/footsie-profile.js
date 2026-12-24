@@ -5,6 +5,8 @@ import {applyFeet,validateFeet} from '../extremities/foot-presets.js'
 import {installFootResidual} from '../extremities/foot-residual.js'
 import {installFootComplexion} from '../extremities/foot-complexion.js'
 import {footsieBytes,footsieJSON,footBinding} from '../platform/footsie.js'
+import {added} from './bodies.js'
+import {bodyCode} from './body-code.js'
 
 let profile,loaded
 export const currentFootProfile=()=>loaded
@@ -15,8 +17,18 @@ export function usesFootProfile(s){
 
 // Load fitted surface data once, on first use. A missing package must
 // leave saved measurements intact and other identities fully usable.
-export function loadFootProfile(){
-  return profile??=read().catch(error=>{profile=null;throw error})
+export async function loadFootProfile(engine){
+  profile??=read().catch(error=>{profile=null;throw error})
+  await profile
+  if(added[engine])await fitted(engine)
+  return profile
+}
+// An added body has files of its own, which nobody needs who does not wear it.
+const studies=new Map()
+function fitted(engine){
+  if(!studies.has(engine))studies.set(engine,bodyCode(engine).then(code=>code.loadFootStudy?.())
+    .catch(error=>{studies.delete(engine);throw error}))
+  return studies.get(engine)
 }
 async function read(){
   const identity=validateFeet(await footsieJSON('identity.json'))
@@ -46,7 +58,7 @@ async function read(){
 // Only a new study owns the lighting and complexion. Applying the library
 // item to an existing character must keep their skin and scene settings.
 export async function footsieStudy(state){
-  const {identity}=await loadFootProfile()
+  const {identity}=await loadFootProfile(state.engine)
   applyFeet(state,identity)
   state.name='Footsie 2'
   state.pose='relaxed'

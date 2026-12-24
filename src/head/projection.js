@@ -4,8 +4,9 @@
 // All other vertices get a single correction in the final frame.
 import {Matrix4,Vector3} from 'three'
 export const frameVertices=[9958,15954,2949,2970]
-export function headFrame(a){
-  return frameFrom(frameVertices.map(id=>new Vector3().fromArray(a,3*id)))
+// ids lie on the left and right cheek, the forehead and the chin.
+export function headFrame(a,ids=frameVertices){
+  return frameFrom(ids.map(id=>new Vector3().fromArray(a,3*id)))
 }
 function frameFrom([left,right,brow,nose]){
   const x=left.sub(right),scale=x.length()

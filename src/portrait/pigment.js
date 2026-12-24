@@ -16,8 +16,9 @@ function at(a,ids,x,axis){
   return lerp(a[u+axis],a[v+axis],t)*1000-(axis===1?1600:0)
 }
 export {upper as upperLipLoop}
-export function lipBounds(a,x){
-  return [at(a,upper,x,1),at(a,lower,x,1)]
+// Another surface names its own lips, midline to corner.
+export function lipBounds(a,x,[top,bottom]=[upper,lower]){
+  return [at(a,top,x,1),at(a,bottom,x,1)]
 }
 export function browY(t,m,side){
   const arch=sin(PI*t*.877)
@@ -28,7 +29,7 @@ export function browWidth(t,m){
   return (2.37+1.06*m)*(.81+.22*sin(PI*t))*(1-.746*smooth(.51,1.08,t))
 }
 
-function tintAt(a,i,m,c,arches,clean=false,lashes=true){
+function tintAt(a,i,m,c,arches,lines,clean=false,lashes=true){
   const x=abs(a[i])*1000,y=a[i+1]*1000-1600,z=a[i+2]*1000
   if(y< -110||y>112||x>94||z< -35)return
   let r=1,g=1,b=1
@@ -59,10 +60,10 @@ function tintAt(a,i,m,c,arches,clean=false,lashes=true){
     dye(arch,.217,.178,.172)
     dye(spot(x,y,35,14,16,3.85)*(1-.37*m),.607,.49,.52)
     if(y>1&&y<18&&x>16&&x<50){
-      const u=at(a,lashTop,x,1),v=at(a,lashTop,x,2)
+      const u=at(a,lines[0],x,1),v=at(a,lines[0],x,2)
       const lash=bell((y-u)/1.07)*bell((z-v)/1.86)*smooth(17,23,x)*(1-smooth(45,48,x))
       if(lashes)dye(lash*(1-.26*m),.059,.042,.056)
-      const ly=at(a,lashBottom,x,1),lz=at(a,lashBottom,x,2)
+      const ly=at(a,lines[1],x,1),lz=at(a,lines[1],x,2)
       const line=bell((y-ly)/.71)*bell((z-lz)/1.15)*smooth(22,32,x)*(1-smooth(44,46,x))
       const water=bell((y-ly-.69)/.52)*bell((z-lz+.81)/.92)
       if(lashes)dye(line,.52,.373,.355)
@@ -88,15 +89,16 @@ function tintAt(a,i,m,c,arches,clean=false,lashes=true){
   c[i]=r;c[i+1]=g;c[i+2]=b
 }
 
-export function pigmentation(anchor){
+// lines are the upper and lower lash line of the left eye, midline to temple.
+export function pigmentation(anchor,lines=[lashTop,lashBottom]){
   const first=new Float32Array(anchor.length).fill(1)
   const second=first.slice(),tint=first.slice()
   const active=[]
   const roots=[]
   const archA=new Map(),archB=new Map()
   for(let i=0;i<anchor.length;i+=3)if(anchor[i+1]>1.486){
-    tintAt(anchor,i,0,first,archA)
-    tintAt(anchor,i,1,second,archB)
+    tintAt(anchor,i,0,first,archA,lines)
+    tintAt(anchor,i,1,second,archB,lines)
     const x=anchor[i]*1000,y=anchor[i+1]*1000-1610,z=anchor[i+2]*1000-10
     if(y> -102&&abs(x)<85){
       const a=Math.atan2(x,z),b=Math.atan2(y,Math.hypot(x,z))
@@ -112,7 +114,7 @@ export function pigmentation(anchor){
   // Removing the shadow after interpolation would leave part of it behind.
   function bare(frame,lashes){
     const result=(frame?second:first).slice()
-    for(const i of active)tintAt(anchor,i,frame,result,frame?archB:archA,true,lashes)
+    for(const i of active)tintAt(anchor,i,frame,result,frame?archB:archA,lines,true,lashes)
     return result
   }
   let clean,prev,style,prevDensity,prevLash,prevFidelity,unlinedA,unlinedB

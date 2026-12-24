@@ -2,7 +2,8 @@ import {smooth} from '../math/mesh.js'
 // Optional, topology-bound rest corrections. The project records a percentage
 // per foot. Only the local Companion package supplies the displacement field.
 // Store in ankle-to-ball coordinates so a new limb keeps its scale and yaw.
-let field
+// One field per surface topology.
+const fields=new Map()
 export let footResidualRevision=0
 const signatures=new WeakMap()
 export function footTopology(data){
@@ -53,7 +54,7 @@ export function residualFrame(joints,ankle,ball){
 }
 
 export function installFootResidual(bytes,fit){
-  if(bytes==null){field=null;footResidualRevision++;return}
+  if(bytes==null){fields.clear();footResidualRevision++;return}
   const invalid=()=>{throw Error('Invalid Footsie surface fit')}
   // Header: magic, vertex topology signature, record count per side.
   // Records are a welded vertex index and three fractions of the foot span.
@@ -76,16 +77,21 @@ export function installFootResidual(bytes,fit){
     }
     return {ids,delta}
   }
-  field={signature:header[1],left:read(header[2]),right:read(header[3]),fit}
+  fields.set(header[1],{left:read(header[2]),right:read(header[3]),fit})
   footResidualRevision++
 }
 
-export function fittedFootCage(){
-  return field?.fit
+function fieldFor(data){
+  for(const [signature,field] of fields)if(matchesFootTopology(data,signature))return field
+}
+
+export function fittedFootCage(data){
+  return fieldFor(data)?.fit
 }
 
 export function applyFootResidual(data,sign,amount,positions,joints,rest){
-  if(!field||!(amount>0)||!matchesFootTopology(data,field.signature))return
+  const field=amount>0&&fieldFor(data)
+  if(!field)return
   const {ids,delta}=sign>0?field.left:field.right
   const tag=sign>0?'_l':'_r',joint=name=>data.jointNames.indexOf(name+tag)
   const frame=residualFrame(joints,joint('foot'),joint('ball'))
@@ -101,7 +107,9 @@ export function applyFootResidual(data,sign,amount,positions,joints,rest){
   // after ankle-to-ball scaling. Match heel, longest toe and ankle height
   // in the neutral shape. The user's editable sculpt stays additive.
   if(rest){
-    const {anchor,jointBase}=data
+    // The neutral surface this rest shape was derived from. A body whose
+    // control template is rescaled for the sculpt names its own.
+    const {anchor,jointBase}=data.neutral??data
     const ankle=joint('foot'),ball=joint('ball')
     const base=residualFrame(jointBase,ankle,ball)
     const frame=residualFrame(rest.joints,ankle,ball)

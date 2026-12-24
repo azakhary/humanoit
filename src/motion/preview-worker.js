@@ -13,10 +13,13 @@ import {previewCloth} from './preview-cloth.js'
 import {clips} from './clip.js'
 import {routines,routineLength} from './routines.js'
 import {joinSections,previewDecoder} from './preview-decode.js'
+import {added} from '../app/bodies.js'
 
 const {default:bakeVersion,bodyVersion=bakeVersion}=versions
 
 async function bake(input){
+  const {engine}=input.body
+  if(added[engine])await (await import(`../${engine}/motion-worker.js`)).receive(input)
   if(input.take||input.template==='Sitting')return streamSitting({...input,bakeVersion,bodyVersion})
   rememberBackend(input.garmentBackend)
   rememberOptimizer(input.pulloverOptimizer)

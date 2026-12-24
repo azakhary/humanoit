@@ -2,6 +2,7 @@ import {faceDonor} from '../head/face-donor.js'
 import {facePackages,localFacePackages,installed} from '../content/character-library.js'
 import {listFaces} from './storage.js'
 import {resolveFace} from './face-library.js'
+import {fitsFace} from './face-recipe.js'
 import {attr,button,div,h,info,span,titleRow} from './ui.js'
 
 export function pickFaceDonor(ctx,apply){
@@ -37,11 +38,13 @@ export function pickFaceDonor(ctx,apply){
     }
     main.append(titleRow(name),grid)
   }
-  collection('This project',state.faceLibrary||[])
+  const usable=rows=>(rows||[]).filter(row=>fitsFace(state,row))
+  const own=usable(state.faceLibrary)
+  collection('This project',own)
   async function load(){
-    const packages=[...facePackages,...localFacePackages]
+    const packages=usable([...facePackages,...localFacePackages])
     const [library,available]=await Promise.all([
-      listFaces().catch(()=>null),
+      listFaces().then(usable).catch(()=>null),
       Promise.all(packages.map(item=>installed(item).catch(()=>false)))
     ])
     if(!current())return
@@ -50,7 +53,7 @@ export function pickFaceDonor(ctx,apply){
     if(choices.length)main.append(titleRow('Face packages'),div('chip-grid',choices.map(item=>
       button(item.title,()=>pick(null,item),'','chip'))))
     if(choosing)return
-    status.textContent=!library?'My library is unavailable.':!choices.length&&!library.length&&!state.faceLibrary?.length?
+    status.textContent=!library?'My library is unavailable.':!choices.length&&!library.length&&!own.length?
       'Save a face in Face → Shape → Save current, then return here.':''
   }
   void load()

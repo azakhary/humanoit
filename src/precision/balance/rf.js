@@ -2,6 +2,7 @@ import {browSamples,browErrors} from './brows.js'
 import {landmarks,proportions,rf} from './geometry.js'
 import {sliders,adjusted,protectedPoints,displaced,motionGuard} from '../solve/parameters.js'
 import {step,folded} from '../solve/step.js'
+import {placed} from '../../head/places.js'
 
 // Coordinates are measurements of the RF construction, in its own units,
 // relative to the eye centre. Only constrain axes the drawing describes.
@@ -40,7 +41,8 @@ export function rfFrame(p,mirror,{scale=100,lift=0,offset=0}={}){
 }
 export function rfMarks(enabled,mirror){
   const out=[]
-  for(const [key,id,x,y,w] of rows){
+  for(const [key,mark,x,y,w] of rows){
+    const id=placed(mirror,mark)
     if(!enabled.has(key))continue
     const opposite=mirror(id)
     for(const sign of id===opposite?[1]:[-1,1]){
@@ -86,7 +88,7 @@ export function* fitSteps({rig,data,head,enabled,frame,look={}}){
   const core=new Set([...enabled].filter(k=>!brow(k)))
   const hair=new Set([...enabled].filter(brow))
   const safe=motionGuard(rig,data,head)
-  const check=({q,h})=>!pins.some(id=>displaced(start.anchor,q.anchor,id))&&!folded(data.triangles,start.anchor,q.anchor)&&safe(h)
+  const check=({q,h})=>!pins.some(id=>displaced(start.anchor,q.anchor,id))&&!folded(rig.guarded??data.triangles,start.anchor,q.anchor)&&safe(h)
   const runs=[]
   let base=head
   for(const scope of [core,hair]){

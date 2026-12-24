@@ -16,6 +16,7 @@ import {createView} from './features.js'
 import {faceControls,extremityControls} from './controls.js'
 import {solve} from './solve.js'
 import {isRigged} from '../../rig/schema.js'
+import {hasFigure} from '../bodies.js'
 
 const pause=()=>new Promise(resolve=>setTimeout(resolve,0))
 export async function autoAlign(ctx,pairs,face,scope,onOutline,options={}){
@@ -35,7 +36,7 @@ export async function autoAlign(ctx,pairs,face,scope,onOutline,options={}){
   finally{visible?.dispose()}
 }
 
-async function align(ctx,pairs,face,scope,onOutline,display,{temporaryPhotos,refitOnCopy,guard,beforeCommit,onProgress}){
+async function align(ctx,pairs,face,scope,onOutline,display,{temporaryPhotos,refitOnCopy,guard,beforeCommit,onProgress,lead}){
   if(ctx.loading||ctx.pending)return
   if(ctx.motion.active)return ctx.notify('Stop motion playback before fitting a still pose.',true)
   if(!pairs.length)return ctx.notify('Add a reference first.')
@@ -101,6 +102,13 @@ async function align(ctx,pairs,face,scope,onOutline,display,{temporaryPhotos,ref
         if(fit.info)results.push(fit.info)
         return fit
       }
+      if(face&&ctx.body.head?.photos){
+        touched=true
+        const fit=await ctx.body.head.photos.fit(ctx,ctx.snapshot(),pairs,locked?'photo':scope,lead,progress)
+        if(fit.error)return fit
+        results.push(fit.info);views.push(...fit.views);skip.push(...fit.skip)
+        return fit
+      }
       for(const pair of pairs){
         await progress('Detecting '+pair.angle.toLowerCase()+' landmarks',true)
         const image=pair.layer.querySelector('img')
@@ -117,7 +125,7 @@ async function align(ctx,pairs,face,scope,onOutline,display,{temporaryPhotos,ref
           const crop=await detectHead(image,pair.item().flip,data).catch(()=>null)
           if(crop?.points)data.profile=crop
         }
-        if(!face&&pair.angle==='Side'&&['both','body','glutes'].includes(scope)&&ctx.body.engine==='epic'&&data.inside)
+        if(!face&&pair.angle==='Side'&&['both','body','glutes'].includes(scope)&&hasFigure(ctx.body.engine)&&data.inside)
           data.hip=hipCrop(image,pair.item().flip,data)
         const view=!data.error&&createView(ctx,pair,data,face,locked&&facial?'photo':scope)
         if(!view){skip.push(pair.angle+' · '+(data.error||'Too few visible points'));continue}
@@ -146,7 +154,7 @@ async function align(ctx,pairs,face,scope,onOutline,display,{temporaryPhotos,ref
         return fit
       }
       if(scope==='glutes'){
-        if(locked||ctx.fixed||ctx.body.engine!=='epic')return {error:'Choose an editable MetaHuman body.'}
+        if(locked||ctx.fixed||!hasFigure(ctx.body.engine))return {error:'Choose an editable character.'}
         if(!views.some(v=>v.hipFrame))return {error:'Show an aligned side reference with the hips visible.'}
         const fit=await fitBody(ctx,state,views,['glutes'],progress)
         if(!fit.results.length)return {unchanged:'Glutes unchanged · No reliable improvement in the side profile.'}
@@ -265,6 +273,8 @@ async function align(ctx,pairs,face,scope,onOutline,display,{temporaryPhotos,ref
   const labels={outline:'T silhouette',drawing:'Anime proportions',profile:'Contours',glutes:'Glutes',neck:'Neck & shoulders',pose:'Pose',body:'Body',face:'Face',hands:'Wrists',feet:'Ankles'}
   const detail=(changed.some(r=>r.mode==='neck')?changed:results).map(({mode,changed})=>labels[mode]+(changed?
     ' · '+changed+(changed===1?' control':' controls'):' unchanged'))
+  const summary=results.find(r=>r.summary)?.summary
+  if(summary)detail.splice(0,Infinity,summary)
   for(const result of results)if(result.mode==='face'){
     if(result.irisMotionRejected)detail.push('Skipped unsafe eye adjustment · check blink and gaze')
     if(result.spacing)detail.push('Globe spacing +'+result.spacing.delta)
@@ -287,14 +297,14 @@ async function align(ctx,pairs,face,scope,onOutline,display,{temporaryPhotos,ref
   if(outcome.info?.clearArm)detail.push('Restored shared arm pose')
   const hips=changed.find(r=>r.mode==='glutes')
   if(hips)detail.push('Rear hip gap '+hips.gapBefore.toFixed(1)+' → '+hips.gapAfter.toFixed(1)+' mm')
-  if(scope==='photo')detail.push('Photos only')
+  if(scope==='photo')detail.push(...summary?[]:['Photos only'])
   else if(!changed.length&&placementChanged&&!outcome.info?.sideArms&&!outcome.info?.clearArm)detail.push('Reference alignment only')
   if(scope!=='photo'&&(locked||!face&&ctx.fixed&&!facial))detail.push('Identity locked')
-  for(const v of views)if(v.camera)detail.push(v.angle+' lens estimate · '+v.camera.focal+' mm')
+  for(const v of summary?[]:views)if(v.camera)detail.push(v.angle+' lens estimate · '+v.camera.focal+' mm')
   if(changed.length||placementChanged)detail.push('Undo to restore')
   const message=[views.map(v=>v.angle).join(' + '),...detail,...skip].join(' · ')
   ctx.notify(message)
-  if(!face&&['body','both','glutes','pose'].includes(scope)&&ctx.body.engine==='epic'&&!locked&&!ctx.fixed)
+  if(!face&&['body','both','glutes','pose'].includes(scope)&&hasFigure(ctx.body.engine)&&!locked&&!ctx.fixed)
     onOutline?.(views,results,skip)
   return {...(temporaryPhotos&&{message,applied}),views:views.map(v=>({angle:v.angle,marks:v.marks.length,sections:v.spans.length,contour:v.outline?.samples.length})),results}
 }

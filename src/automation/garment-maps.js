@@ -8,6 +8,7 @@ import {textileMaps} from '../clothing/project-textile.js'
 import {CommandError} from './errors.js'
 import {collect,discardUpload,decodeMap,ready} from './garment-import.js'
 import {versionOf} from './outfit.js'
+import {hasFigure} from '../app/bodies.js'
 
 const shaders=shaderOptions.map(([id])=>id)
 const tiling={weaveNormalMap:'weaveTiling',detailNormal:'detailTiling',detailOcclusion:'detailTiling',
@@ -15,7 +16,7 @@ const tiling={weaveNormalMap:'weaveTiling',detailNormal:'detailTiling',detailOcc
 const textures=m=>materialFields(m.shader,m.knitVersion).filter(field=>field.type==='texture')
 
 function target(ctx,{id,region}){
-  if(ctx.s.engine!=='epic')throw new CommandError('Choose a MetaHuman character to inspect the outfit.')
+  if(!hasFigure(ctx.s.engine))throw new CommandError('Choose MetaHuman or another full body to inspect the outfit.')
   const item=ctx.s.wardrobe?.items.find(i=>i.id===id)
   if(!item||region&&!Object.hasOwn(item.regions,region))
     throw new CommandError('Choose a worn layer and region from humanoit_list_outfit.')

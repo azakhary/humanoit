@@ -3,6 +3,7 @@ import {anatomy} from '../head/anatomy.js'
 import {accents} from '../portrait/accents.js'
 import {appearanceControls} from '../portrait/complexion.js'
 import {validateLipLook} from './map.js'
+import {hasFigure} from '../app/bodies.js'
 
 // Only the named lip controls travel between characters. The same id can
 // appear in two domains, e.g. upperLip means fullness or movement.
@@ -17,7 +18,7 @@ const invalid=()=>Error('Invalid lip preset.')
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v)
 
 export function captureLipPreset(s){
-  if(s.engine!=='epic'||!s.head)throw Error('Select a Creator face to save lips.')
+  if(!hasFigure(s.engine)||!s.head)throw Error('Select a Creator face to save lips.')
   const {head,look}=s
   const material=Object.fromEntries(finish.map(c=>[c.id,look[c.id]??c.default??0]))
   if(look.lipMap!=null)material.lipMap=look.lipMap

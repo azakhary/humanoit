@@ -1,4 +1,5 @@
 import {isRigged} from '../rig/modes.js'
+import {hasFigure} from '../app/bodies.js'
 import {CommandError} from './errors.js'
 
 // Local offsets exposed by the Skeleton inspector. Keep corrective drivers,
@@ -21,7 +22,7 @@ export function poseLocked(ctx){
 }
 
 function check(ctx){
-  if(ctx.s.engine!=='epic'||isRigged(ctx.s))throw new CommandError('Choose an editable, unrigged Creator character to set a pose.')
+  if(!hasFigure(ctx.s.engine)||isRigged(ctx.s))throw new CommandError('Choose an editable, unrigged Creator character to set a pose.')
   if(poseLocked(ctx))throw new CommandError('Stop motion and baking, exit Pattern and foot inspection, and release support locks.')
 }
 

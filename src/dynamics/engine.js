@@ -47,7 +47,7 @@ export function createDynamics(body,model){
     const n=names[jointIds[offsets[i]]],side=anchor[3*i]>0?0:1,leg=legs[side]
     ids.side.push(leg.s);ids.digit.push(n.split('_')[0])
     const foot=anchor[3*i+1]<.132
-    ids.zone.push(foot?'feet':zone(n))
+    ids.zone.push(foot?'feet':zone(body.limbJoints?.[n]??n))
     regions[ids.zone[i]].push(i)
     if(foot){
       leg.points.push(i)

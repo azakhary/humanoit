@@ -1,5 +1,5 @@
 import {Vector3,Quaternion} from 'three'
-import {digitAngles} from '../extremities/angles.js'
+import {anglesOf} from '../extremities/angles.js'
 import {createFolds} from '../extremities/folds.js'
 import {configure} from '../posing/poses.js'
 import {prepareLegs} from '../posing/legs.js'
@@ -48,7 +48,7 @@ export function footTestSolver(body,model,s,rig,clip){
       digits[side]={...s.digits[side],ballFlex:raise,toeFan:spread,toeCurl:curl,toeLift:lift,
         ankleRoll:0,ankleTurn:0,ankleFlex:0,ballTurn:0,ballRoll:0,padCompression:100*load}
     }
-    setup(d,'relaxed',{angles:digitAngles(digits,undefined,'relaxed')},rest)
+    setup(d,'relaxed',{angles:anglesOf(body)(digits,undefined,'relaxed')},rest)
     d[0]=shift*(legs[0].ankle.x-legs[1].ankle.x)
     d[2]=.003*raise
     support(rest,d,'footsie',targets)

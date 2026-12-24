@@ -29,8 +29,8 @@ export function markerProperties(ctx,id){
   const title=mark?.label||'Whole head'
   const key='face:'+mode+':'+id
   if(mode==='Blend')return blendProperties(key,title,()=>blendSources(ctx.s.head,id).map(source=>{
-    const face=source.key??source.preset
-    return {...source,key:names[face]??ctx.body.head.nativePresets?.[face]?.label??source.key}
+    const face=source.key??source.preset,{nativePresets,faceName}=ctx.body.head
+    return {...source,key:names[face]??nativePresets?.[face]?.label??faceName?.(face)??source.key}
   }))
   if(!mark)return null
   const sculpt=mode==='Sculpt'

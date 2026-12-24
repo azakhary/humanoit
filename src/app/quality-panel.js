@@ -2,6 +2,7 @@ import {attr,button,div,h,info,row,section,select,slider,span,toggle} from './ui
 import {changeProfile,currentQuality,qualitySet,verifiedQuality,isBuiltIn,profileNames,postLimits,opticalLimits} from '../studio/quality.js'
 import {pref,setPref} from './preferences.js'
 import {faceQualityPanel} from './face-quality-panel.js'
+import {hasFigure} from './bodies.js'
 import './quality-panel.css'
 
 const options=[
@@ -36,7 +37,7 @@ export function qualityPanel(ctx){
   const opts=[['studio','Studio'],...q.profiles.map((v,i)=>[i,v.name])]
   const selector=select('Rendering quality',opts,p?index:'studio',v=>action('select',v))
   box.append(row('Rendering quality',selector))
-  const delivery=ctx.s.engine==='epic'&&ctx.s.look.faceFidelity===true?faceQualityPanel(ctx,q):null
+  const delivery=hasFigure(ctx.s.engine)&&ctx.s.look.faceFidelity===true?faceQualityPanel(ctx,q):null
   if(!p){
     box.append(info('The Studio view uses the original browser lighting. Choose a Creator profile for screen resolution and lens effects.'))
     return delivery?div('quality-group',box,delivery):box

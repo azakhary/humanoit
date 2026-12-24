@@ -1,5 +1,6 @@
 import {controlFrame} from '../character/body-tree.js'
 import {Euler,Quaternion,Vector3} from 'three'
+import {hasFigure} from '../app/bodies.js'
 
 const deg=180/Math.PI
 const identity=new Quaternion()
@@ -163,7 +164,7 @@ function limb(ctx,names,id,normal,view){
   const [a,b,c]=ids.map(i=>new Vector3().fromArray(ctx.model.joints,3*i))
   const upper=b.sub(a),span=c.sub(a),lower=span.clone().sub(upper)
   const u=upper.length(),l=lower.length()
-  const sign=ctx.s.engine==='epic'?1:-1
+  const sign=hasFigure(ctx.s.engine)?1:-1
   const leg=/thigh|upleg/.test(names[0])
   const hinge=unitZ.clone().applyQuaternion(knee.world).multiplyScalar(sign)
   const pole=hinge.clone().cross(upper).normalize()

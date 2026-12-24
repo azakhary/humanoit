@@ -9,6 +9,9 @@ import {prepareFootLock} from './legs.js'
 import {createClearance} from './clearance.js'
 export {poseIds}
 
+// An added body poses itself.
+export const poserOf=body=>(body.createPoser??createPoser)(body)
+
 export function createPoser(data,corrections){
   const {jointNames,parents,segmentDrivers}=data
   const updateSkin=skinForShape(data)
@@ -23,7 +26,7 @@ export function createPoser(data,corrections){
   const bind=make(()=>new Quaternion()),origin=make(()=>new Vector3())
   const mat=make(()=>new Matrix4()),palette=new Float64Array(count*12)
   const parent=new Quaternion(),d=new Float64Array(9*count),t=new Vector3(),r=new Quaternion(),s=new Vector3(),inv=new Matrix4()
-  const angles=configure(data),correct=createCorrectives(corrections)
+  const angles=configure(data),correct=data.correctives??createCorrectives(corrections)
   const clearance=createClearance(data),control=d.slice(),lock=prepareFootLock(data)
   const segment=segmentDrivers&&segmentMotion(segmentDrivers)
   let local

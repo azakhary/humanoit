@@ -185,7 +185,7 @@ export function bindFootAnatomy(body,side,fit,atlas,links,importedCover){
 }
 
 export async function createFootAnatomy(body,side='left'){
-  const [fit,atlas,links]=await Promise.all([footBinding(),footsieData('anatomy'),footsieData('coupling')])
+  const [fit,atlas,links]=await Promise.all([body.footBinding?.()??footBinding(),footsieData('anatomy'),footsieData('coupling')])
   const cover=await importFootCover(body,fit,side)
   return bindFootAnatomy(body,side,fit,atlas,links,cover)
 }

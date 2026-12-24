@@ -2,6 +2,7 @@ import {hasClothing} from '../clothing/visibility.js'
 import {presetThumbnail as thumbnail} from './project-catalog.js'
 import {viewportProperties} from './viewport-properties.js'
 import {editorFrame,sections,tabs} from './frame.js'
+import {hasFigure} from './bodies.js'
 import {projectBar} from './nixie/project-bar.js'
 import {coffeeButton} from './nixie/coffee.js'
 import {isRigged,blocksRigEdit,lockMessage} from '../rig/schema.js'
@@ -22,17 +23,17 @@ import {bodyParams,bodyBlend,customBody,surveyPanel} from './body-panel.js'
 import {partsPanel,posePanel,stylePanel} from './parts.js'
 import {headPanel} from './face-panel.js'
 export function pages(ctx){
-  const epic=ctx.s.engine==='epic'
+  const epic=ctx.s.engine==='epic',figure=hasFigure(ctx.s.engine)
   return {
-    Body:epic?['Params','Sculpt','Blend','Measure']:['Params','Blend'],
+    Body:epic?['Params','Sculpt','Blend','Measure']:figure?['Params','Sculpt','Measure']:['Params','Blend'],
     Face:['Shape','Precision','Transform','Sculpt','Blend','Features','Expression','Measure'],
     Eyes:['Iris','Optics','Shape','Motion','Presets'],
     Hair:['Hairstyle','Brows & lashes'],
     Hands:['Shape','Pose','Measure'],Feet:['Shape','Pose','Measure'],
-    Style:epic?['Skin','Makeup','Materials','Textures','Scene']:['Skin','Scene'],
-    Clothing:epic?['Outfit','Library']:['Outfit'],
+    Style:figure?['Skin','Makeup','Materials','Textures','Scene']:['Skin','Scene'],
+    Clothing:figure?['Outfit','Library']:['Outfit'],
     Dynamics:['Load','Ring','Probe','Material'],Animation:['Library','Voice','Contacts','Bake'],
-    Pose:epic?['Preview','Posture','Motion','Skeleton','Rigging']:['Preview','Skeleton']
+    Pose:figure?['Preview','Posture','Motion','Skeleton','Rigging']:['Preview','Skeleton']
   }
 }
 export {thumbnail}
@@ -174,7 +175,7 @@ export function shell(ctx){
     editor.replaceChildren(title,checkpoint,...(controls?[controls]:[]),fields)
     syncTool()
     const footer=div('rail-footer')
-    if(ctx.tab==='Body'&&ctx.s.engine==='epic'){
+    if(ctx.tab==='Body'&&hasFigure(ctx.s.engine)){
       const pose=select('Pose',poseChoices(ctx.body.poses),ctx.s.pose,k=>ctx.setPose(k),'slim pose-picker')
       footer.append(span('footer-label',icon('PersonStanding',16),'Pose'),pose)
     }else if(ctx.tab==='Eyes'){
@@ -261,9 +262,9 @@ export function shell(ctx){
     projects.update()
     undo.disabled=!ctx.undo.length&&!ctx.pending
     redo.disabled=!ctx.redo.length
-    ctx.eyes.quick.hidden=ctx.s.engine!=='epic'
+    ctx.eyes.quick.hidden=!hasFigure(ctx.s.engine)
     const {look}=ctx.s
-    hair.hidden=ctx.s.engine!=='epic'||!!ctx.hairPreview
+    hair.hidden=!hasFigure(ctx.s.engine)||!!ctx.hairPreview
     const covered=look.clothing!==false&&look.head&&look.head!=='none'
     hairBox.disabled=look.hair==='none'||!!covered
     hairBox.checked=!hairBox.disabled&&look.showHair!==false
@@ -273,7 +274,7 @@ export function shell(ctx){
     cloth.title=clothBox.disabled?'Add or show a garment in Clothing first':'Show or hide the current outfit'
     comparison.replaceChildren()
     if(ctx.comparing)comparison.append(span('floating',ctx.s.name),button(labelOf(ctx.compareKey),()=>ctx.compare(null),'X','floating'))
-    status.textContent=isRigged(ctx.s)?'Rigged':ctx.s.engine==='momentum'?'Momentum':ctx.fixed?'Fixed body':(ctx.s.custom||ctx.s.detail.breasts||ctx.s.detail.glutes)&&ctx.tab==='Body'?'Creator + sculpt':''
+    status.textContent=isRigged(ctx.s)?'Rigged':ctx.s.engine!=='epic'?engines[ctx.s.engine]:ctx.fixed?'Fixed body':(ctx.s.custom||ctx.s.detail.breasts||ctx.s.detail.glutes)&&ctx.tab==='Body'?'Creator + sculpt':''
     status.hidden=ctx.comparing||!status.textContent
     pressed(drawer,gallery.offsetWidth>0)
     pressed(props,inspector.root.offsetWidth>0)

@@ -31,12 +31,12 @@ export function portraitResidual(view,m,offset,tilt){
   const rotation=profile?(tilt?0:view.rotation):register(rows,true).placement.rotation
   const {placement,transform}=portraitFrame(rows,rotation,offset)
   const residual=[]
-  for(const {model,photo,weight,id} of rows){
+  for(const {model,photo,weight,midline} of rows){
     const target=transform(photo)
     const gain=Math.sqrt(weight)*1000
     // In profile the centreline points are inferred inside the face.
     // Prefer observed skin boundaries for their depth.
-    const edge=profile&&outline&&[2935,17088,17148,2909,2905,12691,2879,16958,2977].includes(id)
+    const edge=profile&&outline&&midline
     residual.push(robust((model.x-target.x)*gain,4)*(edge?.36:1),
       robust((model.y-target.y)*gain,4)*(edge?.65:1))
   }

@@ -41,7 +41,8 @@ export function plantarBinding(data,side){
   return {...cached[side]}
 }
 
-export function createFootContact(data){
+export function createFootContact(body){
+  const data=body.digitBody??body
   const pressure=new Float32Array(data.anchor.length/3)
   const feet=['left','right'].map(side=>plantarBinding(data,side))
   function apply(positions,{floor=0,load=1,left=load,right=load,digits,previousLoad,compression,manual}={}){

@@ -48,7 +48,8 @@ export function skinPanel({ctx,read,change,base,saved,resetLabel,focus,stage,vie
   const root=document.createElement('div')
   const epic=stage.figure.body.engine==='epic'
   const fidelity=read().faceFidelity===true
-  const groups=panelGroups(epic,fidelity)
+  // A body with a skin of its own shows the generated relief.
+  const groups=panelGroups(epic||!!stage.figure.body.appearance,fidelity)
   root.className='skin-panel'
   root.innerHTML=`
     <div class="sk-intro">

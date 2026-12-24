@@ -8,6 +8,8 @@ export {underLayer} from './definitions.js'
 
 // Live editing and the Dynamic worker use the same layer constructors.
 export function createLayer(body,item,frame,layer,identity,refresh,prepared){
+  // A body whose joints lie elsewhere dresses its frames for the garments first.
+  if(body.dress&&!frame.dressed)return body.dress(createLayer,item,frame,layer,identity,refresh,prepared)
   switch(surfaceFamily(item)){
     case 'jewelry':return createJewelry(body,identity)
     case 'couture':return createCouture(body,item,identity,refresh)
