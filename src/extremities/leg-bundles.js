@@ -6,7 +6,7 @@ import {enclosedVolume} from './calf-layers.js'
 
 const vec=()=>new Vector3(),tau=2*Math.PI
 const sides=16
-const directions=Array.from({length:sides},(_,i)=>[Math.cos(i*tau/sides),Math.sin(i*tau/sides)])
+const directions=Array.from({length:sides},(_,i)=>({x:Math.cos(i*tau/sides),z:Math.sin(i*tau/sides)}))
 
 // The signed-volume constraint is meaningful only with paired, opposed
 // edges. An incomplete import should retain its original point fit.
@@ -92,8 +92,13 @@ function slips(link,rows,bindings,size){
   return [main,...fan]
 }
 
-function station(row,i){
-  return {i,...row,at:vec(),guide:vec(),target:vec(),axis:vec(),x:vec(),z:vec(),
+// Reserve the optional junction, endpoint and routing fields here. This
+// keeps the same ring layout in the inner loops, even on a branching path.
+function station({u,samples,digit},i){
+  return {i,u,samples,digit,
+    cap:undefined,web:undefined,slip:undefined,plateau:undefined,first:undefined,slits:undefined,
+    floor:null,roof:undefined,level:0,
+    at:vec(),guide:vec(),target:vec(),axis:vec(),x:vec(),z:vec(),
     shift:vec(),move:vec(),rest:vec(),radius:0,limit:0,
     rays:directions.map(vec),r:new Float64Array(sides),caps:new Float64Array(sides),goal:new Float64Array(sides),free:new Float64Array(sides)}
 }
@@ -110,7 +115,7 @@ function skin(rings,indices,uv,first,last){
   for(let j=0;j<n;j++){
     const node=rings[j]
     node.offset=uv.length/2
-    for(const [x] of directions)uv.push(.5+.46*x,node.v)
+    for(const {x} of directions)uv.push(.5+.46*x,node.v)
     if(j)bridge(indices,rings[j-1].offset,node.offset)
   }
   for(const t of [0,n-1]){
@@ -130,7 +135,7 @@ function skin(rings,indices,uv,first,last){
 // Each inner edge is shared with the corresponding digital sleeve.
 function branch(paths,indices,uv){
   const root=paths[0].at(-1)
-  const ring=directions.map(([x,y])=>new Vector2(x,y))
+  const ring=directions.map(({x,z})=>new Vector2(x,z))
   const centers=[-.69,-.21,.21,.69]
   const holes=centers.map((x,j)=>directions.map((_,k)=>{
     const a=tau*k/sides+.04
@@ -246,7 +251,7 @@ function orient(path,length){
     }
     z.crossVectors(axis,x)
     for(let i=0;i<sides;i++){
-      const [r,s]=directions[i]
+      const {x:r,z:s}=directions[i]
       path[j].rays[i].copy(x).multiplyScalar(r).addScaledVector(z,s)
     }
   }
@@ -296,13 +301,13 @@ export function radii(bundles,length){
     for(const n of nodes){
       const {xx:a,xz:b,zz:c}=n
       for(let i=0;i<sides;i++){
-        const [x,z]=directions[i]
+        const {x,z}=directions[i]
         n.r[i]=n.scale*Math.sqrt((a*c-b*b)/(c*x*x-2*b*x*z+a*z*z))
       }
       if(n.web){
         const a=n.r[0],c=n.r[sides/4]
         for(let k=0;k<sides;k++){
-          const [x,z]=directions[k]
+          const {x,z}=directions[k]
           n.rays[k].copy(n.x).multiplyScalar(a*x).addScaledVector(n.z,c*z)
           n.r[k]=n.rays[k].length()
           n.rays[k].normalize()
@@ -424,7 +429,7 @@ export function preview(bundles,world,pose){
       n.r.set(n.reference)
       // The digital junction is an ellipse, not a circular ring.
       if(n.web)for(let k=0;k<sides;k++){
-        const [x,z]=directions[k]
+        const {x,z}=directions[k]
         n.rays[k].copy(n.x).multiplyScalar(n.r[0]*x).addScaledVector(n.z,n.r[sides/4]*z).normalize()
       }
     }
