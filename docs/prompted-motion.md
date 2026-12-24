@@ -6,7 +6,7 @@ The panel appears only in the [local editor](local-setup.md). Hosted builds have
 
 ## Try it
 
-1. Start a provider. [humanoit-ardy](https://github.com/koblavi/humanoit-ardy) runs [NVIDIA ARDY](https://github.com/nv-tlabs/ardy). Its README covers the install, the model terms and the Llama access that ARDY’s text encoder needs. Humanoit never downloads any of it.
+1. Start a provider. [humanoit-ardy](https://github.com/koblavi/humanoit-ardy) runs [NVIDIA ARDY](https://github.com/nv-tlabs/ardy). Its README covers the install, the model terms and the Llama access that ARDY’s text encoder needs. Humanoit never downloads any of it. To try the panel before you have that access, start it with `--samples`: it needs only Python, and answers the prompts below with saved clips.
 2. Stop any editor that is already running, because a second `npm run dev` reuses it. Then run `npm run dev` and open **Animation → Library**. If the panel says **Start a motion provider**, choose **Check again**.
 3. Type what the character does and press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line. **Seconds** is the length of each action.
 4. The clip plays and joins the library under its prompt. If you open another page or preview in the meantime, it only joins the library. Press **Make** again for another take. <kbd>Esc</kbd> ends the preview. Clips last until you reload the page.
