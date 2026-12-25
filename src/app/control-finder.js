@@ -6,7 +6,7 @@ import {digitControls} from '../extremities/controls.js'
 import {overallSizes} from './parts.js'
 import {sculptOffsets} from './body-panel.js'
 import {surfaceRegion,regionControls} from './control-regions.js'
-import {$,attr,button,clamp,div,icon,pressed,span} from './ui.js'
+import {$,attr,button,clamp,div,icon,pressed,span} from './ui.ts'
 import './control-finder.css'
 
 const hint='Hover to find controls · Click to hold · Esc to exit'

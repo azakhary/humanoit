@@ -26,6 +26,7 @@ async function request({file,bytes,version,path=base,preview=false,mesh=false}={
 }
 
 // One store per running editor. Hosted mode never falls back to HTTP.
+/** @type {import('./types.ts').ProjectStore} */
 export let projectStore=web?null:{
   folder:'~/Humanoit/Projects/',
   async list(){
@@ -82,6 +83,18 @@ const templates=()=>Object.keys(engines).flatMap(engine=>presetsFor(engine).map(
   engine,preset,name:names[preset],thumb:presetThumbnail(preset,engine),
   path:engines[engine]+(engine==='epic'?' · Full character':' · Body and pose')
 })))
+const free=(name,rows)=>{
+  const taken=new Set(rows.map(row=>row.name.toLowerCase()))
+  let next=name+' copy'
+  for(let i=2;taken.has(next.toLowerCase());i++)next=name+' copy '+i
+  return next
+}
+export async function duplicateRow({file,name,folderId}){
+  const {renamed}=await import('../platform/web/database.js')
+  const {bytes}=await projectStore.read(file,folderId)
+  const copy=free(name.slice(0,70),await projectStore.list())
+  return projectStore.save(copy+'.humanoit',renamed(bytes,copy),null,folderId)
+}
 export async function catalog(source='recent'){
   if(source==='templates')return [...templates(),...(await communityCharacters()).map(({id,name,author,thumb})=>(
     {community:id,name,thumb,path:'Community · by '+author}))]
@@ -90,7 +103,7 @@ export async function catalog(source='recent'){
   }))
   if(source==='browser'||import.meta.env?.MODE==='petite')return browser()
   const {id:folderId,folder}=projectStore
-  const rows=(await projectStore.list()).map(row=>({...row,folderId,path:folder+row.file}))
+  const rows=(await projectStore.list()).map(row=>({...row,folderId,path:folder+row.file,managed:!!projectStore.managed}))
   rows.push(...await browser().catch(()=>[]))
   const recent=visits()
   const last=row=>Math.max(recent[keyOf(row)]||0,row.updated)

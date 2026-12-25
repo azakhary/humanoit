@@ -1,4 +1,4 @@
-import {button,info,section,select} from '../app/ui.js'
+import {button,info,section,select} from '../app/ui.ts'
 import {regions,stride} from './curves.js'
 import {setGuideWidth} from './guide-width.js'
 

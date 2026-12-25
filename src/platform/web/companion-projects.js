@@ -7,7 +7,7 @@ export const companionFolder='Companion Projects'
 
 // The same store interface as a browser folder. Companion owns the path and
 // serves one flat folder, only when HUMANOIT_PROJECTS is set on that computer.
-export function companionProjects(id,request=(path,options)=>companion.request('projects',path,options)){
+export function companionProjects(id,request=(path,options)=>companion.request('projects',path,options),folder=companionFolder){
   async function send(query='',{bytes,version,signal,path=projectsRoute}={}){
     const headers={'X-Humanoit':'projects'}
     if(bytes)headers['Content-Type']='application/octet-stream'
@@ -15,11 +15,11 @@ export function companionProjects(id,request=(path,options)=>companion.request('
     const response=await request(path+query,{method:bytes?'POST':'GET',headers,body:bytes,signal})
     if(response.ok)return response
     const message=(await response.json().catch(()=>null))?.error
-    throw problem(response.status,message||'Companion could not access its Projects folder.')
+    throw problem(response.status,message||'Could not access '+folder+'.')
   }
   const named=file=>'?file='+encodeURIComponent(file)
   return {
-    id,folder:companionFolder+'/',
+    id,folder:folder+'/',
     async authorize(){},
     async list(){return (await (await send()).json()).projects},
     async read(file){

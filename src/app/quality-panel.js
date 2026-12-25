@@ -1,6 +1,6 @@
-import {attr,button,div,h,info,row,section,select,slider,span,toggle} from './ui.js'
+import {attr,button,div,h,info,row,section,select,slider,span,toggle} from './ui.ts'
 import {changeProfile,currentQuality,qualitySet,verifiedQuality,isBuiltIn,profileNames,postLimits,opticalLimits} from '../studio/quality.js'
-import {pref,setPref} from './preferences.js'
+import {pref,setPref} from './preferences.ts'
 import {faceQualityPanel} from './face-quality-panel.js'
 import './quality-panel.css'
 

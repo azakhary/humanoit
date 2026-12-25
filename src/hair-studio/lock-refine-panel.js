@@ -1,4 +1,4 @@
-import {button,div,info,section,slider,span,tool} from '../app/ui.js'
+import {button,div,info,section,slider,span,tool} from '../app/ui.ts'
 import {refinementRows,setRefinement} from './lock-refine.js'
 import {setGuideWidth} from './guide-width.js'
 

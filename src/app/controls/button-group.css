@@ -1,0 +1,9 @@
+[data-slot=button-group]{display:flex;align-items:stretch;flex:none;width:fit-content}
+.pg-editor-shell [data-slot=button-group]>button{height:27px;margin:0;border:1px solid var(--pg-border-2);background:var(--pg-raised);color:var(--pg-text);box-shadow:none}
+.pg-editor-shell [data-slot=button-group]>button~button{border-left-width:0}
+.pg-editor-shell [data-slot=button-group]>button:not(:disabled):hover{background:var(--pg-hover)}
+.pg-editor-shell [data-slot=button-group]>button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.pg-editor-shell [data-slot=button-group]>button:disabled{color:var(--pg-text-4)}
+[data-slot=button-group]>button:focus-visible{position:relative;z-index:1}
+.pg-editor-shell [data-slot=button-group]>button.split{width:20px}
+[data-slot=button-group]>button.split .ic{width:13px;height:13px}

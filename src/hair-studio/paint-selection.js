@@ -1,4 +1,4 @@
-import {button,clamp,info,slider} from '../app/ui.js'
+import {button,clamp,info,slider} from '../app/ui.ts'
 import {accentMask,regions} from './curves.js'
 import {paintRoots} from './brush.js'
 

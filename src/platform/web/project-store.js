@@ -5,6 +5,7 @@ import {browserProjects} from './projects.js'
 import {listHairstyles,readHairstyle} from './hairstyles.js'
 import {companionFolder,companionProjects} from './companion-projects.js'
 import {companion} from './companion.js'
+import {localDatabase} from './database.js'
 
 const permission={mode:'readwrite'}
 const changed=()=>problem(409,'The Projects folder changed. Choose a folder and save a new copy.')
@@ -20,7 +21,7 @@ function exclusive(run){
 }
 
 export async function createProjectStore({
-  storage=handles,pick=selectFolder,lock=exclusive,remote=()=>null,
+  storage=handles,pick=selectFolder,lock=exclusive,remote=()=>null,fallback=null,
   notify=()=>window.dispatchEvent(new CustomEvent('humanoit-projects-changed'))
 }={}){
   const load=()=>storage(store=>store.get('workspace'))
@@ -30,8 +31,9 @@ export async function createProjectStore({
       listHairstyles:()=>listHairstyles(current),readHairstyle:(row,thumbnail)=>readHairstyle(current,row,thumbnail)}}
   }
   // A folder chosen in this browser always wins. Companion's own folder is
-  // the fallback while none is connected, as in a headless browser.
-  const active=()=>connected?current:remote()??current
+  // the fallback while none is connected, as in a headless browser. The local
+  // database is used until a folder has been chosen.
+  const active=()=>connected?current:remote()??current??fallback
   // Startup is a permission query only. A remembered folder can be
   // reauthorized explicitly from Open, Save As or Settings.
   const stored=await load().catch(()=>null)
@@ -115,7 +117,7 @@ export async function createProjectStore({
   async function unchanged(entry){
     if(entry===current&&!entry.sessionOnly&&(await load())?.id!==entry.id)throw changed()
   }
-  const source=()=>connected?'browser':remote()?'companion':null
+  const source=()=>connected?'browser':remote()?'companion':!current&&fallback?'database':null
   return {
     get id(){return active()?.id},
     get folder(){return active()?.files.folder??''},
@@ -131,6 +133,9 @@ export async function createProjectStore({
     read(file,folderId=active()?.id){
       return access(folderId,entry=>entry.files.read(file))
     },
+    get managed(){return source()==='database'},
+    rename(file,name,folderId){return access(folderId,entry=>entry.files.rename(file,name))},
+    remove(file,folderId){return access(folderId,entry=>entry.files.remove(file))},
     async listHairstyles(){
       if(!source())return []
       return access(active().id,entry=>entry.files.listHairstyles())
@@ -169,7 +174,7 @@ function companionEntry(){
 
 export async function openProjectStore(){
   const remote=companionEntry()
-  const store=await createProjectStore({remote})
+  const store=await createProjectStore({remote,fallback:await localDatabase()})
   let last=null
   window.addEventListener('humanoit-companion-changed',()=>{
     const id=remote()?.id??null
@@ -178,7 +183,7 @@ export async function openProjectStore(){
     window.dispatchEvent(new CustomEvent('humanoit-projects-changed'))
   })
   // Only an approval saved in this browser can restore the folder here.
-  if(!store.connected)await companion.ensure('connection',{interactive:false}).catch(()=>false)
+  if(!store.connected||store.managed)await companion.ensure('connection',{interactive:false}).catch(()=>false)
   mountProjects(store)
   return store
 }

@@ -1,5 +1,5 @@
 import {Vector3} from 'three'
-import {button,div,span} from '../app/ui.js'
+import {button,div,span} from '../app/ui.ts'
 import {scalpOrigin} from './scalp-field.js'
 import {captureSilhouette} from './silhouette.js'
 import {boxFit} from './fit-shape.js'

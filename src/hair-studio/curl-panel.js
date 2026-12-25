@@ -1,4 +1,4 @@
-import {button,info,row,section,select,slider,toggle} from '../app/ui.js'
+import {button,info,row,section,select,slider,toggle} from '../app/ui.ts'
 import {commitCurl,curlSettings,curlStroke,presets} from './lock-curl.js'
 
 // Stage settings locally. A single press settles the entire lock selection

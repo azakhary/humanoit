@@ -1,6 +1,6 @@
 // End-to-end check that preview-only edits cannot change body pins.
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import {mkdir,writeFile} from 'node:fs/promises'
 const port=process.env.PORT||5848
 const out='output/qa/blend-restore-'+port+'/'

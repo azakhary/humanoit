@@ -1,0 +1,110 @@
+@layer ui-sdk;
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+@source "../../components";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: "Inter Variable", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+    --color-indigo: var(--indigo);
+    --color-purple: var(--purple);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    color-scheme: dark;
+    --background: #0e0916;
+    --foreground: #ffe4f6;
+    --card: #171022;
+    --popover: #1c142a;
+    --primary: #ff6082;
+    --secondary: #271c3a;
+    --muted: #1c142a;
+    --accent: #33254c;
+    --destructive: #ff6082;
+    --border: #322547;
+    --input: #6b5492;
+    --ring: #b26cff;
+    --card-foreground: #ffe4f6;
+    --popover-foreground: #ffe4f6;
+    --primary-foreground: #25060e;
+    --secondary-foreground: #ffe4f6;
+    --muted-foreground: #cdb6d6;
+    --accent-foreground: #ffe4f6;
+    --chart-1: #ff6082;
+    --chart-2: #ffe4f6;
+    --chart-3: #b26cff;
+    --chart-4: #705eff;
+    --chart-5: #6b5492;
+    --radius: 0rem;
+    --sidebar: #171022;
+    --sidebar-foreground: #ffe4f6;
+    --sidebar-primary: #705eff;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #33254c;
+    --sidebar-accent-foreground: #ffe4f6;
+    --sidebar-border: #322547;
+    --sidebar-ring: #b26cff;
+    --indigo: #705eff;
+    --purple: #b26cff;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+    }
+  html {
+    @apply font-sans;
+    }
+}

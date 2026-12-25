@@ -9,7 +9,7 @@ import {scleraTint} from '../portrait/sclera.js'
 import {inheritSource} from '../studio/material-slots.js'
 import {worldTarget} from './gaze-target.js'
 import {Color} from 'three'
-import {div,h,span,button,tool,toggle,select,choose,row,info,slider,section,pressed,fmt,attr,clamp,download,readFile,slug} from './ui.js'
+import {div,h,span,button,tool,toggle,select,choose,row,info,slider,section,pressed,fmt,attr,clamp,download,readFile,slug} from './ui.ts'
 import {eyePresets,eyeLimits,eyePatterns,eyeMatches,checkedPair,creatorEyesOn,
   editedPair,pairFor,eyeSide,defaultEyes,namedEyes} from '../portrait/creator-eyes.js'
 import {prepareEyeMaps,hasEyeMaps} from '../portrait/eye-atlas.js'

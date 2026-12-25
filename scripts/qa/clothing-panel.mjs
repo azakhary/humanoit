@@ -1,6 +1,6 @@
 // Exercise the real inspector in an isolated local Chrome profile.
 // Set ZFAB to a local fabric file to check the optional import path.
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
 

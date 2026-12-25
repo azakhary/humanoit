@@ -70,7 +70,7 @@ export function packStreamHair({samples},rig){
   })
 }
 export function sittingCache(key,hair,budget=limit){
-  let offline=false,reusable=0
+  let offline=false,reusable=0,total=0
   async function transaction(mode,fn){
     if(offline)return
     let db
@@ -94,6 +94,7 @@ export function sittingCache(key,hair,budget=limit){
     async coverage(anchored=false){
       const rows=await transaction('readonly',(_,sizes)=>sizes.getAll())??[]
       const own=rows.filter(row=>row.key===key)
+      total=rows.reduce((sum,row)=>sum+row.bytes,0)
       // Another hairstyle can use the body pages but still owns its own
       // motion and checkpoints. Count each matching body exactly once.
       const present=new Map()
@@ -109,10 +110,11 @@ export function sittingCache(key,hair,budget=limit){
     async room(){
       try{
         const {quota,usage}=await navigator.storage.estimate()
-        return Math.min(limit,Math.max(0,quota-usage)*.85)
-      }catch{return limit}
+        // Older takes are evicted on write, so their pages count as free.
+        budget=Math.min(budget,total+Math.max(0,quota-usage)*.85)
+      }catch{}
+      return budget
     },
-    limit:budget,
     async checkpoint(id){
       const value=await transaction('readonly',pages=>pages.get([key,id,'hair',hair]))
       if(value?.hair===hair)return value.checkpoint

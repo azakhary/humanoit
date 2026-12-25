@@ -4,7 +4,7 @@ import {restProfile} from '../extremities/rest-profile.js'
 import {sourceFootDetail} from '../extremities/foot-detail.js'
 import {surfaceLooks} from './foot-detail-panel.js'
 import {footLibrary} from './foot-library.js'
-import {attr,button,div,info,pressed,section,slider,titleRow,toggle,tool} from './ui.js'
+import {attr,button,div,info,pressed,section,slider,titleRow,toggle,tool} from './ui.ts'
 import {restoreKeys} from './reset.js'
 
 const names=['Big toe','Second','Third','Fourth','Little']

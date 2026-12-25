@@ -3,7 +3,7 @@ import {chestKeys,fabricKeys} from '../skin/texture-layers.js'
 import {saveAsset} from './storage.js'
 import {materialNav,materialPanel} from './material-panel.js'
 import {inheritSource} from '../studio/material-slots.js'
-import {attr,button,div,info,readFile,section,span,toggle,component,tool} from './ui.js'
+import {attr,button,div,info,readFile,section,span,toggle,component,tool} from './ui.ts'
 import './texture-panel.css'
 
 const label={BaseColor:'Base color',Roughness:'Roughness',Normal:'Normal',Cavity:'Cavity',Occlusion:'Occlusion',Mask:'Mask'}

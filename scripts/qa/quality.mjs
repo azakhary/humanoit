@@ -1,4 +1,4 @@
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import assert from 'node:assert/strict'
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'

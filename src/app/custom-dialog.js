@@ -13,7 +13,7 @@ import {buildTarget,registrationDefaults,demoScan,movePins} from '../conform/cus
 import {fitCustom,alignCustomHead,refineCustom,releaseCustomFit,customKeypoints,customFaceCurves,customDefaults,refinementDefaults,faceDefaults} from '../conform/custom/index.js'
 import {customPreview} from './custom-preview.js'
 import {line,range,numeric,fold,manualFields,faceFields,refinementFields,pointFields,viewFields} from './custom-fields.js'
-import {attr,div,span,h,button,tool,select,choose,info,toggle,fmt,readFile,download,slug,icon,pressed} from './ui.js'
+import {attr,div,span,h,button,tool,select,choose,info,toggle,fmt,readFile,download,slug,icon,pressed} from './ui.ts'
 
 const count=n=>n.toLocaleString('en-US')
 const nextPaint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))

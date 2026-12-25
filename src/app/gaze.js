@@ -1,4 +1,4 @@
-import {h,div,span,attr,clamp,button,component} from './ui.js'
+import {h,div,span,attr,clamp,button,component} from './ui.ts'
 import {writeGaze,gazeKey} from '../posing/gaze-target.js'
 import {allExpressionPresets} from '../head/catalog.js'
 import './gaze.css'

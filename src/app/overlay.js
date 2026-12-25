@@ -16,7 +16,7 @@ import {regionName} from './blend.js'
 import * as T from 'three'
 import {samplePoints} from '../epic/tapes.js'
 import {epicPoseControls} from './models.js'
-import {clamp,fmt} from './ui.js'
+import {clamp,fmt} from './ui.ts'
 const NS='http://www.w3.org/2000/svg'
 const fixed=n=>Math.round(n*10)*.1
 const esc=s=>String(s).replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[v]))

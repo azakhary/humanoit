@@ -1,3 +1,4 @@
+import {menuOpen} from './controls/menu.ts'
 import {fitPhoto} from '../lips/panel.js'
 import {drawMatches} from './auto-align/overlay.js'
 import {referenceOutline} from './reference-outline.js'
@@ -7,10 +8,10 @@ import {poseGizmo,posing} from './pose-gizmo.js'
 import {isRigged} from '../rig/schema.js'
 import {Vector3,Vector4} from 'three'
 import {cameraForReference,cameraMatch} from './reference-camera.js'
-import {attr,button,choose,clamp,div,h,pressed,readFile,span,tool,$} from './ui.js'
+import {attr,button,choose,clamp,div,h,pressed,readFile,span,tool,$} from './ui.ts'
 import {landmarks} from '../precision/balance/geometry.js'
 import {angles,drawingBoard,drawingReferences,drawingScopes,faceAngles,faceFrame,facePlacement,photoRotation,registerFace,cameraDefaults,registration,slot} from './reference-data.js'
-import {stepper} from './nixie/stepper.js'
+import {stepper} from './nixie/stepper.ts'
 import {readProject,projectTypes} from './storage.js'
 import {referenceImage,cropReference} from './reference-images.js'
 import './reference-board.css'
@@ -477,7 +478,7 @@ export function referenceBoard(ctx,stage,viewport,mount){
   }
   function shortcut(e){
     if(editingPose()&&!e.repeat&&!e.target.matches('input')&&poseCell?.pose.shortcut(e.key.toLowerCase()))return true
-    if(e.key==='Escape'&&!$('.popover')&&!ctx.dom.root.matches('.open-gallery,.open-inspector')){
+    if(e.key==='Escape'&&!menuOpen()&&!ctx.dom.root.matches('.open-gallery,.open-inspector')){
       if(outline.escape())return true
       if(matching){matching=false;refresh()}
       else if(marks||align){if(marks)marks=null;else align=false;refresh()}

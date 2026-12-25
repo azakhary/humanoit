@@ -1,7 +1,7 @@
 import {Quaternion,Raycaster,Vector3} from 'three'
 import {prepareHandle} from '../head/handle-math.js'
 import {landmarkPosition} from '../head/landmark-support.js'
-import {clamp} from './ui.js'
+import {clamp} from './ui.ts'
 
 const basis=[new Vector3(1,0,0),new Vector3(0,1,0),new Vector3(0,0,1)]
 // Source axes X, Z, Y in the Y-up portrait workspace.

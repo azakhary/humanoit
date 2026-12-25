@@ -108,7 +108,7 @@ test('the variation slider changes only the next fill and never the style by its
   const ui={tool:'Roots',rootShift:20}
   const {button,track,ctx,groom,commits}=panel(t,ui)
   assert.equal(track.disabled,true)
-  assert.equal(track.value,0)
+  assert.equal(Number(track.value),0)
   ui.zone=2
   ctx.refresh()
   assert.equal(track.disabled,false)

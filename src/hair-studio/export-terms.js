@@ -1,4 +1,4 @@
-import {preference} from '../app/preferences.js'
+import {preference} from '../app/preferences.ts'
 import {libraryItems} from '../../services/content-catalog.mjs'
 import {createExportNotice} from '../epic/export-terms.js'
 

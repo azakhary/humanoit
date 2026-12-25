@@ -3,7 +3,7 @@ import {readInstance,materialFileLimit} from '../studio/material-instance.js'
 import {graphFields} from '../portrait/eye-graph.js'
 import {surfaces} from '../portrait/eye-materials.js'
 import {getAsset,saveAsset} from './storage.js'
-import {attr,h,button,choose,component,div,download,info,readFile,row,section,select,slug,span,toggle,tool} from './ui.js'
+import {attr,h,button,choose,component,div,download,info,readFile,row,section,select,slug,span,toggle,tool} from './ui.ts'
 import './material-panel.css'
 
 const settings=s=>s.look.creatorMaterials??=newSlotSet()

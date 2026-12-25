@@ -1,4 +1,4 @@
-import {button,choose,colorPicker,component,div,info,pressed,row,section,select,titleRow,toggle,tool} from './ui.js'
+import {button,choose,colorPicker,component,div,info,pressed,row,section,select,titleRow,toggle,tool} from './ui.ts'
 import {previewBake} from './groom-preview.js'
 import {groomInspectionPanel} from './groom-inspection.js'
 import {appearanceControls} from '../portrait/complexion.js'

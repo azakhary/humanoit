@@ -8,7 +8,7 @@ import {packageStatus,nativePack} from '../../platform/packages.js'
 import {web} from '../../platform/host.js'
 import {currentCompanion} from '../../platform/companion.js'
 import {hairSetup} from '../../hair-studio/setup.js'
-import {attr,button,div,h,info,span} from '../ui.js'
+import {attr,button,div,h,info,span} from '../ui.ts'
 
 export function packagesPage(ctx){
   const lifetime=new AbortController(),{signal}=lifetime

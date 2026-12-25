@@ -1,4 +1,4 @@
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import {mkdir,writeFile,readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const port=process.env.PORT||5848,out='output/qa/custom-'+port+'/camera/'

@@ -1,5 +1,5 @@
 import {stateFor} from './runtime.js'
-import {button} from './ui.js'
+import {button} from './ui.ts'
 import {loadFootProfile,currentFootProfile,footsieStudy} from './footsie-profile.js'
 import {starter} from '../content/starter.js'
 import {applyFeet,captureFeet,sameFeet} from '../extremities/foot-presets.js'

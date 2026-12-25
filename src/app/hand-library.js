@@ -6,7 +6,7 @@ import {communityHands} from './community.js'
 import {digitLibrary} from './digit-library.js'
 import {handThumbnail} from './hand-thumbnail.js'
 import {stateFor} from './runtime.js'
-import {button} from './ui.js'
+import {button} from './ui.ts'
 
 export function handLibrary(ctx){
   const library=digitLibrary(ctx,'hand',{

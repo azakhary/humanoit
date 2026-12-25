@@ -1,5 +1,5 @@
 import {translate} from '../i18n/engine.js'
-import {attr,button,div,h,icon,info,span} from '../ui.js'
+import {attr,button,div,h,icon,info,span} from '../ui.ts'
 import {integrationPages} from '../api-keys.js'
 import {settingsSession} from './session.js'
 import {settingsPages} from './pages.js'

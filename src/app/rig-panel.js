@@ -3,7 +3,7 @@ import {mappedPoses,loadRigShapes,requiresRefit} from '../rig/morphs.js'
 import {combinedChannels,compareRigPoses,buildPoseGrid} from '../rig/pose-review.js'
 import {performanceSettings} from '../head/performance.js'
 import {clips,labelOfClip} from '../motion/clip.js'
-import {h,div,span,button,icon,tool,info,titleRow,section,select,toggle,attr,slider,download,clamp} from './ui.js'
+import {h,div,span,button,icon,tool,info,titleRow,section,select,toggle,attr,slider,download,clamp} from './ui.ts'
 import {poseMixer} from './pose-mixer.js'
 import './rig-panel.css'
 

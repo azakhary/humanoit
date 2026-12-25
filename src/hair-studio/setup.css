@@ -1,5 +1,5 @@
 .hair-setup,.hair-setup-confirm,.hair-setup-terms{display:grid;gap:9px;min-width:0;overflow-wrap:anywhere}
-.hair-setup{scroll-margin-block:6px;container-type:inline-size;padding:12px;border:1px solid var(--pg-border-3);border-radius:6px;background:var(--fill)}
+.hair-setup{scroll-margin-block:6px;container-type:inline-size;padding:12px;border:1px solid var(--pg-border-3);border-radius:0;background:var(--fill)}
 .hair-setup-heading,.hair-setup-actions,.hair-setup-progress{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .hair-setup-heading{justify-content:space-between}
 .hair-setup-state{font-size:12px;color:var(--accent)}

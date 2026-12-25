@@ -1,4 +1,4 @@
-import {preference} from '../app/preferences.js'
+import {preference} from '../app/preferences.ts'
 import {saveAsset} from '../app/storage.js'
 import {settings} from '../hair-studio/curves.js'
 import {rootHold} from '../hair-studio/flow.js'

@@ -1,6 +1,6 @@
 // Selection, tool and preview lifetimes in an isolated browser session.
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import {mkdir} from 'node:fs/promises'
 
 const browser=await chromium.launch({channel:'chrome'})

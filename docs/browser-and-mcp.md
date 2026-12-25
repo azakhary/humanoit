@@ -26,8 +26,8 @@ After pairing, the MCP bridge asks the authenticated tab for a catalog of tools,
 
 ## Try it locally
 
-1. Run `npm ci` with Node 22.12 or newer. Run `npm run dev`. Open [the local editor](http://localhost:5848/editor) in desktop Chrome or Edge.
-2. Choose **Copy AI instructions** for an assistant that can run commands on this computer, or copy the command into Terminal or PowerShell. Keep Companion running. Connect, approve the exact origin, then [set up editor files](packages.md). Choose a writable Projects folder in **Open** or **Save As**.
+1. Follow [Run locally](../README.md#run-locally), then open the address `npm start` prints, usually [localhost:3000](http://localhost:3000/), in desktop Chrome or Edge. Use the same address each time, because the browser and the assistant remember it.
+2. `npm start` also starts Companion on port 5868, which tells the browser how to start the MCP server. Skip it with `npm start -- --no-companion`. Projects are saved on this computer, so you do not need to choose a folder.
 3. Open a project. In **Settings → Integrations → AI assistant (MCP)**, optionally check **Allow editor control**. Click **Enable MCP**. If prompted, click **Connect** and approve the editor address. Select **Copy instructions**. Paste the line into a trusted, local MCP-capable assistant. If prompted by the browser, allow local network access for the editor. Close Settings before requesting an edit.
 4. If the status says **Connected · Inspect only**, check **Allow editor control** and confirm the prompt to grant control without pairing again. Uncheck it to revoke control immediately. While Settings is open, inspection works and reports the editor as busy. Close Settings to allow edits. Neither Save nor Cancel changes the session permissions.
 5. Ask the assistant to inspect the outfit, open Clothing and dye a specific garment. Check the viewport and use Undo as needed. The user decides what to save. Click **MCP** in the top bar to open Settings. Your permission choices are saved immediately in this browser, even before you enable MCP. **Disable MCP** revokes the connection and turns off automatic reconnection.
@@ -56,14 +56,14 @@ The wizard uses a single writer for project saves. Hardware and browser restarts
 
 ### Clients with a fixed server configuration
 
-The copied instruction can direct clients that can start their own MCP subprocess. For clients requiring prior configuration, register the server once using the client's stdio settings. Use the command and arguments in the copied line. The example below uses an absolute path in a trusted local checkout with development dependencies installed. Use the exact editor origin shown in the address bar, including a nondefault port and excluding the path. For local development use `http://127.0.0.1:5848` instead of the preview origin below.
+The copied instruction can direct clients that can start their own MCP subprocess. For clients requiring prior configuration, register the server once using the client's stdio settings. Use the command and arguments in the copied line. The example below uses an absolute path in a trusted local checkout with development dependencies installed. Use the exact editor origin shown in the address bar, including a nondefault port and excluding the path. The example uses the address of `npm start`. With `npm run dev`, use the address it prints.
 
 ```json
 {
   "mcpServers": {
     "humanoit": {
       "command": "node",
-      "args": ["/absolute/path/to/Humanoit/mcp/server.mjs", "http://localhost:5848"]
+      "args": ["/absolute/path/to/Humanoit/mcp/server.mjs", "http://localhost:3000"]
     }
   }
 }
@@ -157,6 +157,8 @@ await runEditorCommand(ctx, access, 'humanoit_set_controls', {
 const {image} = await runEditorCommand(ctx, access, 'humanoit_capture',
   {angle: 'triptych', focus: 'head', width: 1536, height: 512}, {capture: session.capture})
 ```
+
+Run `node scripts/qa/mcp-start.mjs` with Chrome while `npm start` is running. It pairs, edits, undoes, captures and reconnects without saving. `HUMANOIT_QA_FILES=1` also saves projects, so start the server with a temporary `HUMANOIT_DATABASE` first.
 
 Run `node scripts/qa/mcp-refinement.mjs` with Chrome and a development server running on port 5848. Override the editor URL with `HUMANOIT_URL`. This check uses the local character pack and does not save the project or renders.
 

@@ -1,6 +1,6 @@
 import {web} from '../platform/host.js'
 import {companionEnabled} from '../platform/companion.js'
-import {attr,button,div,h,info,span} from '../app/ui.js'
+import {attr,button,div,h,info,span} from '../app/ui.ts'
 import {hairRequest} from './service.js'
 import './setup.css'
 import './progress.css'

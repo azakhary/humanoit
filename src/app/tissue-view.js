@@ -3,7 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {registerSkull} from '../head/tissue/skull.js'
 import {createTissue} from '../head/tissue/index.js'
 import {browMuscles} from '../head/brow-muscles.js'
-import {h,attr,div,tool,choose,select,pressed,span} from './ui.js'
+import {h,attr,div,tool,choose,select,pressed,span} from './ui.ts'
 import './tissue-view.css'
 
 // Inspect a detached simulation of the current identity. Only the named

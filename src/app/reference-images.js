@@ -1,5 +1,5 @@
 import {getAsset,saveAsset} from './storage.js'
-import {readFile,attr,button,h,div,span,clamp} from './ui.js'
+import {readFile,attr,button,h,div,span,clamp} from './ui.ts'
 import {slot,facePlacement} from './reference-data.js'
 
 const accept='image/png,image/jpeg,image/webp'

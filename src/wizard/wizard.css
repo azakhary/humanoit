@@ -24,10 +24,10 @@
 @media(max-width:490px){.hw-state{display:none}.hw-header h2{margin-right:auto}}
 
 .hw-root .hw-review-link{
-  margin-left:auto;border:1px solid #ffd36388;background:#ffd3631a;color:#ffd363;
+  margin-left:auto;border:1px solid #fec9cd88;background:#fec9cd1a;color:#fec9cd;
   padding:3px 10px;font-weight:600;white-space:nowrap
 }
-.hw-root .hw-review-link:hover{background:#ffd36333}
+.hw-root .hw-review-link:hover{background:#fec9cd33}
 @media(max-width:520px){
   .hw-header:has(.hw-review-link) h2{display:none}
   .hw-header .hw-review-link{margin:0 auto 0 0}

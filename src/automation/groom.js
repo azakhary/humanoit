@@ -1,5 +1,5 @@
 import {projectStore} from '../app/project-catalog.js'
-import {preference} from '../app/preferences.js'
+import {preference} from '../app/preferences.ts'
 import {hairPackages,installed} from '../content/character-library.js'
 import {cuts,settings,stride,validateGroom} from '../hair-studio/curves.js'
 import {researchHair} from '../hair-studio/export-terms.js'

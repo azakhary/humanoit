@@ -1,4 +1,4 @@
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import {mkdir,writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const port=process.env.PORT||5848,dir='output/qa/ordered-'+port+'/',root='http://127.0.0.1:'+port+'/'

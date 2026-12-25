@@ -1,7 +1,7 @@
 import {unzipSync,strFromU8} from 'fflate'
 import {recoverSources} from './legacy-project.js'
 import {fingerprint} from '../state/source.js'
-import {button,div,h,info,readFile} from './ui.js'
+import {button,div,h,info,readFile} from './ui.ts'
 
 // Only read a sibling explicitly selected by the user. Validate the original
 // rig signature, neutral settings and every attachment before using its data.

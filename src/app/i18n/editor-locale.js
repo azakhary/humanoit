@@ -1,6 +1,6 @@
 import {translate,useLocale} from './engine.js'
 import {base,loadLocale,preferredLocale} from './locales.js'
-import {pref} from '../preferences.js'
+import {pref} from '../preferences.ts'
 import './locale.css'
 
 export function sourceText(element){

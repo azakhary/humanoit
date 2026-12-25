@@ -5,7 +5,7 @@ import {groomRegions} from '../portrait/groom-regions.js'
 import {fidelitySettings} from '../portrait/fidelity-settings.js'
 import {appendGroomPoint,groomSteps,pickGroomPoint,regionPaths,groomRootCount} from './groom-path.js'
 import {faceAngles} from './reference-data.js'
-import {button,colorPicker,div,info,pressed,row,select,slider,titleRow,toggle,tool} from './ui.js'
+import {button,colorPicker,div,info,pressed,row,select,slider,titleRow,toggle,tool} from './ui.ts'
 
 const regions={auto:'Auto',brows:'Eyebrows',beard:'Beard',mustache:'Mustache',fuzz:'Peach fuzz'}
 const tools={

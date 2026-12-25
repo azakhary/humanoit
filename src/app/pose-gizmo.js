@@ -1,7 +1,7 @@
 import {controlFrame} from '../character/body-tree.js'
 import {boneTwist,poseDrag,mirrorRotation} from '../posing/ik.js'
 import {Quaternion,Vector3} from 'three'
-import {clamp,div,pressed,span,tool} from './ui.js'
+import {clamp,div,pressed,span,tool} from './ui.ts'
 import {restoreKeys} from './reset.js'
 import './pose-gizmo.css'
 
@@ -186,7 +186,7 @@ export function poseGizmo(ctx,root,reference=null){
     const bone=event.target.dataset.bone
     if(!bone&&!key&&!dot&&!event.target.classList.contains('joint-hit'))return
     event.preventDefault();event.stopPropagation()
-    if(document.activeElement?.matches('input,select'))document.activeElement.blur()
+    if(document.activeElement?.matches('input,ui-select button'))document.activeElement.blur()
     if(key){start(event,key);return}
     if(bone){ctx.selectJoint(event.target.dataset.start,bone);return}
     if(!posing(ctx)){if(dot)ctx.selectJoint(dot);return}

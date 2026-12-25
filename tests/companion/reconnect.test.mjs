@@ -22,15 +22,14 @@ async function setup(t,editor='https://editor.test'){
     const {origin,pathname}=new URL(route.request().url())
     if(origin!==editor)return route.abort()
     if(pathname==='/')return route.fulfill({contentType:'text/html',
-      body:'<title>Companion test</title><script type="importmap">{"imports":{"fflate":"/fflate.js"}}</script><script src="/icons.js"></script>'})
+      body:'<title>Companion test</title><script type="importmap">{"imports":{"fflate":"/fflate.js"}}</script>'})
     const script=body=>route.fulfill({contentType:'text/javascript',body})
     if(pathname==='/fflate.js')return script(await readFile('node_modules/fflate/esm/browser.js'))
-    if(pathname==='/icons.js')return script(await readFile('node_modules/lucide/dist/umd/lucide.min.js'))
     if(pathname.endsWith('.css'))return script('')
     if(!/^\/(src|services)\/[\w./-]+\.(m?js|json)$/.test(pathname))return route.abort()
     const body=await readFile('.'+pathname,'utf8')
     if(pathname.endsWith('.json'))return route.fulfill({contentType:'application/json',body})
-    return script(body.replace(/import (\{.*\}) from 'lucide'/,'const $1=window.lucide'))
+    return script(body)
   })
   await page.addInitScript(()=>{
     const approved='a'.repeat(43)

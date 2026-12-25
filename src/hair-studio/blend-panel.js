@@ -1,4 +1,4 @@
-import {button,div,info,readFile,row,section,select,slider,span,toggle,tool} from '../app/ui.js'
+import {button,div,info,readFile,row,section,select,slider,span,toggle,tool} from '../app/ui.ts'
 import {hairstyleLimit} from '../platform/hairstyles.js'
 import {planBlend} from './blend.js'
 

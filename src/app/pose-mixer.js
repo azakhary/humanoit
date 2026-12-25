@@ -1,6 +1,6 @@
 import {mappedPoses} from '../rig/morphs.js'
 import {mixChannels} from '../rig/pose-mix-fit.js'
-import {attr,button,div,download,info,section,select,slider,span,titleRow,toggle,tool} from './ui.js'
+import {attr,button,div,download,info,section,select,slider,span,titleRow,toggle,tool} from './ui.ts'
 
 export function poseMixer(ctx,friendly){
   let entries

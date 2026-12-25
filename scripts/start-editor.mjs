@@ -41,9 +41,14 @@ export async function serveEditor(port,{server=webServer(),request=fetch,read=re
   return url
 }
 
-export async function localEditor(){
+export function previewHome(){
   const home=process.env.HUMANOIT_HOME||loadEnv('web',root,'HUMANOIT_PREVIEW_HOME').HUMANOIT_PREVIEW_HOME
   if(!home)throw Error('Set HUMANOIT_HOME to the prepared private preview directory.')
+  return home
+}
+
+export async function localEditor(){
+  const home=previewHome()
   const {api}=await localModelOnly(home,true)
   return webServer({...api,library:localObjects(home)})
 }

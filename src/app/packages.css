@@ -2,13 +2,13 @@
 .package-list .package-section{margin:20px 0 6px;color:var(--sub);font-size:12px}
 .package-list .setting-row{padding:10px 0}
 .package-list .hint,.package-window .hint{margin:4px 0;line-height:1.55}
-.package-list .package-ready{color:#b0c89b}
+.package-list .package-ready{color:#cab2eb}
 .package-inventory{list-style:none;padding:6px 0;margin:0;border-block:1px solid var(--line)}
 .package-inventory li{display:flex;align-items:center;justify-content:space-between;min-height:23px;font-size:12px}
 .package-list .package-inventory .hint{margin:0}
 .package-list>a{display:inline-block;margin-top:12px}
-.package-window.window{width:min(420px,94vw);border-radius:10px;border-color:var(--pg-border-3)}
-.package-window::backdrop{background:#100e0c85;backdrop-filter:blur(2px)}
+.package-window.window{width:min(420px,94vw);border-radius:0;border-color:var(--pg-border-3)}
+.package-window::backdrop{background:#110a1d85;backdrop-filter:blur(2px)}
 .package-window .modal-main{display:grid;gap:7px;padding:20px 22px}
 .package-window .modal-main h3{font-size:18px}
 .package-window .modal-bottom{padding:12px 18px;margin:0;border-top:1px solid var(--line)}

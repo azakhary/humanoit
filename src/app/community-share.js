@@ -1,7 +1,7 @@
 import {communityFile,communityKinds,communityRepository} from '../content/community.js'
 import {download} from './download.js'
-import {pref,setPref} from './preferences.js'
-import {attr,button,div,h,info,span} from './ui.js'
+import {pref,setPref} from './preferences.ts'
+import {attr,button,div,h,info,span} from './ui.ts'
 import './community-share.css'
 
 // Prepare one reviewable file. Humanoit has no GitHub access: the contributor

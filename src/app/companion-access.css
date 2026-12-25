@@ -1,6 +1,6 @@
 .companion-access{
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 20px;
-  padding:14px 16px;background:#392b24;color:var(--ink);border:1px solid #966249;border-radius:8px;
+  padding:14px 16px;background:#312a40;color:var(--ink);border:1px solid #6566b5;border-radius:0;
   font-size:13px;line-height:1.5;overflow-wrap:anywhere
 }
 .access-heading{display:flex;align-items:flex-start;gap:10px}
@@ -15,7 +15,7 @@
 .access-steps li:last-child strong{white-space:nowrap}
 .access-controls{
   display:inline-grid;place-items:center;vertical-align:middle;width:23px;height:23px;
-  margin:0 2px;border-radius:50%;background:var(--ink);color:var(--fill)
+  margin:0 2px;border-radius:0;background:var(--ink);color:var(--fill)
 }
 .access-controls .ic{width:14px;height:14px;stroke-width:2.25}
 .companion-access button.primary{height:34px;font-size:13px;padding-inline:14px;background:var(--accent)}
@@ -24,7 +24,7 @@
 .companion-window .companion-access{grid-template-columns:1fr;justify-items:start;font-size:14px}
 .companion-window .companion-access button{margin-left:29px}
 .companion-window .can-request button{grid-row:2}
-.companion-window .can-request .access-steps{border-top:1px solid #684938;padding-top:10px}
+.companion-window .can-request .access-steps{border-top:1px solid #494b7f;padding-top:10px}
 body:has(>.companion-access){display:flex;flex-direction:column}
 body:has(>.companion-access)>#app{min-height:0;flex:1}
 body>.companion-access{

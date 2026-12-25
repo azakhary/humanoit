@@ -1,5 +1,5 @@
 import {contactPatch,inspectContact} from '../posing/inspect-contact.js'
-import {attr,button,h,info,row,section,select,toggle} from './ui.js'
+import {attr,button,h,info,row,section,select,toggle} from './ui.ts'
 
 const pairs=['hand','forearm','thigh','foot'].flatMap(part=>[
   [part+'_l','Left '+part],[part+'_r','Right '+part]

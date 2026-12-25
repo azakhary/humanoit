@@ -11,12 +11,12 @@
   background:
     radial-gradient(
       1200px 680px at 16% -10%,
-      rgb(204 120 92 / 0.12),
+      rgb(165 120 217 / 0.12),
       transparent 60%
     ),
     radial-gradient(
       900px 620px at 102% 112%,
-      rgb(127 73 56 / 0.16),
+      rgb(79 78 155 / 0.16),
       transparent 55%
     ),
     var(--pg-app);
@@ -32,7 +32,7 @@
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--pg-border);
-  border-radius: 14px;
+  border-radius: 0;
   background: var(--pg-panel);
   box-shadow:
     0 32px 84px rgb(0 0 0 / 0.5),
@@ -62,12 +62,12 @@
   flex: 0 0 auto;
   width: 40px;
   height: 40px;
-  border-radius: 11px;
-  color: #fff8f1;
-  background: linear-gradient(135deg, var(--pg-accent), #8a4a32);
+  border-radius: 0;
+  color: #fff6fd;
+  background: linear-gradient(135deg, var(--pg-accent), #5353a1);
   box-shadow:
     var(--pg-inset),
-    0 6px 18px rgb(204 120 92 / 0.26);
+    0 6px 18px rgb(165 120 217 / 0.26);
 }
 
 .pg-welcome-brand-text {
@@ -124,7 +124,7 @@
   gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--pg-border);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--pg-panel-2);
   color: var(--pg-text);
   text-align: left;
@@ -155,7 +155,7 @@
   width: 34px;
   height: 34px;
   border: 1px solid var(--pg-border);
-  border-radius: 9px;
+  border-radius: 0;
   background: var(--pg-raised);
   color: var(--pg-text-2);
 }
@@ -203,20 +203,20 @@
 }
 
 .pg-app-actions button.pg-open-wizard {
-  border-color: #5a8eed;
-  background: #2361c8;
+  border-color: #807ff7;
+  background: #5a55c2;
   color: white;
   box-shadow: inset 0 1px rgb(255 255 255 / 0.12), 0 2px 5px rgb(0 0 0 / 0.16);
 }
 
 .pg-app-actions .pg-open-wizard:hover:not(:disabled) {
-  background: #306dd7;
-  border-color: #8ab4ff;
+  background: #645fd5;
+  border-color: #a7abfd;
   color: white;
 }
 
 .pg-open-wizard:focus-visible {
-  outline: 2px solid #a6c7ff;
+  outline: 2px solid #bbc0fd;
   outline-offset: 2px;
 }
 
@@ -234,7 +234,7 @@
   flex: 0 0 auto;
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--pg-good);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--pg-good) 20%, transparent);
 }
@@ -280,7 +280,7 @@
   height: 18px;
   padding: 0 6px;
   border: 1px solid var(--pg-border);
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--pg-sunken);
   color: var(--pg-text-3);
   font-size: 10px;
@@ -295,7 +295,7 @@
   height: 32px;
   padding: 0 7px 0 10px;
   border: 1px solid var(--pg-border);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--pg-sunken);
   box-shadow: var(--pg-field-shadow);
   color: var(--pg-text-3);
@@ -337,7 +337,7 @@
   width: 20px;
   height: 20px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 0;
   background: transparent;
   color: var(--pg-text-3);
   cursor: pointer;
@@ -381,7 +381,7 @@
   width: 100%;
   padding: 9px 10px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   text-align: left;
@@ -406,7 +406,7 @@
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 9px;
+  border-radius: 0;
   background: var(--pg-project-accent);
   color: #fff;
   box-shadow: var(--pg-inset);
@@ -481,7 +481,7 @@
   height: 66px;
   margin-bottom: 4px;
   border: 1px solid var(--pg-border);
-  border-radius: 17px;
+  border-radius: 0;
   background: var(--pg-panel-2);
   color: var(--pg-text-3);
   box-shadow: var(--pg-inset);
@@ -522,7 +522,7 @@ dialog.pg-project-modal {
   min-height: 0;
   max-height: min(100%, 95dvh);
   border: 1px solid var(--pg-border-2);
-  border-radius: 12px;
+  border-radius: 0;
   background: var(--pg-panel);
   box-shadow:
     0 30px 80px rgb(0 0 0 / 0.6),
@@ -570,7 +570,7 @@ dialog.pg-project-modal {
   width: 26px;
   height: 26px;
   border: 1px solid color-mix(in srgb, var(--pg-accent) 35%, var(--pg-border));
-  border-radius: 7px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--pg-accent) 13%, var(--pg-raised));
   color: var(--pg-accent);
 }
@@ -583,7 +583,7 @@ dialog.pg-project-modal {
   width: 28px;
   height: 28px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 0;
   background: transparent;
   color: var(--pg-text-3);
   cursor: pointer;
@@ -627,7 +627,7 @@ dialog.pg-project-modal {
   height: 34px;
   padding: 0 11px;
   border: 1px solid var(--pg-border);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--pg-sunken);
   color: var(--pg-text);
   box-shadow: var(--pg-field-shadow);
@@ -660,9 +660,9 @@ dialog.pg-project-modal {
 .pg-project-error {
   padding: 8px 10px;
   border: 1px solid color-mix(in srgb, var(--pg-danger) 55%, var(--pg-border));
-  border-radius: 8px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--pg-danger) 12%, var(--pg-sunken));
-  color: #ffc8c0;
+  color: #fec6cb;
   font-size: 11.5px;
 }
 
@@ -680,14 +680,14 @@ dialog.pg-project-modal {
 
 /* Native dialog constraints and compact layouts for Humanoit. */
 dialog.pg-project-launcher,dialog.pg-project-modal{
-  --pg-text-3:#a89b91;--pg-text-4:#998c82;
+  --pg-text-3:#a09ab0;--pg-text-4:#918ba1;
   color:var(--pg-text);margin:auto
 }
 dialog.pg-project-launcher{
   position:fixed;max-width:100%;max-height:100%;border:0
 }
 dialog.pg-project-modal{padding:0;max-width:calc(100% - 20px);overflow-y:auto}
-dialog.pg-project-modal::backdrop{background:rgb(8 9 10 / .62);backdrop-filter:blur(2px)}
+dialog.pg-project-modal::backdrop{background:rgb(11 5 23 / .62);backdrop-filter:blur(2px)}
 dialog.pg-project-launcher:not([open]),dialog.pg-project-modal:not([open]){display:none}
 .pg-project-modal .pg-project-field>span{color:var(--pg-text-2)}
 .pg-project-modal .pg-project-hint{overflow-wrap:anywhere;color:var(--pg-text-2)}
@@ -708,7 +708,7 @@ dialog.pg-project-launcher:not([open]),dialog.pg-project-modal:not([open]){displ
 }
 .pg-project-folder .pg-btn{height:32px;padding:0 10px}
 .pg-welcome-start-btn[aria-pressed=true]{background:var(--pg-active);border-color:var(--pg-border-3)}
-.pg-welcome-project-icon img{width:100%;height:100%;object-fit:cover;border-radius:inherit;min-width:0;min-height:0}
+.pg-welcome-project-icon img{width:100%;height:100%;object-fit:cover;border-radius:0;min-width:0;min-height:0}
 .pg-welcome-start-copy{white-space:normal}
 .pg-welcome-main-head .pg-welcome-search{margin-left:auto;min-width:0}
 .pg-welcome-main-head button{flex:none}

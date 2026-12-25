@@ -1,4 +1,4 @@
-import {attr,button,choose,div,h,info,select,span} from '../app/ui.js'
+import {attr,button,choose,div,h,info,pressed,select,span} from '../app/ui.ts'
 import {accessoryFormat,back,blankAccessory} from '../content/accessories.js'
 import {browserAccessories} from '../content/accessory-library.js'
 import {digitLabel,digitNames} from '../extremities/measure.js'
@@ -91,7 +91,7 @@ export function accessoryEditor(ctx,item){
   }
   const tool=choose('Drawing tool',[['path','Path'],['band','Band']],mode,value=>{
     mode=value
-    for(const b of tool.children)b.setAttribute('aria-pressed',String(b.dataset.id===mode))
+    for(const b of tool.children)pressed(b,b.dataset.id===mode)
     render()
   })
   function finishPath(closed){

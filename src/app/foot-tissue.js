@@ -1,4 +1,4 @@
-import {attr,button,choose,div,fmt,h,pressed,select,span,tool} from './ui.js'
+import {attr,button,choose,div,fmt,h,pressed,select,span,tool} from './ui.ts'
 import {createFootAnatomy} from '../extremities/foot-anatomy.js'
 import {createLowerLegAnatomy} from '../extremities/lower-leg-anatomy.js'
 import {footTissueScene,tissueColors,tissueShiftMm} from './foot-tissue-scene.js'

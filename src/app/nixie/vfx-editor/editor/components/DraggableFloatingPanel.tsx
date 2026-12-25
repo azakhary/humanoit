@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { X } from "../../../../react-icons.tsx";
 import { cn } from "@/lib/utils";
 
 interface PanelPosition {

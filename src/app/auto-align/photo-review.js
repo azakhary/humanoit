@@ -1,4 +1,4 @@
-import {attr,button,choose,div,h,info,pressed,toggle} from '../ui.js'
+import {attr,button,choose,div,h,info,pressed,toggle} from '../ui.ts'
 import {selectedHair} from './lower-hair-fit.js'
 import './photo-review.css'
 

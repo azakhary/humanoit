@@ -1,5 +1,5 @@
 import {groomVisibility} from '../portrait/fiber-visibility.js'
-import {attr,button,div,info,pressed,section,span,toggle} from './ui.js'
+import {attr,button,div,info,pressed,section,span,toggle} from './ui.ts'
 
 const layers={
   tint:'Brow fill',brow:'Eyebrows',lash:'Eyelashes',beard:'Beard',mustache:'Mustache',

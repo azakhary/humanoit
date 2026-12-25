@@ -14,7 +14,7 @@ try{
       const loader=page.locator('#loading')
       const label=file+' '+action
       assert.deepEqual(await loader.boundingBox(),{x:0,y:0,width,height},label)
-      assert.equal(await loader.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(28, 26, 24)',label)
+      assert.equal(await loader.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(14, 9, 22)',label)
       const bar=await loader.locator('progress').boundingBox()
       assert(bar&&Math.abs(bar.x+bar.width/2-width/2)<1&&Math.abs(bar.y+bar.height/2-height/2)<10,label)
     }

@@ -1,5 +1,5 @@
 import {carryDefaults} from '../dynamics/body-momentum.js'
-import {div,h,info,section,span,toggle} from './ui.js'
+import {div,h,info,section,span,toggle} from './ui.ts'
 
 export function supportStudy(ctx,range,render){
   let enabled=false,load={...carryDefaults},sample,draw

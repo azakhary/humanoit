@@ -1,4 +1,4 @@
-import {attr,button,div,info,section} from './ui.js'
+import {attr,button,div,info,section} from './ui.ts'
 import {capturePosture,copyPosture,fitPosture} from '../posing/contact-pose.js'
 
 // One explicit in-memory clipboard. Survives opening another fitted body

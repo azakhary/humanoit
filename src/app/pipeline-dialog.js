@@ -1,7 +1,7 @@
 import {activePipeline,fillPipeline,previewMode,selectFillPipeline,pipelineValues,setPipelineValues} from '../studio/preview-pipelines.js'
 import {previewStyle,fillChoices,setPreviewStyle} from './preview-styles.js'
 import {currentQuality} from '../studio/quality.js'
-import {$,attr,button,div,h,icon,info,row,select,slider,span,titleRow,toggle} from './ui.js'
+import {$,attr,button,div,h,icon,info,row,select,slider,span,titleRow,toggle} from './ui.ts'
 
 export function changePreviewMode(ctx,value){
   if(previewStyle(ctx.s.look)===value)return

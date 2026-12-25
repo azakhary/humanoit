@@ -1,5 +1,5 @@
 // New browser profile, synthetic reference, and a sparse arm/finger override.
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import assert from 'node:assert/strict'
 import {viewportControls} from './material-mode.mjs'
 

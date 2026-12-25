@@ -1,5 +1,5 @@
-import {attr,button,choose,div,h,info,pressed,span,tool} from './ui.js'
-import {textureSizes} from './preferences.js'
+import {attr,button,choose,div,h,info,pressed,span,tool} from './ui.ts'
+import {textureSizes} from './preferences.ts'
 import './groom-preview.css'
 
 const paint=()=>new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0)))

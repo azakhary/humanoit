@@ -1,5 +1,6 @@
 import {directLibrary} from '../platform/library-cache.js'
 import './panel.css'
+import {icon} from '../app/ui.ts'
 import {download} from '../app/download.js'
 import {skinValues,readSkinFile} from './file.js'
 export {skinValues}
@@ -17,7 +18,7 @@ function panelGroups(epic,fidelity){
   return [identity,local,{...spots,controls:[...spots.controls,...specks.controls]},...groups]
 }
 function field(c){
-  const reset=`<button aria-label="Reset ${c.label}" title="Reset ${c.label}">↺</button>`
+  const reset=`<button aria-label="Reset ${c.label}" title="Reset ${c.label}">${icon('RotateCcw',13).outerHTML}</button>`
   if(c.choices)return `<div class="sk-choice read-row" data-control="${c.id}" title="${c.tip}">
     <label for="sk-${c.id}">${c.label}</label>
     <select id="sk-${c.id}">${c.choices.map((label,i)=>`<option value="${i}">${label}</option>`).join('')}</select>${reset}

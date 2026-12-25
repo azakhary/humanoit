@@ -1,4 +1,4 @@
-import {button,choose,div,info,readFile,section,slider,titleRow,toggle} from './ui.js'
+import {button,choose,div,info,readFile,section,slider,titleRow,toggle} from './ui.ts'
 import {faceAngles,facePlacement,photoRotation} from './reference-data.js'
 import {faceDocument} from '../precision/document.js'
 

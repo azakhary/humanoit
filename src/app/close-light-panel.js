@@ -1,5 +1,5 @@
-import {nixiePicker} from './nixie/picker.jsx'
-import {button,component,div,info,section,toggle} from './ui.js'
+import {nixiePicker} from './nixie/picker.tsx'
+import {button,component,div,info,section,toggle} from './ui.ts'
 import {defaultRimElevation,moods} from '../studio/rig-light.js'
 import {keyDiameterLimit} from '../studio/close-light.js'
 import {keyFlagControls} from '../studio/key-flag.js'

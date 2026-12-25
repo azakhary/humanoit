@@ -8,7 +8,7 @@ import {matchesHash,managed,modelRoute} from '../../services/package-catalog.mjs
 import {localFetch,ensureCompanion} from '../platform/companion.js'
 import {packageStatus,nativePack} from '../platform/packages.js'
 import {digest} from '../platform/web/projects.js'
-import {attr,h} from './ui.js'
+import {attr,h} from './ui.ts'
 import {web} from '../platform/host.js'
 import './packages.css'
 

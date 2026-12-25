@@ -1,4 +1,4 @@
-import {launcher,saveAs,unsavedChanges} from './nixie/project-dialogs.js'
+import {launcher,saveAs,unsavedChanges} from './nixie/project-dialogs.ts'
 import {bundle,readProject,needsPrivateCopy,listProjects,rememberSavedProject,normalizeProject,saveOutfit,forkProjectHistory} from './storage.js'
 import {engineFor,openPreset} from './runtime.js'
 import {resetPoint} from './reset.js'

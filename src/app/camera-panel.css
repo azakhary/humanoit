@@ -1,5 +1,5 @@
 .camera-pair{display:grid;grid-template-columns:1fr minmax(125px,40%);align-items:center;gap:12px}
-.camera-pair .camera-box{display:flex;align-items:center;gap:5px;background:var(--pg-input,var(--fill));border:1px solid var(--line);padding:5px 9px;border-radius:5px;line-height:18px}
+.camera-pair .camera-box{display:flex;align-items:center;gap:5px;background:var(--pg-input,var(--fill));border:1px solid var(--line);padding:5px 9px;border-radius:0;line-height:18px}
 .camera-box input{font:inherit;font-variant-numeric:tabular-nums;text-align:right;border:0;background:none;color:inherit;padding:0;min-width:0;width:100%;appearance:textfield}
 .camera-box input::-webkit-inner-spin-button{appearance:none}
 .camera-box:focus-within{border-color:var(--accent)}

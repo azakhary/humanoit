@@ -1,7 +1,7 @@
 // Run against the local editor. Use an isolated browser profile and intercept
 // every key request so this test can never replace the user's provider keys.
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import {mkdir} from 'node:fs/promises'
 const root=process.env.HUMANOIT_URL||'http://127.0.0.1:5848/'
 const out='output/playwright/settings/'

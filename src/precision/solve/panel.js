@@ -1,6 +1,6 @@
 import {attachPack} from '../../platform/pack-reader.js'
 import './panel.css'
-import {h,button,div,span,attr,download,readFile} from '../../app/ui.js'
+import {h,button,div,span,attr,download,readFile} from '../../app/ui.ts'
 import {anchors} from './surface.js'
 import {readMarks,markHistory} from './marks.js'
 

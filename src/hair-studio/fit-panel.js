@@ -1,5 +1,5 @@
 import {curlPanel} from './curl-panel.js'
-import {button,info,readFile,section,slider,span} from '../app/ui.js'
+import {button,info,readFile,section,slider,span} from '../app/ui.ts'
 import {fitFields,fitShape} from './fit-shape.js'
 import {previewShape} from './lock-shape.js'
 import {boxButton} from './fit-box.js'

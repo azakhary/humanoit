@@ -1,4 +1,4 @@
-import {button,div,h,info,readFile,row,section,select,span,titleRow,toggle} from './ui.js'
+import {button,div,h,info,readFile,row,section,select,span,titleRow,toggle} from './ui.ts'
 import {fidelitySwitch} from './fidelity-panel.js'
 import {trackCamera,trackVideo} from './performance-media.js'
 import {bindFacePerformance,performanceTracker} from '../motion/face-performance.js'

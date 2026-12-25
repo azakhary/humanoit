@@ -104,7 +104,7 @@ export async function localModelOnly(home,web=false){
     res.writeHead(200,{'Content-Type':path.endsWith('/manifest.json')?'application/json':'application/octet-stream','Content-Length':bytes.length})
     res.end(req.method==='HEAD'?undefined:bytes)
   }
-  return {name:'local-model-only',api:{character},config(){
+  return {name:'local-model-only',routes,legacy,api:{character},config(){
     return {define:{'import.meta.env.HUMANOIT_FOOT_MAP':JSON.stringify(footMap)}}
   },configureServer(server){server.middlewares.use(character)}}
 }

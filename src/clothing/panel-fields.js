@@ -5,7 +5,7 @@ import {draftTrousers,trouserFits,trouserRanges} from './trousers.js'
 import {normalizePattern,validateGathers} from './pattern.js'
 // Bind against the active document at each read. A save replaces the checkpoint
 // while this inspector stays mounted. Imported items may have no checkpoint.
-import {attr,button,div,h,info,pressed,readFile,row,section,select,slider,span,toggle,tool} from '../app/ui.js'
+import {attr,button,div,h,info,pressed,readFile,row,section,select,slider,span,toggle,tool} from '../app/ui.ts'
 import {defaultRegion,editRegion,maxBandHeight,maxIndentation,packWardrobe,setBaseCoverage,syncRegions} from './wardrobe.js'
 import {materialControls,shaderOptions,stockingFoldSlot} from './shader-settings.js'
 import {damageHold,damageRegions,surfaceFamily,templates} from './definitions.js'

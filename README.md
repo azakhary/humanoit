@@ -11,7 +11,7 @@
 [![Code license MIT](https://img.shields.io/badge/code-MIT-388160?style=flat-square)](LICENSE)
 [![Editor built with Three.js](https://img.shields.io/badge/editor-Three.js-c47352?style=flat-square)](#your-first-character)
 [![Desktop Chrome and Edge](https://img.shields.io/badge/desktop-Chrome_%C2%B7_Edge-496eaa?style=flat-square)](#run-locally)
-[![Node.js 22.12 or newer](https://img.shields.io/badge/Node.js-22.12%2B-567846?style=flat-square)](#run-locally)
+[![Node.js 22.18 or newer](https://img.shields.io/badge/Node.js-22.12%2B-567846?style=flat-square)](#run-locally)
 [![GLB and OBJ export](https://img.shields.io/badge/export-GLB_%C2%B7_OBJ-82609d?style=flat-square)](#save-and-export)
 
 ## Support Humanoit
@@ -50,17 +50,22 @@ The local browser preview opens Petite in desktop Chrome or Edge without Compani
 
 ## Run locally
 
-Use **Node.js 22.12 or newer**. This preview needs a private asset directory. From the repository root, run
+Use **Node.js 22.18 or newer**. This preview needs a private asset directory. From the repository root, run
 
 ```sh
 npm ci
+npm ci --prefix web
 npm run setup:local
-npm run dev
+npm start
 ```
 
-`npm run setup:local` asks where to save the character files, shows the publisher terms, downloads and checks the files after you agree, and sets `HUMANOIT_PREVIEW_HOME` in the ignored `.env.local` file. See [local setup](docs/local-setup.md).
+`npm run setup:local` asks where to save the character files, shows the publisher terms, downloads and checks the character and library files after you agree, and sets `HUMANOIT_PREVIEW_HOME` in the ignored `.env.local` file. See [local setup](docs/local-setup.md).
 
-Open [localhost:5848](http://localhost:5848/) and choose **New Project**. The browser downloads about 83 MB of character data on first use. Choose a Projects folder from **Open** or **Save As**.
+`npm start` serves the Next.js pages in [web](web/) on port 3000, or the next free port up to 3009, and prints the address. A [Rust backend](server/README.md) on port 5850 serves the editor and character files and keeps your projects in a SQLite database. Install [Rust](https://rustup.rs/) to use it; without Rust, the Node.js server runs instead and projects are saved in a folder or the browser. `npm start` builds each part when its files have changed, opens the last working build if a build fails, and restarts the server after a crash. It also starts [Companion](docs/companion.md) on port 5868 for native tools and AI assistants. Skip it with `npm start -- --no-companion`. Use `npm run dev` to rebuild every time.
+
+Open [localhost:3000](http://localhost:3000/) and choose **New character**. The browser downloads about 83 MB of character data on first use. Projects are saved on this computer, and GLB files an assistant exports go to `~/Humanoit/Projects`. To keep them as files, choose a folder from the storage menu at the bottom of the sidebar or from **Save As**.
+
+To connect an AI assistant, open **Settings → AI assistant (MCP)** in the editor, choose what it may do, click **Enable MCP**, then **Connect**, and paste **Copy instructions** into your assistant. See the [MCP guide](docs/browser-and-mcp.md#try-it-locally).
 
 [First launch and troubleshooting](docs/editor.md#first-launch) · [System requirements](docs/packages.md#what-a-new-computer-still-needs) · [What runs locally](docs/companion.md#what-runs-where)
 
@@ -116,7 +121,7 @@ See the [editor guide](docs/editor.md) for shortcuts, cloth previews, texture ma
 
 ## Development
 
-- **Test without character files** with `npm run test:public`. Run `npm test` for the full suite with local packages.
+- **Test without character files** with `npm run test:public`. Run `npm test` for the full suite with local packages. Run `npm run test:pages` for the Next.js pages. Browser tests use an installed Chrome or Chromium, or the binary in `HUMANOIT_BROWSER`.
 - **Explore the code** in the [editor](src/app/), [hair tools](src/hair-studio/), [clothing tools](src/clothing/), [Companion](companion/) and [package catalog](services/package-catalog.mjs).
 - **Find or move local files.** Everything Companion installs or downloads stays in `~/Humanoit`, or in `HUMANOIT_HOME` if set. Projects and provider keys keep their own locations. See [where Companion keeps files](docs/companion.md#where-companion-keeps-files).
 - **Host the editor or connect an assistant** using the [browser and MCP guide](docs/browser-and-mcp.md). The [Companion guide](docs/companion.md) covers native tools and hardware support.

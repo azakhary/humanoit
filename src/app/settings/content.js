@@ -10,7 +10,7 @@ import {communityAccessories,communityCharacterCount,communityCharacters,communi
 import {currentCompanion} from '../../platform/companion.js'
 import {libraryStatus,markLibrarySeen} from '../../platform/content.js'
 import {packageSize,terms,transferPackage} from '../package-install.js'
-import {attr,button,div,h,info,span} from '../ui.js'
+import {attr,button,div,h,info,span} from '../ui.ts'
 
 function updateGuide(signal){
   const body=div(''),guide=h('details','content-package',h('summary','','How to update Companion'),

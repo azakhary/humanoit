@@ -7,4 +7,4 @@
 .pose-file {display:grid; grid-template-columns:29% minmax(0,1fr) auto; gap:6px; align-items:center}
 .skin-panel .pose-file button {display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .pose-painter {display:grid;gap:8px}
-.pose-painter canvas {display:block;width:100%;touch-action:none;cursor:crosshair;border-radius:6px}
+.pose-painter canvas {display:block;width:100%;touch-action:none;cursor:crosshair;border-radius:0}

@@ -1,4 +1,4 @@
-import {button,div,download,info,pressed,section} from '../app/ui.js'
+import {button,div,download,info,pressed,section} from '../app/ui.ts'
 import {confirmHairExport} from './export-terms.js'
 import {captureSilhouette} from './silhouette.js'
 

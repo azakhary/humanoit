@@ -1,5 +1,5 @@
 import {Matrix4,Vector3} from 'three'
-import {attr,button,choose,div,h,info,pressed,section,select,span,toggle,tool} from '../app/ui.js'
+import {attr,button,choose,div,h,info,pressed,section,select,span,toggle,tool} from '../app/ui.ts'
 import {guides,N,stride,validLockGroupName} from './curves.js'
 
 // An absent mask allows every guide. An empty mask protects every guide.

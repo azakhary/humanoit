@@ -1,8 +1,8 @@
 import {OrthographicCamera,PerspectiveCamera,MathUtils} from 'three'
 import {standardLens} from '../studio/optics.js'
 import {cameraDefaults,cameraLimits} from './reference-data.js'
-import {attr,button,choose,clamp,div,h,pressed,span,tool} from './ui.js'
-import {stepper} from './nixie/stepper.js'
+import {attr,button,choose,clamp,div,h,pressed,span,tool} from './ui.ts'
+import {stepper} from './nixie/stepper.ts'
 
 const azimuth={Front:0,Side:90,Back:180,Left:90,Right:-90}
 // A face camera pivots at the local origin and needs closer focus than a full body.

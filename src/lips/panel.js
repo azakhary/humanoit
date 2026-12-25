@@ -1,5 +1,5 @@
 import {lipLibrary} from './library.js'
-import {button,component,div,download,info,picker,section,titleRow} from '../app/ui.js'
+import {button,component,div,download,info,picker,section,titleRow} from '../app/ui.ts'
 import {accents} from '../portrait/accents.js'
 import {appearanceControls} from '../portrait/complexion.js'
 

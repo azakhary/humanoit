@@ -1,7 +1,7 @@
 // Start the local editor, then run CLOTH_DRAFT=1 node --test tests/clothing/draft-browser.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright-core'
+import {chromium} from '../../scripts/qa/browser.mjs'
 
 if(process.env.CLOTH_DRAFT==='1')test('Edit and undo garment pattern changes on the fitted Petite body',async()=>{
   const browser=await chromium.launch({channel:'chrome',headless:true})

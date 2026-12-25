@@ -56,7 +56,7 @@ export HUMANOIT_PROJECTS="$HOME/Humanoit/Projects"
 
 In PowerShell use `$env:HUMANOIT_PROJECTS="$HOME\Humanoit\Projects"`. The browser still needs one approved connection. Turn on **Remember this connection** so later headless runs reuse it.
 
-While no browser folder is connected, the editor lists, opens, saves and exports through Companion. A folder chosen in the browser always takes priority. `humanoit_inspect` reports the current one as `"projects":{"source":"companion","writable":true}`.
+While no browser folder is connected, the editor lists, opens, saves and exports through Companion. A folder chosen in the browser always takes priority. `humanoit_inspect` reports the current one as `"projects":{"source":"companion","writable":true}`. With `npm start` and no chosen folder, the source is `database`. Projects are then in SQLite, while exports, meshes and **Hairstyles** are files in `~/Humanoit/Projects`.
 
 This is off by default. When it is on, every editor you approve or already approved can list, read and save project files in that one folder, read its meshes and **Hairstyles**, and write new GLB exports. It cannot browse subfolders or replace an existing export. Companion never sends the folder’s path to the page.
 
@@ -158,7 +158,7 @@ For the official site, see [usage reporting](usage.md) for the persistent volume
 
 ## Build and verify
 
-Run `npm ci` and prepare the [private preview directory](packages.md#browser-preview). For a local preview, run `npm run build:web` followed by `npm run preview:web`. For features that need Companion, start `npm run companion` on the computer running the browser. Companion accepts HTTP on localhost or 127.0.0.1 at ports 5848, 5850 and 5872 by default. Keep port 5868 on loopback.
+Run `npm ci` and prepare the [private preview directory](packages.md#browser-preview). For a local preview, run `npm run build:web` followed by `npm run preview:web`. For features that need Companion, start `npm run companion` on the computer running the browser. Companion accepts HTTP on localhost or 127.0.0.1 at ports 3000–3009, 5848, 5850 and 5872 by default. Keep port 5868 on loopback.
 
 For a static container preview, run these commands from the repository root.
 

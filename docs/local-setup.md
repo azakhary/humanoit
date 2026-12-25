@@ -8,8 +8,9 @@ From the repository root, run:
 
 ```sh
 npm ci
+npm ci --prefix web
 npm run setup:local
-npm run dev
+npm start
 ```
 
 `npm run setup:local` does these steps:
@@ -18,10 +19,19 @@ npm run dev
 2. It shows a link to the [publisher terms](https://www.unrealengine.com/eula/unrealengine) and asks you to agree. The files include MetaHuman data from Epic Games. It downloads nothing until you agree.
 3. It downloads the manifest from `https://humanoit.dev/character/manifest.json`.
 4. It downloads each file that the manifest lists and checks its SHA-256 hash and size. A file that fails the check is not saved.
-5. It writes `sha256.json` and `manifest.json`. The editor needs these two files.
-6. It sets `HUMANOIT_PREVIEW_HOME` in `.env.local`. Git ignores this file.
+5. It downloads and checks the library: the Lexi and Sora 05 faces, skin, hair, feet and tracking tools, about 51 MB. A failed library file only turns off its own feature.
+6. It writes `sha256.json` and `manifest.json`. The editor needs these two files.
+7. It sets `HUMANOIT_PREVIEW_HOME` in `.env.local`. Git ignores this file.
 
 The files come from `humanoit.dev`, the same source that the hosted editor uses. The download is about 83 MB. Run the command again at any time. It keeps each file that has a valid hash and downloads only the files that are missing or changed.
+
+## Address and saved projects
+
+`npm start` uses port 3000. If another app uses that port, it tries 3001, 3002 and so on up to 3009, then prints the address. Use `npm start -- --port=4000` to choose a port. Port 5850 must be free for the backend.
+
+With Rust installed, projects are saved in `~/Humanoit/Projects/humanoit.sqlite` and appear at every port. Set `HUMANOIT_DATABASE` to use another file. A deleted project can be restored with **Undo**. The backend erases it after 30 days.
+
+Browsers keep their own saves and folder permissions separately for each address. To move projects that you saved in the browser at port 5848, run `npm start -- --port=5848`, open each one and use **Save As**.
 
 ## Options
 
@@ -40,7 +50,7 @@ The directory must be outside the checkout. Its parent directory must exist.
 <home>/PrivateAssets/
   CharacterRuntime/   model.json, calibration.bin, five *.student files, sha256.json
   Materials/          foot.gz, lining.bin, makeup-*.gz files, manifest.json
-  Library/            optional, can be empty
+  Library/            faces, skins, hair and tools
 ```
 
 The editor rejects `CharacterRuntime` and `Materials` if they hold extra files. Do not put other files in these two folders.

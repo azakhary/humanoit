@@ -1,7 +1,7 @@
 import {applyLanguage,currentLanguage} from '../i18n/editor-locale.js'
 import {loadLocale} from '../i18n/locales.js'
 import {currentCompanion} from '../../platform/companion.js'
-import {pref,preference,savePreferences} from '../preferences.js'
+import {pref,preference,savePreferences} from '../preferences.ts'
 import {baseColor,studioTint,previewLayers} from '../../studio/base-layer.js'
 import {fillPipeline} from '../../studio/preview-pipelines.js'
 

@@ -25,21 +25,21 @@ export function nodePhase(state,node,now){
 }
 
 export const phases={
-  locked:{label:'Locked',color:'#645b54'},
-  ready:{label:'Ready',color:'#86bebf'},
-  handoff:{label:'Copy instructions',color:'#94bbff'},
-  copied:{label:'Instructions copied',color:'#ff9f47'},
-  waiting:{label:'Waiting for agent',color:'#ff9f47'},
-  queued:{label:'Queued',color:'#ffb869'},
-  inactive:{label:'No recent update',color:'#aca8a4'},
-  working:{label:'In progress',color:'#59a9ff'},
+  locked:{label:'Locked',color:'#797388'},
+  ready:{label:'Ready',color:'#bc89f6'},
+  handoff:{label:'Copy instructions',color:'#979afa'},
+  copied:{label:'Instructions copied',color:'#f38291'},
+  waiting:{label:'Waiting for agent',color:'#f38291'},
+  queued:{label:'Queued',color:'#f7a4ac'},
+  inactive:{label:'No recent update',color:'#c8b5c3'},
+  working:{label:'In progress',color:'#979afa'},
   review:{label:'Needs review',color:'#ffd363'},
-  paused:{label:'Paused',color:'#c6a4ff'},
-  rejected:{label:'Rejected',color:'#ff7870'},
-  error:{label:'Needs attention',color:'#ff8077'},
-  acceptedDraft:{label:'Draft accepted',color:'#ffb869'},
-  approved:{label:'Approved',color:'#76d7a0'},
-  done:{label:'Complete',color:'#76d7a0'}
+  paused:{label:'Paused',color:'#a4a9e8'},
+  rejected:{label:'Rejected',color:'#f05a75'},
+  error:{label:'Needs attention',color:'#f05a75'},
+  acceptedDraft:{label:'Draft accepted',color:'#f7a4ac'},
+  approved:{label:'Approved',color:'#d0acfe'},
+  done:{label:'Complete',color:'#d0acfe'}
 }
 
 // Keep the blocker visible even in Fit all, where the card text is hidden.

@@ -1,5 +1,5 @@
-import {propertyReadout} from '../app/inspector.js'
-import {div,toggle} from '../app/ui.js'
+import {propertyReadout} from '../app/inspector.ts'
+import {div,toggle} from '../app/ui.ts'
 import {surfaceFamily} from './definitions.js'
 import {fabrics} from './wardrobe.js'
 

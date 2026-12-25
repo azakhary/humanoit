@@ -1,5 +1,5 @@
 import {exportTextureSize} from './settings-controls.mjs'
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises'
 import {unzipSync} from 'fflate'
 import assert from 'node:assert/strict'

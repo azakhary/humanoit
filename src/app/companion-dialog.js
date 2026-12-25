@@ -1,5 +1,5 @@
 import {sourceText} from './i18n/editor-locale.js'
-import {attr,button,div,h,icon,info,span,toggle,tool} from './ui.js'
+import {attr,button,div,h,icon,info,span,toggle,tool} from './ui.ts'
 import {installInstructions} from '../platform/web/install-instructions.js'
 import {editorFileSize} from './editor-file-size.js'
 import {accessNotice} from './companion-access.js'

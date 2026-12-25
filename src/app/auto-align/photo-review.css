@@ -2,7 +2,7 @@
 .photo-fit-window .modal-main{min-width:0;grid-template-columns:minmax(0,1fr)}
 .photo-fit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .photo-fit-panel{display:grid;gap:8px;justify-items:center;font-size:12px}
-.photo-fit-panel canvas{display:block;width:100%;max-height:54dvh;object-fit:contain;border-radius:6px}
+.photo-fit-panel canvas{display:block;width:100%;max-height:54dvh;object-fit:contain;border-radius:0}
 .photo-fit-layers{display:flex;align-items:center;justify-content:center;gap:10px 24px;flex-wrap:wrap}
 .photo-fit-layers .hint{margin:0}
 .photo-fit-window .modal-bottom{margin-top:0}

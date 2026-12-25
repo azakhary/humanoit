@@ -1,5 +1,5 @@
 import pkg from '../../package.json' with {type:'json'}
-import {attr,div,h,span,tool,toggle} from './ui.js'
+import {attr,div,h,span,tool,toggle} from './ui.ts'
 import {usagePreference,setUsagePreference} from '../platform/web/usage.js'
 
 export function showAbout(){

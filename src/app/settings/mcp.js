@@ -1,6 +1,6 @@
 import {web} from '../../platform/host.js'
 import {mcpLauncher} from '../../platform/companion.js'
-import {attr,button,div,h,icon,info,span,toggle} from '../ui.js'
+import {attr,button,div,h,icon,info,span,toggle} from '../ui.ts'
 
 const skillURL='https://github.com/azakhary/humanoit/blob/dev/mcp/SKILL.md'
 

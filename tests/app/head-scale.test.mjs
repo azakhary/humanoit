@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {headScaleRange,fittedHeadScale} from '../../src/head/scale.js'
-import {preference,setPref} from '../../src/app/preferences.js'
+import {preference,setPref} from '../../src/app/preferences.ts'
 
 test('head scale is limited by default and unlocking is a local preference',t=>{
   const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage')

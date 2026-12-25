@@ -3,8 +3,8 @@ import {athleticKey} from '../epic/definition.js'
 import {blendSources} from '../head/operations.js'
 import {readStroke} from '../head/strokes.js'
 import {isRigged} from '../rig/schema.js'
-import {propertyNumber,propertyReadout} from './inspector.js'
-import {div,fmt,info,titleRow,toggle} from './ui.js'
+import {propertyNumber,propertyReadout} from './inspector.ts'
+import {div,fmt,info,titleRow,toggle} from './ui.ts'
 
 export function blendProperties(key,title,read){
   return {key,title,icon:'Blend',render(watch){

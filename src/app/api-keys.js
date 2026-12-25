@@ -1,6 +1,6 @@
 import {web} from '../platform/host.js'
 import {companionEnabled,ensureCompanion,localFetch} from '../platform/companion.js'
-import {attr,button,div,h,info,span,toggle} from './ui.js'
+import {attr,button,div,h,info,span,toggle} from './ui.ts'
 
 async function request(changes){
   const response=await localFetch('keys','/api/humanoit/keys',{

@@ -1,5 +1,5 @@
 import {bindSupport,solveSupports,supportError} from '../posing/support-lock.js'
-import {attr,button,div,h,info,section,select,row} from './ui.js'
+import {attr,button,div,h,info,section,select,row} from './ui.ts'
 
 const limbs=['hand','calf','foot'].flatMap(part=>['l','r'].map(side=>[
   part+'_'+side,(side==='l'?'Left ':'Right ')+(part==='calf'?'knee':part)

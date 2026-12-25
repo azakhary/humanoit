@@ -6,7 +6,7 @@ import {accessoryPresets,addAccessory,addGarmentPreset,garmentPresets,presetRegi
 import {browserAccessories,installedAccessories} from '../content/accessory-library.js'
 import {communityAccessories} from '../app/community.js'
 import {accessoryEditor,accessoryThumbnail} from './accessory-editor.js'
-import {attr,button,choose,div,h,icon,info,pressed,readFile,section,select,span,titleRow,tool} from '../app/ui.js'
+import {attr,button,choose,div,h,icon,info,pressed,readFile,section,select,span,titleRow,tool} from '../app/ui.ts'
 import {addGarment,createWardrobe,duplicateGarment,fabrics,moveGarment,removeGarment,
   resetRegion,selectedGarment,setFabric,templates} from './wardrobe.js'
 import {applyZfab} from './wardrobe-zfab.js'
@@ -363,7 +363,7 @@ function inspection(ctx,item,key,test){
     showLegend()
     for(const b of map.children)pressed(b,b.dataset.id===v)
   })
-  for(const button of map.children)button.setAttribute('aria-label',button.textContent+' overlay')
+  for(const {firstElementChild:button} of map.children)button.setAttribute('aria-label',button.textContent+' overlay')
   const stretch=span(''),damage=span('')
   const stats=div('split garment-stats',stretch,damage)
   const refresh=()=>{

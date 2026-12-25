@@ -1,4 +1,4 @@
-import {attr,button,div,h,info,span,titleRow,tool} from '../app/ui.js'
+import {attr,button,div,h,info,span,titleRow,tool} from '../app/ui.ts'
 import {nightLooks} from '../content/night.js'
 import {makeLook} from './atelier.js'
 import {thumbnail} from '../app/photo.js'

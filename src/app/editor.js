@@ -31,6 +31,7 @@ import {dynamics,isLab} from './dynamics.js'
 import {footLift} from './foot-lift.js'
 import {motionPlayback} from './motion.js'
 import './editor.css'
+import {watchContext} from './webgl.js'
 import {createStage} from '../studio/stage.js'
 import {cameraTools} from '../studio/view.js'
 import {creatorCamera} from '../studio/optics.js'
@@ -38,15 +39,15 @@ import {profileNames,qualitySet} from '../studio/quality.js'
 import {overlay} from './overlay.js'
 import {startPrecision} from './precision-panel.js'
 import {rangeDialog} from './range-report.js'
-import {shell,pages,libraryOverlay} from './shell.js'
+import {shell,pages,libraryOverlay} from './shell.ts'
 import {project} from './models.js'
 import {normalizeProject,lastSavedProject,rememberSavedProject,legacyDraft,listProjects,saveProject,saveOutfit,removeProject,saveAsset,readProject,needsPrivateCopy,labelOf,bundle,projectFilename} from './storage.js'
 import {bindRuntime,engineFor,openPreset,stateFor} from './runtime.js'
 import {editorSession} from '../automation/session.js'
 import {projectWorkspace,previousWorkspace,readWorkspaceProject} from './projects.js'
-import {bindDialogs} from './dialogs.js'
-import {h,span,button,$,readFile,download,slug} from './ui.js'
-import {preference} from './preferences.js'
+import {bindDialogs} from './dialogs.ts'
+import {h,span,button,$,readFile,download,slug} from './ui.ts'
+import {preference} from './preferences.ts'
 import {capture,thumbnail} from './photo.js'
 import {freeze,sameValue} from './snapshots.js'
 
@@ -331,6 +332,11 @@ const ctx={
       ctx.eyes.set('off')
       ctx.view?.dispose();ctx.guides?.dispose();ctx.stage?.dispose()
       ctx.stage=await createStage(ctx.dom.host,ctx.runtime.root,{panOnDrag:true})
+      watchContext(ctx.stage.renderer.domElement,{
+        lost:()=>ctx.notify('The graphics driver was reset. Restoring the view…',true),
+        restored:()=>{ctx.stage.render();ctx.notify('The view is back.')},
+        failed:()=>ctx.notify('The view could not be restored. Save the project, then reload the page.',true)
+      })
       ctx.dom.diagnostics.attach()
       ctx.dom.references.attach()
       ctx.view=cameraTools(ctx.stage,ctx.dom.host)
@@ -932,7 +938,7 @@ export async function start(choice){
     advance(85,'Preparing viewport…')
     // Keep the loader mounted outside the shell while it replaces the preview.
     document.body.append(loading)
-    ctx.newHuman=()=>import('../wizard/Wizard.jsx').then(({showWizard})=>showWizard(ctx))
+    ctx.newHuman=()=>import('../wizard/Wizard.tsx').then(({showWizard})=>showWizard(ctx))
       .catch(error=>ctx.notify(moduleFailure(error)??error.message,true))
     ctx.dom=shell(ctx)
     ctx.dom.root.inert=true

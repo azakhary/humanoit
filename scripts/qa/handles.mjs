@@ -1,6 +1,6 @@
 // Drive the transform UI. Calculate expected values independently from
 // the browser's camera matrices and the coordinates of actual pointer events.
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import {mkdir,writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import * as T from 'three'

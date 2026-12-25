@@ -1,5 +1,5 @@
 // Exercise the visible state menu and independent component importer.
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import {mkdir,writeFile,readFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'

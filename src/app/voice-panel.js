@@ -1,5 +1,5 @@
 import {ensureCompanion,localFetch} from '../platform/companion.js'
-import {attr,button,div,download,h,icon,info,pressed,readFile,select,slug,span,titleRow,toggle,tool} from './ui.js'
+import {attr,button,div,download,h,icon,info,pressed,readFile,select,slug,span,titleRow,toggle,tool} from './ui.ts'
 import {getAsset,saveAsset} from './storage.js'
 import {readVoice,voiceSlot,voiceRate,voiceFps,maxVoiceBytes,maxVoiceSeconds,waveform} from '../motion/voice.js'
 import {performanceFps,performanceSlot,readPerformance} from '../motion/performance-take.js'

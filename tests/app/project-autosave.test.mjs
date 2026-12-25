@@ -21,7 +21,7 @@ const result=await build({
       photo:'export const thumbnail=()=>"thumb"',
       export:'export let exportAsset'
     }
-    build.onResolve({filter:/\.js$/},({path})=>{
+    build.onResolve({filter:/\.[jt]s$/},({path})=>{
       const key=path.split('/').at(-1).slice(0,-3)
       if(Object.hasOwn(mocks,key))return {namespace:'fixture',path:key}
     })

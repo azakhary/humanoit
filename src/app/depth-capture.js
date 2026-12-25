@@ -1,4 +1,4 @@
-import {attr,button,div,h,info,span} from './ui.js'
+import {attr,button,div,h,info,span} from './ui.ts'
 import {depthActions,openDepth} from '../motion/depth-sequence.js'
 import {depthTracker} from '../motion/depth-tracker.js'
 

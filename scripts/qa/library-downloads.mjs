@@ -1,5 +1,5 @@
 // Run against a private Petite preview. A fresh browser context owns the cache.
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import assert from 'node:assert/strict'
 import files from '../../services/pack-files.json' with {type:'json'}
 import {libraryItems} from '../../services/content-catalog.mjs'

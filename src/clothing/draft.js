@@ -1,5 +1,5 @@
-import {createElement,PenTool,Spline,Tangent,MousePointer2,Scissors,Pin,FlipHorizontal2} from 'lucide'
-import {div,span,h,attr,tool,button,clamp,pressed} from '../app/ui.js'
+import {drawIcon} from '../app/icons.ts'
+import {div,span,h,attr,tool,button,clamp,pressed} from '../app/ui.ts'
 import {attachmentPoints} from './pattern-tacks.js'
 import {validatePattern,sampleEdge,edgeLength,mirrorPanel,splitEdge,removePoint,cutPanel} from './pattern.js'
 import {panelBounds,transformPanel,edgeParameter,setLength,seamLength,nextPanelId,dropPanel,reversedSeam} from './draft-tools.js'
@@ -8,13 +8,13 @@ import './draft.css'
 
 const find=(pattern,id)=>pattern.panels.find(p=>p.id===id)
 const buttons=[
-  ['edit','Edit',MousePointer2,'Move points, edges and panels. Double-click an edge to add a point.'],
-  ['draw','Draw',PenTool,'Place points, then click the first point to close.'],
-  ['curve','Curve',Tangent,'Drag an edge to bend it. Use the control handle to adjust.'],
-  ['cut','Cut',Scissors,'Click two places on the outline of one panel.'],
-  ['sew','Sew',Spline,'Choose the first edge of a seam.'],
-  ['pin','Pin',Pin,'Click an edge to pin it, or inside a panel to add a pin.'],
-  ['mirror','Mirror',FlipHorizontal2,'Create a mirrored copy of the selected panel.']
+  ['edit','Edit','MousePointer2','Move points, edges and panels. Double-click an edge to add a point.'],
+  ['draw','Draw','PenTool','Place points, then click the first point to close.'],
+  ['curve','Curve','Tangent','Drag an edge to bend it. Use the control handle to adjust.'],
+  ['cut','Cut','Scissors','Click two places on the outline of one panel.'],
+  ['sew','Sew','Spline','Choose the first edge of a seam.'],
+  ['pin','Pin','Pin','Click an edge to pin it, or inside a panel to add a pin.'],
+  ['mirror','Mirror','FlipHorizontal2','Create a mirrored copy of the selected panel.']
 ]
 function num(label,value,aria,apply,min=-1e5,max=1e5){
   const input=attr(h('input'),{'aria-label':aria,type:'number',step:'any',min,max})
@@ -53,7 +53,7 @@ export function createDraft({host,onChange,onSelect=()=>{},onWidth=()=>{},onClos
   const commands=new Map()
   for(const [key,label,icon,tip] of buttons){
     const b=attr(button(label,()=>key==='mirror'?mirror():activate(key),'','',tip),{'aria-label':label})
-    b.prepend(createElement(icon,{width:14,height:14,'stroke-width':1.8,'aria-hidden':'true'}))
+    b.prepend(drawIcon(icon,14))
     toolbar.append(b);commands.set(key,b)
   }
   const report=px=>{if(px!==sentWidth){sentWidth=px;onWidth(px)}}

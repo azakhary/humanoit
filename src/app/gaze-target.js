@@ -1,7 +1,7 @@
 import {Vector3} from 'three'
 import {gazeFrame,gazeAt,binocularGaze,writeGaze} from '../posing/gaze-target.js'
 import {activePipeline} from '../studio/preview-pipelines.js'
-import {attr,button,div,h,info,section} from './ui.js'
+import {attr,button,div,h,info,section} from './ui.ts'
 
 function targetGaze(model,point,look){
   return look.faceFidelity===true&&!(look.animeFace&&activePipeline(look).id==='anime')?

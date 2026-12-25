@@ -1,4 +1,4 @@
-import {chromium} from 'playwright-core'
+import {chromium} from '../qa/browser.mjs'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 const url=process.env.URL||'http://127.0.0.1:5848/'

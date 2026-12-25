@@ -1,6 +1,6 @@
 // UI controls drive the player. Inspecting positions and inter-frame timing
 // does not write to the editor or drive its clock.
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import assert from 'node:assert/strict'
 import {mkdir,writeFile} from 'node:fs/promises'
 import {clips} from '../../src/motion/clip.js'

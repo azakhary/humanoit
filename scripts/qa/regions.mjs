@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import {mkdir,writeFile} from 'node:fs/promises'
 const port=process.env.PORT||5848,root='http://127.0.0.1:'+port+'/'
 const out='output/qa/regions-'+port+'/'

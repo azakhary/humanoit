@@ -1,6 +1,6 @@
 import {saveSettings} from './settings-controls.mjs'
 // Exercise the actual Body toolbar and slider in a temporary browser profile.
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import assert from 'node:assert/strict'
 const browser=await chromium.launch({channel:'chrome'})
 try{

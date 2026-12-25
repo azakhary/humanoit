@@ -1,4 +1,4 @@
-import {attr,button,div,h,info,pressed,span,toggle} from '../app/ui.js'
+import {attr,button,div,h,info,pressed,span,toggle} from '../app/ui.ts'
 import {getAsset} from '../app/storage.js'
 import {inheritSource} from '../studio/material-slots.js'
 import {isRigged} from '../rig/schema.js'

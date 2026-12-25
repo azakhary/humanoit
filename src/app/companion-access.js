@@ -1,4 +1,4 @@
-import {attr,button,div,h,icon,span} from './ui.js'
+import {attr,button,div,h,icon,span} from './ui.ts'
 
 // The same instructions stay available inside a modal and above an open
 // workspace. The browser owns its prompt and site controls.

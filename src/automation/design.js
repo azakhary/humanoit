@@ -1,5 +1,5 @@
 import {CommandError} from './errors.js'
-import {preference} from '../app/preferences.js'
+import {preference} from '../app/preferences.ts'
 import {saveAsset} from '../app/storage.js'
 import {setHairStyle} from '../hair-studio/library.js'
 import {authorHair} from '../hair-studio/author.js'

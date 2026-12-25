@@ -1,6 +1,6 @@
 import {blocksRigEdit} from '../rig/schema.js'
-import {button,div,fmt,info,titleRow,toggle} from './ui.js'
-import {propertyNumber,propertyReadout} from './inspector.js'
+import {button,div,fmt,info,titleRow,toggle} from './ui.ts'
+import {propertyNumber,propertyReadout} from './inspector.ts'
 
 // Only opt in bindings that resolve their target from the current state.
 // A tool can be unmounted while a control is still being inspected.

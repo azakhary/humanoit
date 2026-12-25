@@ -1,4 +1,4 @@
-import {attr,button,choose,div,info,pressed,readFile,section,slider,span,tool} from '../app/ui.js'
+import {attr,button,choose,div,info,pressed,readFile,section,slider,span,tool} from '../app/ui.ts'
 import './reference.css'
 
 // Each open document keeps its own origin object across undo, save and tab

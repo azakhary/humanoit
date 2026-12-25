@@ -7,6 +7,7 @@ import {homedir} from 'node:os'
 import {basename,join,resolve,sep} from 'node:path'
 import {createInterface} from 'node:readline/promises'
 import {fileURLToPath} from 'node:url'
+import {webObjects} from '../services/feature-objects.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const defaultSource='https://humanoit.dev/character'
@@ -114,6 +115,28 @@ export async function install({home,source=defaultSource,request=fetch,log=conso
   await mkdir(join(home,'PrivateAssets','Library'),{recursive:true})
 }
 
+// Faces, skins, hairstyles, feet and landmark models used by the browser
+// editor. A missing optional file only disables its own feature.
+export async function installLibrary({home,source=defaultSource,objects=webObjects,request=fetch,log=console.log}){
+  const dir=join(home,'PrivateAssets','Library'),base=source.replace(/\/character$/,'/library')
+  await mkdir(dir,{recursive:true})
+  const queue=[...objects.values()],failed=[]
+  async function next(){
+    for(let entry;entry=queue.shift();){
+      const path=join(dir,entry.sha256),name='Library/'+entry.sha256.slice(0,12)
+      if(await current(path,entry)){log('Kept     '+name);continue}
+      try{
+        const bytes=await fetchBytes(base,{...entry,name},request)
+        await writeFile(path+'.part',bytes)
+        await rename(path+'.part',path)
+        log('Saved    '+name)
+      }catch(error){failed.push(name);log('Skipped  '+name+'. '+error.message)}
+    }
+  }
+  await Promise.all(Array.from({length:4},next))
+  return failed
+}
+
 export async function writeEnv(home,envPath=join(root,'.env.local')){
   const old=await readFile(envPath,'utf8').catch(()=>'')
   await writeFile(envPath,setEnvValue(old,'HUMANOIT_PREVIEW_HOME',home))
@@ -150,8 +173,10 @@ async function main(){
   console.log('Source: '+source+'\nTarget: '+home)
   await confirmTerms({accepted:args.acceptTerms,ask:process.stdin.isTTY?question:null})
   await install({home,source})
+  const failed=await installLibrary({home,source})
+  if(failed.length)console.log('\n'+failed.length+' optional library files were not downloaded. Run this command again to retry.')
   await writeEnv(home)
-  console.log('\nSet HUMANOIT_PREVIEW_HOME in .env.local.\nDONE. Run: npm run dev')
+  console.log('\nSet HUMANOIT_PREVIEW_HOME in .env.local.\nDONE. Run: npm start')
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url))main().catch(error=>{

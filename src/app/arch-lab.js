@@ -1,7 +1,7 @@
 import {solveArch} from '../dynamics/arch-load.js'
 import {archFoot} from '../extremities/arch-foot.js'
 import {archView} from './arch-view.js'
-import {attr,button,div,h,pressed,span} from './ui.js'
+import {attr,button,div,h,pressed,span} from './ui.ts'
 import './calf-lab.css'
 import './arch-lab.css'
 

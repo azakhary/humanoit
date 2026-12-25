@@ -1,7 +1,7 @@
 // Run against npm run dev:backend. Disposable browser, no paid requests,
 // simulated project storage, synthetic references and response sheets.
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import {resolve} from 'node:path'
 import {createBridge} from '../../mcp/bridge.mjs'
 import {previewSlots} from '../../src/wizard/model.js'

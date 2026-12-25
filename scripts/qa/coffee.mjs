@@ -9,7 +9,7 @@ import {webServer} from '../../deploy/web.mjs'
 const checkout='https://checkout.stripe.com/test'
 const {outputFiles}=await build({
   stdin:{resolveDir:process.cwd(),contents:`
-    import {coffeeButton} from './src/app/nixie/coffee.js'
+    import {coffeeButton} from './src/app/nixie/coffee.ts'
     document.body.append(coffeeButton())
   `},
   bundle:true,write:false,format:'esm',loader:{'.css':'empty'},define:{'import.meta.env':'{"MODE":"web"}'}

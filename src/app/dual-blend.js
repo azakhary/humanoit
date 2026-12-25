@@ -4,7 +4,7 @@
 import {commitBlend,setFaceBlend} from '../head/operations.js'
 import {isRigged} from '../rig/schema.js'
 import {labelOf} from './storage.js'
-import {button} from './ui.js'
+import {button} from './ui.ts'
 const clone=structuredClone
 export const canPair=(ctx,keys)=>ctx.s.engine==='epic'&&!ctx.fixed&&!isRigged(ctx.s)&&keys?.length>0&&
   keys.length<=3&&keys.every(id=>ctx.library.get(id)?.kind==='preset'&&ctx.body.head?.nativePresets[id])

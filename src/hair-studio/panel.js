@@ -1,4 +1,4 @@
-import {div,h,button,info,titleRow,choose,slider,picker,select,row,toggle,section,readFile,attr} from '../app/ui.js'
+import {div,h,button,info,titleRow,choose,slider,picker,select,row,toggle,section,readFile,attr} from '../app/ui.ts'
 import {saveAsset} from '../app/storage.js'
 import {settings,regions,stride,defaultAccent} from './curves.js'
 import {detailDefaults} from './strand-detail.js'

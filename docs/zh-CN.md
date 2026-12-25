@@ -4,14 +4,14 @@
 
 ## 本地运行
 
-使用 Node.js 22.12 或更高版本。先按[浏览器预览说明](packages.md#browser-preview)准备私有资源目录，在仓库根目录的 `.env.local` 文件中将 `HUMANOIT_PREVIEW_HOME` 设为该目录的绝对路径。请将私有资源保存在仓库之外。然后在仓库根目录运行以下命令。
+使用 Node.js 22.18 或更高版本。先按[浏览器预览说明](packages.md#browser-preview)准备私有资源目录，在仓库根目录的 `.env.local` 文件中将 `HUMANOIT_PREVIEW_HOME` 设为该目录的绝对路径。请将私有资源保存在仓库之外。然后在仓库根目录运行以下命令。
 
 ```sh
 npm ci
 npm run dev
 ```
 
-用桌面版 Chrome 或 Edge 打开[本地编辑器](http://localhost:5848/)，点击 **New Project**。浏览器首次使用时将下载约 83 MB 的角色数据。浏览器预览无需安装 Companion。布料模拟等本地工具需要另行[设置 Companion](companion.md#optional-models-and-solvers)。
+用桌面版 Chrome 或 Edge 打开[本地编辑器](http://localhost:3000/)，点击 **New character**。浏览器首次使用时将下载约 83 MB 的角色数据。浏览器预览无需安装 Companion。布料模拟等本地工具需要另行[设置 Companion](companion.md#optional-models-and-solvers)。
 
 ## 快速试用
 

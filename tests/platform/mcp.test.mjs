@@ -47,6 +47,10 @@ test('commands expose a bounded snapshot, reject hidden capabilities and respect
   const inspect=()=>runEditorCommand(ctx,'inspect','humanoit_inspect',{})
   const change=args=>runEditorCommand(ctx,'control','humanoit_set_hair_color',args)
   assert.deepEqual(inspect(),{access:'inspect',panel:'Body',busy:false,engine:'epic',hairColor:'#ff0011',garments:[]})
+  for(const source of ['browser','companion','database','local',null]){
+    const projects={source,writable:!!source}
+    assert.deepEqual(runEditorCommand({...ctx,files:{projectsAccess:projects}},'inspect','humanoit_inspect',{}).projects,projects)
+  }
   assert.throws(()=>runEditorCommand(ctx,'inspect','humanoit_open_panel',{panel:'Hair'}),/Inspect only/)
   assert.throws(()=>runEditorCommand(ctx,'control','constructor',{}),/Unknown/)
   assert.throws(()=>runEditorCommand(ctx,'control','humanoit_open_panel',{panel:'Settings'}),/Invalid/)

@@ -6,7 +6,7 @@ import './conform.css'
 import {slots} from '../conform/topology.js'
 import {readGeometry} from '../conform/geometry.js'
 import {preparePart,inferSlot,commitConform,neutralFrame} from '../conform/apply.js'
-import {attr,div,span,icon,button,tool,toggle,select,info,readFile,download,slug,fmt} from './ui.js'
+import {attr,div,span,icon,button,tool,toggle,select,info,readFile,download,slug,fmt} from './ui.ts'
 
 const fmtCount=n=>n.toLocaleString('en-US')
 const waitPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))

@@ -54,7 +54,7 @@ async function checkLibrary(){
   await search.fill('test')
   await collapse.click()
   assert(await presets.isVisible()&&await search.isHidden())
-  assert(await width('.gallery')<80&&await width('.stage')>stage)
+  assert(await width('.gallery')<=await width('.library-rail')+2&&await width('.stage')>stage)
   assert(await loc('.left-grip').isHidden())
   await shot('library-collapsed')
   await presets.click()

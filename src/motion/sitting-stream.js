@@ -36,7 +36,7 @@ export async function streamSitting(input){
   const store=sittingCache(key,rig?'L1-support:'+await previewHairKey(input,key):undefined)
   const stored=await store.coverage(input.fullTake)
   if(input.rebuild)stored.clear()
-  const room=Math.min(store.limit,store.reusable+await store.room())
+  const room=await store.room()
   let fullTake=!!input.fullTake
   function coverage(){
     const bytes=[...stored.values()].reduce((a,b)=>a+b,0)
@@ -45,7 +45,6 @@ export async function streamSitting(input){
   }
   function fallback(){
     if(!fullTake)return
-    if(take&&!feet)throw Error('The whole animation could not be cached. Free browser storage or choose a shorter take.')
     fullTake=false
     self.postMessage({uncached:true})
   }

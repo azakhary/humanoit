@@ -1,7 +1,7 @@
 // The source portrait is rendered on demand in a disposable editor.
 // Requires the local Creator and face landmark packages.
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 import {isolate,loopbackOrigin} from '../fit/drawing.mjs'
 
 const origin=loopbackOrigin(process.env.HUMANOIT_URL)

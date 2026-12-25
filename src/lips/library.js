@@ -1,4 +1,4 @@
-import {attr,button,choose,div,h,info,pressed,span,titleRow,toggle,tool} from '../app/ui.js'
+import {attr,button,choose,div,h,info,pressed,span,titleRow,toggle,tool} from '../app/ui.ts'
 import {listLipPresets,maxLipPresets,saveLipPreset,removeLipPreset} from '../app/storage.js'
 import {captureLipPreset,applyLipPreset,checkedLipPreset,matchesLipPreset} from './recipe.js'
 import './library.css'
@@ -90,7 +90,7 @@ export function lipLibrary(ctx){
             if(available())fill(entries.filter(r=>r.id!==row.id))
           }
         }catch(e){ctx.error(e)}
-      }]
+      },'','danger']
     ]),'lip-library-menu')
     return div('lip-library-card',pick,menu)
   }

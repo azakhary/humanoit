@@ -1,4 +1,8 @@
 import {startUsage} from './platform/web/usage.js'
+import {installPageMenu} from './app/controls/page-menu.ts'
+import {installSelects} from './app/controls/select.ts'
+import {webglMessage,webglProblem} from './app/webgl.js'
+import './app/controls/theme.css'
 
 // Load the character before evaluating workspace modules that depend on it.
 const entries={
@@ -8,6 +12,12 @@ const entries={
   face:()=>import('./precision/studio.js')
 }
 async function start(){
+  if(webglProblem()){
+    document.querySelector('#app').replaceChildren(webglMessage())
+    return
+  }
+  installPageMenu()
+  installSelects()
   const entry=document.querySelector('#app[data-entry]').dataset.entry
   if(entry==='editor'){
     const {initLocale}=await import('./app/i18n/editor-locale.js')
@@ -36,6 +46,9 @@ async function start(){
     if(returned||home&&!location.search){
       const {welcome}=await import('./app/welcome.js')
       choice=await welcome(coffee==='thanks')
+    }else if(web){
+      const {arrive}=await import('./platform/web/handoff.js')
+      choice=await arrive().catch(()=>undefined)
     }
     // Reload during engine startup must still point to the selected file.
     // Never serialize an external file or a thumbnail into history.

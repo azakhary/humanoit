@@ -15,7 +15,7 @@ import {routines} from '../motion/routines.js'
 import {previewJobs} from '../motion/preview-jobs.js'
 import {openPreview,previewIndex} from '../motion/preview-cache.js'
 import {liveRoutine} from '../motion/preview-live.js'
-import {attr,div,span,h} from './ui.js'
+import {attr,div,span,h} from './ui.ts'
 
 // Only simulation inputs matter. Camera, viewport materials, lighting,
 // hair visibility and other display-only changes can use the same bake.

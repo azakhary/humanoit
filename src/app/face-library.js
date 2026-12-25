@@ -1,5 +1,5 @@
 import {directLibrary,readLibraryObject} from '../platform/library-cache.js'
-import {attr,button,choose,div,h,icon,info,pressed,span,titleRow,toggle,tool} from './ui.js'
+import {attr,button,choose,div,h,icon,info,pressed,span,titleRow,toggle,tool} from './ui.ts'
 import {stateFor} from './runtime.js'
 import {captureFace,useFace,sameFace,presetCards,selectedFace,setFaceIdentity} from './face-recipe.js'
 import {faceCards} from '../head/catalog.js'
@@ -153,7 +153,7 @@ export function faceLibrary(ctx){
           if(local)projectEdit(rows.filter(x=>x.id!==row.id))
           else{await removeFace(row.id);if(list.isConnected)ctx.panel(true)}
         }catch(e){ctx.error(e)}
-      }]
+      },'','danger']
     ]
   }
   let cards=[]

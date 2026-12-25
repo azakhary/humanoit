@@ -53,7 +53,7 @@ import {defaultRanges} from '../epic/ranges.js'
 import {legacyDetail} from '../survey/legacy.js'
 import {validateSections} from '../survey/sections.js'
 import {mergeSections} from './section-editor.js'
-import {clamp,slug} from './ui.js'
+import {clamp,slug} from './ui.ts'
 import {unzipSync,zipSync,strToU8,strFromU8} from 'fflate'
 
 const current='forma.current.v4'
@@ -380,7 +380,7 @@ export function lastSavedProject(records){
 export function rememberSavedProject(id){
   try{localStorage.setItem(selection,JSON.stringify(id||''))}catch{}
 }
-export {pref,setPref} from './preferences.js'
+export {pref,setPref} from './preferences.ts'
 function copyRecent(assets,from,id){
   const rows=assets.getAll(recentRange(from))
   rows.onsuccess=()=>{

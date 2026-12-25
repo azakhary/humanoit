@@ -20,7 +20,7 @@ import {garmentPreview} from './tailored.js'
 import {Vector3} from 'three'
 import {createDraft} from './draft.js'
 import {addGarment,createWardrobe,editRegion,normalizeWardrobe,packWardrobe,selectedGarment,syncRegions} from './wardrobe.js'
-import {attr,button,div,download,h,icon,pressed,readFile,slug,span} from '../app/ui.js'
+import {attr,button,div,download,h,icon,pressed,readFile,slug,span} from '../app/ui.ts'
 import {bindGarmentGestures} from './gestures.js'
 import './workspace.css'
 

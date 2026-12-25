@@ -2,7 +2,7 @@
 // Include live skin and GPU checks on a dev server with /editor.html?qa=1.
 // Run against an existing build. Save only to the disposable browser profile.
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 
 const url=new URL(process.argv[2]||process.env.HUMANOIT_URL||'http://127.0.0.1:5848/editor')
 assert.ok(['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&url.protocol==='http:')

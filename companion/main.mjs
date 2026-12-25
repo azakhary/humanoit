@@ -28,7 +28,8 @@ const projectsFolder=()=>process.env.HUMANOIT_PROJECTS?humanoitPaths().projects:
 const folderId=dir=>'companion-'+createHash('sha256').update(dir).digest('hex').slice(0,16)
 
 function origins(){
-  const allowed=[5850,5848,5872].flatMap(port=>['http://127.0.0.1:'+port,'http://localhost:'+port])
+  // npm start uses the first free port from 3000.
+  const allowed=[5850,5848,5872,...Array.from({length:10},(_,i)=>3000+i)].flatMap(port=>['http://127.0.0.1:'+port,'http://localhost:'+port])
   try{
     const config=JSON.parse(readFileSync(new URL('./origin.json',import.meta.url),'utf8'))
     allowed.push(config.origin)

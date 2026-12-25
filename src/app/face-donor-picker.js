@@ -2,7 +2,7 @@ import {faceDonor} from '../head/face-donor.js'
 import {facePackages,localFacePackages,installed} from '../content/character-library.js'
 import {listFaces} from './storage.js'
 import {resolveFace} from './face-library.js'
-import {attr,button,div,h,info,span,titleRow} from './ui.js'
+import {attr,button,div,h,info,span,titleRow} from './ui.ts'
 
 export function pickFaceDonor(ctx,apply){
   const state=ctx.s,region=ctx.marker

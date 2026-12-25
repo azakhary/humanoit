@@ -1,3 +1,4 @@
+import {icon} from '../app/ui.ts'
 import {fidelityControls,fidelitySettings} from '../portrait/fidelity-settings.js'
 import {download} from '../app/download.js'
 import {posedControls} from './posed-panel.js'
@@ -19,7 +20,7 @@ export function skinMotionControls(options){
     ${fields.map(c=>`<div class="sk-row" data-control="${c.id}">
       <div><label for="sk-${c.id}">${c.label}</label>
         <input type="number" aria-label="${c.label} value" min="${c.min}" max="${c.max}" step="1">
-        <span>%</span><button type="button" aria-label="Reset ${c.label}">↺</button>
+        <span>%</span><button type="button" aria-label="Reset ${c.label}">${icon('RotateCcw',13).outerHTML}</button>
       </div>
       <input type="range" id="sk-${c.id}" aria-label="${c.label}" min="${c.min}" max="${c.max}" step="1">
     </div>`).join('')}

@@ -1,5 +1,5 @@
 import {footTests} from '../motion/foot-tests.js'
-import {attr,button,div,h,pressed,span,titleRow,tool} from './ui.js'
+import {attr,button,div,h,pressed,span,titleRow,tool} from './ui.ts'
 import './foot-tests.css'
 
 export function footTestsPanel(ctx){

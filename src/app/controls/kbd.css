@@ -1,0 +1,3 @@
+[data-slot=kbd]{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border:1px solid var(--pg-border-2);background:var(--pg-raised);color:var(--pg-text-2);font:500 10.5px/1 var(--pg-interface-font);letter-spacing:0;user-select:none;pointer-events:none}
+[data-slot=kbd-group]{display:inline-flex;align-items:center;gap:3px;font:inherit}
+[data-slot=key-hint]{white-space:pre-wrap;color:var(--pg-text-2)}

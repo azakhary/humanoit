@@ -8,7 +8,7 @@ const hooks=registerHooks({load(url,ctx,next){
   if(url.endsWith('.css'))return {format:'module',source:'',shortCircuit:true}
   return next(url,ctx)
 }})
-const {bindDialogs}=await import('../../src/app/dialogs.js')
+const {bindDialogs}=await import('../../src/app/dialogs.ts')
 hooks.deregister()
 
 const recipe={version:1,groom:settings('waves'),color:'#502e27'}

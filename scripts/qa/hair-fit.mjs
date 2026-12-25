@@ -1,7 +1,7 @@
 // Run with the local dev:backend editor and installed character package.
 // Only synthetic locks are imported in a temporary browser profile.
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright-core'
+import {chromium} from './browser.mjs'
 
 const browser=await chromium.launch({channel:'chrome'})
 const page=await browser.newPage({viewport:{width:1450,height:980},reducedMotion:'reduce'})

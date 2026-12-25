@@ -1,4 +1,6 @@
-import {div,h,span} from './ui.js'
+import {keyHint} from './controls/kbd.ts'
+import {translate} from './i18n/engine.js'
+import {div,span} from './ui.ts'
 import './viewport-cursor.css'
 
 // OrbitControls swaps rotate and pan on Shift/Ctrl/Meta. The editor sets
@@ -71,7 +73,7 @@ export function viewportCursor(controls,ctx=null){
       if(paired||key==='Ctrl + Shift')return paired&&key==='Ctrl + Shift'
       return e.altKey&&key.startsWith('Alt')||e.shiftKey&&key.includes('Shift')||ctrl&&key.includes('Ctrl')
     }
-    hint.replaceChildren(...keys.map(([key,label])=>span(active(key,label)?'active':'',h('kbd','',key),label)))
+    hint.replaceChildren(...keys.map(([key,label])=>span(active(key,label)?'active':'',keyHint(translate(key)),label)))
   }
   root.addEventListener('pointerenter',e=>{
     if(e.pointerType==='touch')return

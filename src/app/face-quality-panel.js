@@ -1,4 +1,4 @@
-import {attr,button,choose,div,h,info,pressed,section,select,span,titleRow,tool} from './ui.js'
+import {attr,button,choose,div,h,info,pressed,section,select,span,titleRow,tool} from './ui.ts'
 import {faceCapabilities} from '../studio/face-capabilities.js'
 import {currentQuality} from '../studio/quality.js'
 import {applyFaceTier,boundSkinMaps,faceGeometry,faceTier,faceTiers} from '../studio/face-quality.js'

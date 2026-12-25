@@ -8,7 +8,7 @@
 .digit-widths .digit-value:hover{background:var(--soft);color:var(--strong)}
 .digit-widths .digit-ratio{text-align:center;font:12px var(--mono);color:var(--ink)}
 .digit-widths .hint{margin:6px 0 0}
-.digit-value{font:11.5px var(--mono);width:100%;min-width:0;height:27px;border:1px solid var(--line);border-radius:4px;background:var(--fill);color:var(--ink);padding:3px 2px;appearance:textfield;text-align:center}
+.digit-value{font:11.5px var(--mono);width:100%;min-width:0;height:27px;border:1px solid var(--line);border-radius:0;background:var(--fill);color:var(--ink);padding:3px 2px;appearance:textfield;text-align:center}
 .digit-value::-webkit-inner-spin-button,.digit-value::-webkit-outer-spin-button{appearance:none}
 .digit-value.readonly{background:transparent;border-color:transparent;color:var(--sub)}
 .digit-value.active{color:var(--strong);border-color:var(--accent);background:var(--soft)}
@@ -26,6 +26,6 @@
 .digit-nail-result{font-size:12px;line-height:1.5;color:var(--ink)}
 .digit-nail-result:empty{display:none}
 .digit-nail-result.overlap{color:var(--pg-danger)}
-.overlay .digit-path,.overlay .digit-sample{pointer-events:none;fill:none;stroke:#ffbb88;stroke-width:2;filter:drop-shadow(0 0 2px #261305a0)}
-.overlay .digit-path.right{stroke:#83d5ee}
-.overlay .digit-sample{fill:#fff;stroke:#38261c;stroke-width:1.25}
+.overlay .digit-path,.overlay .digit-sample{pointer-events:none;fill:none;stroke:#ffbb88;stroke-width:2;filter:drop-shadow(0 0 2px #1b1428a0)}
+.overlay .digit-path.right{stroke:#bdc1ff}
+.overlay .digit-sample{fill:#fff;stroke:#2d263c;stroke-width:1.25}

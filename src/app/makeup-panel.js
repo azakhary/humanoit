@@ -1,5 +1,5 @@
 import {Color} from 'three'
-import {div,h,span,button,tool,toggle,row,slider,section,pressed,attr,info} from './ui.js'
+import {div,h,span,button,tool,toggle,row,slider,section,pressed,attr,info} from './ui.ts'
 import {makeupTypes,makeupFor,checkedMakeup,namedMakeup,skinLinear,shiftFoundation,hasMakeup,concealerColor,concealerEnabled} from '../portrait/makeup.js'
 import {prepareMakeup,masksReady} from '../portrait/makeup-material.js'
 import './makeup-panel.css'

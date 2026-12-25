@@ -3,7 +3,7 @@ import {browMuscles} from '../../head/brow-muscles.js'
 import {browEnvelope,browStyle} from '../../portrait/brows.js'
 import {projector} from '../../portrait/attachment.js'
 import {step} from '../../precision/solve/step.js'
-import {readFile} from '../ui.js'
+import {readFile} from '../ui.ts'
 
 const muscles=browMuscles.map(([id])=>id)
 const sum=a=>a.reduce((s,x)=>s+x,0)
