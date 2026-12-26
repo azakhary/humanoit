@@ -44,7 +44,7 @@ export function integrationPages(changed){
     })
     const content=div('settings-keys',div('provider-state',enabled,info(help)),
       div('key-field',div('split',label,status),div('split',input,removeButton)),
-      div('provider-permissions',permissions),message,retry)
+      message,retry,div('provider-permissions',permissions))
     input.oninput=()=>{update();changed()}
     function update(){
       const active=flags[id+'Enabled'].checked
@@ -53,7 +53,9 @@ export function integrationPages(changed){
       removeButton.hidden=!saved?.[id]
       removeButton.textContent=remove?'Undo':'Remove'
       status.textContent=remove?'Remove on save':input.value.trim()?'Update on save':saved?.[id]?'Saved':saved?'Not set':''
-      input.placeholder=saved?.[id]?'Paste to replace':'Paste API key'
+      // While the field is locked, point to the action that unlocks it.
+      input.placeholder=!saved?(retry.hidden?'':retry.lastElementChild.textContent):
+        saved[id]?'Paste to replace':'Paste API key'
     }
     function show(text,canRetry=false){
       message.textContent=text

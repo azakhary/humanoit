@@ -1724,7 +1724,7 @@
   "Capture PNG": "截取 PNG",
   "Captured view": "已截取视图",
   "Chain": "链",
-  "Changing engines opens a new project. Undo to return to this one.": "切换引擎会打开一个新项目。撤销可返回当前项目。",
+  "Changing engines opens a new project. Select this project’s tab to return.": "切换引擎会打开一个新项目。选择当前项目的标签页即可返回。",
   "Character side": "角色侧",
   "Character surface": "角色表面",
   "Check access, active panel, hair and garment IDs and colors. No filenames or images.": "检查访问权限、当前面板、毛发与服装的 ID 和颜色。不含文件名或图像。",

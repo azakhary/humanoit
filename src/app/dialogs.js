@@ -169,7 +169,7 @@ export function bindDialogs(ctx){
       close()
       if(key!==ctx.s.engine)ctx.task('Preparing model…',()=>ctx.replace(stateFor(undefined,key),{newProject:true,tab:'Body',sub:'Params'}))
     }))
-    main.append(info('Changing engines opens a new project. Undo to return to this one.'))
+    main.append(info('Changing engines opens a new project. Select this project’s tab to return.'))
   }
   ctx.importPrecision=async json=>{
     if(ctx.s.engine!=='epic')throw Error('Open a MetaHuman body first.')
