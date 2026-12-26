@@ -21,6 +21,12 @@ export function translate(text){
   return result===key?text:text.replace(key,()=>result)
 }
 
+// Fold text for search. Lowercase alone breaks Turkish: "İris" gains a combining
+// dot and "Işık" turns into "işık", so neither matches what a person types.
+export function searchable(text){
+  return text.toLowerCase().replaceAll('\u0307','').replaceAll('ı','i')
+}
+
 // A composed label keeps no space between two Han characters: "拇趾" + " 亮度".
 function tidy(text){return text.replace(/(\p{Script=Han}) (?=\p{Script=Han})/gu,'$1')}
 
