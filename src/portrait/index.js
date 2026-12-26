@@ -6,7 +6,7 @@ import {inheritSource} from '../studio/material-slots.js'
 import {eyeKeys} from './eye-settings.js'
 import {periocular} from './periocular.js'
 import * as T from 'three'
-import {follower,sat} from './surface.js'
+import {follower,headSurface,sat,wornHead} from './surface.js'
 import {createAccents} from './accents.js'
 import {pigmentation} from './pigment.js'
 import {eyes} from './eyes.js'
@@ -23,11 +23,12 @@ import {browStyle} from './brows.js'
  * Both skin and hairColor are linear THREE.Color values.
  */
 export function createPortrait(data,closure,lashShadow){
+  data=headSurface(data)
   const group=new T.Group()
   group.name='Portrait'
-  const follow=follower(data.anchor,group)
-  const pigment=pigmentation(data.anchor)
-  const finish=createAccents(data.anchor,pigment)
+  const follow=follower(data.anchor,group,data.skull)
+  const lines=data.lids?.[1],pigment=pigmentation(data.anchor,lines)
+  const finish=createAccents(data.anchor,pigment,lines)
   const socket=periocular(data,finish)
   // The two faces share the same skull follower. Hair and Hair Studio
   // must stay on that follower when the illustrated face takes over.
@@ -46,7 +47,8 @@ export function createPortrait(data,closure,lashShadow){
     if(closure)closure.set(head?.raw[head.layout.blinkLeft]??0,head?.raw[head.layout.blinkRight]??0)
   }
   let current
-  function moveEyes(head,positions,pupil=0){
+  function moveEyes(face,skin,pupil=0){
+    const {head,positions}=wornHead(data,{head:face,positions:skin})
     follow(positions,head.anchor)
     setLids(head)
     beard(head,current.options,positions)
@@ -61,18 +63,18 @@ export function createPortrait(data,closure,lashShadow){
     // Small changes to the body frame score would regenerate every brow
     // strand and pigment mask. Keep the portrait style until release.
     const f=options.bodyEditing&&current?current.frame:sat(.5+.5*options.frame)
-    const head=m.head??m.rest?.head
-    follow(m.positions,head?.anchor)
+    const {head,positions}=wornHead(data,m)
+    follow(positions,head?.anchor)
     group.visible=options.mode!=='wire'
     setLids(head)
     current={frame:f,options,head}
     eye.update(f,options,head,m.preview?.pupil??0)
-    beard(head,options,m.positions)
+    beard(head,options,positions)
     groom.update(options)
-    articulate.update(head,options,m.positions)
+    articulate.update(head,options,positions)
     surfaces.update(head,options)
     const brow=browStyle(options,f,head?.brows)
-    attach(head,brow,m.preview?.scalp,m.positions)
+    attach(head,brow,m.preview?.scalp,positions)
     const fidelity=options.faceFidelity===true
     const lash=fidelity&&(head?.lashStyle==='none'||options[groomVisibility]?.lash===false)?0:1
     if(lashShadow)lashShadow.value=lash
@@ -85,8 +87,8 @@ export function createPortrait(data,closure,lashShadow){
     if(!current)return socket.tint.slice()
     const {frame,options,head}=current
     const clean={...options,browDensity:0,browFill:0,faceFidelity:true}
-    const base=pigmentation(data.anchor)
-    const accents=createAccents(data.anchor,base)
+    const base=pigmentation(data.anchor,lines)
+    const accents=createAccents(data.anchor,base,lines)
     const skin=periocular(data,accents)
     base.update(frame,clean.hair,0,0,true)
     accents.update(clean,true,browStyle(clean,frame,head?.brows))

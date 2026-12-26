@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {headSkin,placed} from '../head/places.js'
+import {hasFigure} from '../app/bodies.js'
 import {clamp} from '../math/mesh.js'
 import {footwear} from './floor.js'
 
@@ -93,11 +95,11 @@ export function cameraTools(stage,host){
     v.set((box.max.x+box.min.x)*.32,h*(host.clientWidth<540?.477:.482),0)
     const joint=name=>body.jointNames.indexOf(name)
     function target(name,alt,y=0){
-      const i=joint(body.engine==='epic'?name:alt)
+      const i=joint(hasFigure(body.engine)?name:alt)
       if(i>=0)v.fromArray(m.joints,3*i)
       v.y+=y
     }
-    if(crop==='feet'&&angle==='kneel'&&body.engine==='epic'){
+    if(crop==='feet'&&angle==='kneel'&&hasFigure(body.engine)){
       // The knee stays put while the hip travels to the heel. A sole
       // crop hides both the fold and the Achilles insertion.
       const suffix=side==='right'?'_r':'_l'
@@ -110,15 +112,15 @@ export function cameraTools(stage,host){
     }else if(crop==='far'){
       const span=box.getSize(dir),radius=span.length()*.5
       size=Math.max(h+.5*radius,(width+.5*radius)/stage.camera.aspect)/pad
-    }else if(crop==='mouth'&&body.engine==='epic'){
+    }else if(crop==='mouth'&&hasFigure(body.engine)){
       v.setScalar(0)
-      for(const id of [2909,2879])v.add(dir.fromArray(m.positions,id*3))
+      for(const id of [2909,2879])v.add(dir.fromArray(headSkin(body,m.positions),placed(body.head,id)*3))
       v.multiplyScalar(.5);v.x=0;v.z+=.003
       size=Math.max(.077,.116/stage.camera.aspect)
-    }else if(crop==='eyes'&&body.engine==='epic'){
+    }else if(crop==='eyes'&&hasFigure(body.engine)){
       const ids=side==='left'?[4009,3896]:side==='right'?[938,825]:[4009,3896,938,825]
       v.setScalar(0)
-      for(const id of ids)v.add(dir.fromArray(m.positions,id*3))
+      for(const id of ids)v.add(dir.fromArray(headSkin(body,m.positions),placed(body.head,id)*3))
       v.multiplyScalar(1/ids.length);v.z+=.005
       size=side==='both'?Math.max(.066,.118/stage.camera.aspect):Math.max(.035,.045/stage.camera.aspect)
     }else if(crop==='head'||crop==='eyes'||crop==='mouth'){
@@ -181,7 +183,7 @@ export function cameraTools(stage,host){
       size*=Math.max(1,.8/pad)
     }
     const distance=size/(2*Math.tan(stage.camera.fov*Math.PI/360))
-    if(angle==='surface'&&body.engine==='epic'&&crop==='hands'){
+    if(angle==='surface'&&hasFigure(body.engine)&&crop==='hands'){
       // Use the current metacarpal plane. A static front camera collapses
       // most of the fingers onto each other in the relaxed and studio poses.
       const sign=side==='right'?-1:1
@@ -191,7 +193,7 @@ export function cameraTools(stage,host){
         return move(v,distance,Math.atan2(normal.x,normal.z),Math.asin(clamp(normal.y,-.998,.998)),animated)
       }
     }
-    if(crop==='feet'&&body.engine==='epic'&&['dorsal','toes','profile'].includes(angle)){
+    if(crop==='feet'&&hasFigure(body.engine)&&['dorsal','toes','profile'].includes(angle)){
       // Use the foot's own heading even for a turned-out stance. Leave
       // room for the complete lift when switching views mid-gesture.
       const sign=side==='right'?-1:1,suffix=sign>0?'_l':'_r'
@@ -204,7 +206,7 @@ export function cameraTools(stage,host){
       const height=span*clamp(axis.length()/.145,.83,1.22)/Math.min(1,stage.camera.aspect/.78)
       return move(v,height/(2*Math.tan(stage.camera.fov*Math.PI/360)),Math.atan2(axis.x,axis.z)+sign*yaw,pitch,animated)
     }
-    if(angle==='surface'&&body.engine==='epic'&&crop==='feet'){
+    if(angle==='surface'&&hasFigure(body.engine)&&crop==='feet'){
       const sign=side==='right'?-1:1,suffix=sign>0?'_l':'_r'
       const forward=dir.fromArray(m.joints,joint('ball'+suffix)*3)
         .sub(new T.Vector3().fromArray(m.joints,joint('foot'+suffix)*3))

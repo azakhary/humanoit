@@ -63,5 +63,5 @@ export function motionGuard(rig,data,head,includeRest=false){
   if(includeRest)poses.unshift({})
   const evaluate=(h,expression)=>rig.apply({positions:data.anchor},{...h,expression,rawExpression:{}}).head.anchor
   const refs=poses.map(p=>evaluate(head,p))
-  return h=>poses.every((p,i)=>!folded(data.triangles,refs[i],evaluate(h,p)))
+  return h=>poses.every((p,i)=>!folded(rig.guarded??data.triangles,refs[i],evaluate(h,p)))
 }

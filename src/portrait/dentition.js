@@ -7,6 +7,7 @@ import {restDentition} from '../head/dental-envelope.js'
 import {tongueFit} from '../head/tongue-fit.js'
 import {posedJaws} from '../head/dental-frame.js'
 import {materialSlot} from '../studio/material-slots.js'
+import {placed} from '../head/places.js'
 import {dentalDefaults,oralDefaults} from './head-properties.js'
 
 // The face rig animates the tongue and throat independently of the arches.
@@ -26,8 +27,8 @@ function oralCavity({toothUV,teeth}){
 
 // Keep the portable vertex colors free of lighting. Restrict the studio
 // lamps to the moving lip aperture in the viewport only.
-function oralMaterial(mirrorVertex){
-  const aperture=oralAperture(mirrorVertex)
+function oralMaterial(rig,corridor=0){
+  const aperture=oralAperture(rig?.mirrorVertex,rig?.lipSeam)
   const mat=new T.MeshPhysicalMaterial({name:'Enamel and gums',vertexColors:true,side:T.DoubleSide,roughness:.28,ior:1.48})
   const centre=new T.Vector3(),opening=new T.Vector2()
   const shadow=crownShadows(),wear={value:0},finish=new T.Vector3()
@@ -37,6 +38,7 @@ function oralMaterial(mirrorVertex){
     p.uniforms.lipCentre={value:centre}
     p.uniforms.toothWear=wear
     p.uniforms.oralFinish={value:finish}
+    p.uniforms.oralCorridor={value:corridor}
     p.uniforms.opening={value:opening}
     p.vertexShader='attribute vec4 tissue; attribute vec3 restPoint; varying vec4 bio; varying vec3 coord; uniform vec3 lipCentre; varying vec3 localMouth;\n'+p.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\nlocalMouth=position-lipCentre; bio=tissue; coord=restPoint;')
@@ -61,6 +63,7 @@ function oralMaterial(mirrorVertex){
       uniform vec2 opening;
       uniform float toothWear;
       uniform vec3 oralFinish;
+      uniform float oralCorridor;
       varying vec3 localMouth;
       ${apertureGLSL}
       float oralLight(vec3 dir){
@@ -252,10 +255,14 @@ function oralMaterial(mirrorVertex){
         // Reduce the black seam a single opaque interface would otherwise produce.
         reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.058,.052,.045)*(fluid+collar)*recess;
         reflectedLight.indirectDiffuse+=vec3(.008,.0026,.0023)*tongue*(.43+.57*tongueEdge);
-        reflectedLight.indirectDiffuse+=vec3(.0031,.00089,.00085)*throat*(.69+.22*fleck+.47*sideWall);`)
+        reflectedLight.indirectDiffuse+=vec3(.0031,.00089,.00085)*throat*(.69+.22*fleck+.47*sideWall);
+        // Side teeth in the corner of an open mouth see the inside of the cheek, not the sky.
+        vec3 buried=mix(vec3(1.),vec3(.33,.17,.13),oralCorridor*hard*smoothstep(13.5,21.,abs(coord.x)));
+        reflectedLight.indirectDiffuse*=buried;reflectedLight.directDiffuse*=buried;
+        reflectedLight.indirectSpecular*=buried;reflectedLight.directSpecular*=buried;`)
   }
   function light(a,fidelity){
-    const top=12104*3,low=12071*3,left=6135*3,right=12074*3
+    const [top,low,left,right]=[12104,12071,6135,12074].map(id=>3*placed(rig,id))
     centre.set((a[left]+a[right])/2,(a[top+1]+a[low+1])/2,(a[top+2]+a[low+2])*.35+(a[left+2]+a[right+2])*.15)
     aperture.update(a,centre,fidelity)
     opening.set(Math.max(.004,Math.abs(a[left]-a[right])*.54),Math.max(.002,Math.abs(a[top+1]-a[low+1])*.5-.003))
@@ -310,8 +317,8 @@ function mouthBounds(g,[upper,lower,lining]){
   sphere.radius=Math.sqrt(max)
 }
 
-export function dentition(group,head,mirrorVertex){
-  const {mat,light,shadow,wear,finish}=oralMaterial(mirrorVertex),cavity=oralCavity(head.layout)
+export function dentition(group,head,rig){
+  const {mat,light,shadow,wear,finish}=oralMaterial(rig,head.layout.corridor),cavity=oralCavity(head.layout)
   const mesh=new T.Mesh(new T.BufferGeometry(),mat)
   mesh.name='Teeth';mesh.receiveShadow=true;group.add(mesh)
   let appearance,shape,previous,surfaces

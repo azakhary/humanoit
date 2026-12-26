@@ -107,7 +107,8 @@ function animationOptions(ctx,shapes){
   const list=select('Animation clip',[['','Bind pose only'],...Object.keys(clips).map(id=>[id,labelOfClip(id)])],clip?.id||'',id=>{
     assign({clip:id?{id,start:0,end:Math.min(3,clips[id].length)}:null})
   },'fill')
-  const content=div('stack',titleRow('Skin influences'),select('Skin influences',[['portable','Portable · 4 weights'],['all','All weights · DCC']],settings.multi?'all':'portable',id=>{
+  const content=div('stack'),facial=!ctx.body.assemble
+  if(facial)content.append(titleRow('Skin influences'),select('Skin influences',[['portable','Portable · 4 weights'],['all','All weights · DCC']],settings.multi?'all':'portable',id=>{
     ctx.rigMulti=id==='all';assign({multi:ctx.rigMulti})
   },'fill'))
   if(settings.multi)content.append(info('The local assembly includes an adapter for Three.js. Use it with the GLB to load all joint weights.'),
@@ -115,7 +116,7 @@ function animationOptions(ctx,shapes){
       const {default:source}=await import('../rig/influences.js?raw')
       download(source,'influences.js','text/javascript')
     }),'FileDown','secondary fill'))
-  else content.append(info('Four weights work with standard Three.js. Choose All weights for the closest match at the neck, shoulders and other moving joints.'))
+  else if(facial)content.append(info('Four weights work with standard Three.js. Choose All weights for the closest match at the neck, shoulders and other moving joints.'))
   content.append(titleRow('GLB motion'),list)
   if(clip?.id){
     const {fps,length}=clips[clip.id]
@@ -153,43 +154,43 @@ function animationOptions(ctx,shapes){
   return content
 }
 export function rigPanel(ctx){
-  const s=ctx.s,rigged=isRigged(s)
+  const s=ctx.s,rigged=isRigged(s),facial=!ctx.body.assemble
   const panel=div('rig-panel param-body')
   if(!rigged){
-    const mode=ctx.rigType||'shapes'
+    const mode=()=>facial?ctx.rigType||'shapes':'joints'
     const group=attr(div('rig-options'),{role:'radiogroup','aria-label':'Rig type'})
-    for(const [id,label] of rigTypes){
+    for(const [id,label] of rigTypes.filter(([id])=>facial||id==='joints')){
       const box=attr(h('input'),{type:'radio',name:'rig-mode',value:id,'aria-label':label})
-      box.checked=id===mode
+      box.checked=id===mode()
       box.onchange=()=>{ctx.rigType=id}
       group.append(h('label','rig-option',box,div('',h('strong','',label),span('',id==='shapes'?'Adds 51 fitted expressions to the GLB.':'Lightest export for skeletal animation.'))))
     }
     const create=()=>ctx.task('Building the local rig…',async()=>{
       const {buildRig}=await import('../rig/local.js')
-      return ctx.eyes.still(()=>buildRig(ctx,ctx.rigType||'shapes'))
+      return ctx.eyes.still(()=>buildRig(ctx,mode()))
     })
     panel.append(div('pad stack',status('Editable shape',false),titleRow('Build a local rig'),
-      info('Join the body and face in a neutral A-pose. The original pose and camera stay in the editor.'),
-      strip('342','870','27'),group,
+      info((facial?'Join the body and face in a neutral A-pose.':'Bind the body in a neutral A-pose. The head moves as one piece.')+' The original pose and camera stay in the editor.'),
+      facial&&strip('342','870','27'),group,
       button('Build rig',create,'Bone','primary fill'),
       info('Building locks shape edits. Pose, expression, materials, hair and clothing stay editable. Remove the rig at any time.')))
   }else{
     const shapes=s.rig.mode==='shapes'
     const bytes=rigSlots.reduce((v,k)=>v+(s.attachments[k]?.bytes||0),0)
-    panel.append(div('pad stack',status('Rigged · 1,185 joints',true),
+    panel.append(div('pad stack',status('Rigged · '+(facial?'1,185':ctx.body.jointNames.length)+' joints',true),
       div('rig-duration',span('',shapes?'51 shapes':'Joints only'),span('',bytes?size(bytes):'Built from project')),
       requiresRefit(s)&&info('Face fidelity has changed since the rig was built. Comparison and export refit expressions temporarily. Saved data stays intact.'),
       animationOptions(ctx,shapes),
       button('Remove rig',()=>remove(ctx),'LockKeyholeOpen','secondary fill')))
-    if(ctx.s.look.faceFidelity===true){
+    if(facial&&ctx.s.look.faceFidelity===true){
       const mixer=poseMixer(ctx,friendly)
       if(mixer)panel.append(mixer)
     }
-    panel.append(section(ctx,'Test expressions',preview(ctx),true))
+    if(facial)panel.append(section(ctx,'Test expressions',preview(ctx),true))
   }
   panel.append(section(ctx,'About this rig',div('stack',
     info('Humanoit builds the rig locally from your character’s neutral shape.'),
-    info('The 27 shared joints appear once. Save the project to keep the full rig. The portable GLB fits four influences per vertex.'),
-    info('The 51 ARKit poses omit a separate Mouth Close. A tongue roll channel is unavailable. Play shape clips separately from facial joint tracks.')),false))
+    info((facial?'The 27 shared joints appear once. ':'')+'Save the project to keep the full rig. The portable GLB fits four influences per vertex.'),
+    facial&&info('The 51 ARKit poses omit a separate Mouth Close. A tongue roll channel is unavailable. Play shape clips separately from facial joint tracks.')),false))
   return panel
 }

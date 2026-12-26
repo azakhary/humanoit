@@ -5,6 +5,7 @@ import {expressionNames} from '../character/expressions.js'
 import {clips} from '../motion/clip.js'
 import {digitControls} from '../extremities/controls.js'
 import {isRigged} from './modes.js'
+import {hasFigure} from '../app/bodies.js'
 export {isRigged,modes,rigTypes} from './modes.js'
 export const rigSlots=['rigBody','rigFace','rigShapes']
 const hex=/^[0-9a-f]{64}$/
@@ -13,7 +14,8 @@ export function validateRig(s){
     if(rigSlots.some(k=>s.attachments[k]))throw Error('Unexpected generated rig attachment.')
     return
   }
-  if(s.engine!=='epic'||!isRigged(s)||!hex.test(s.rig.signature))throw Error('Unsupported local rig settings.')
+  // DNA files and fitted expressions exist for a MetaHuman only.
+  if(!hasFigure(s.engine)||!isRigged(s)||s.engine!=='epic'&&(s.rig.version!==2||s.rig.mode!=='joints')||!hex.test(s.rig.signature))throw Error('Unsupported local rig settings.')
   for(const k of rigSlots){
     const expected=k==='rigShapes'?s.rig.mode==='shapes':s.rig.version===1
     const item=s.attachments[k]

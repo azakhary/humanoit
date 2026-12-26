@@ -19,6 +19,8 @@ import {readStroke,resetStroke} from '../head/strokes.js'
 import {gazePad,setGaze,expressionControl} from './gaze.js'
 import {pickBrowMotion} from './auto-align/fit-brow-motion.js'
 import {ocularControls} from '../head/ocular.js'
+import {placed} from '../head/places.js'
+import {extras} from './bodies.js'
 import {blendPad} from './blend.js'
 import {anatomyRows,precisionPanel,startPrecision,selectPrecision,regionPresets} from './precision-panel.js'
 import {h,div,span,button,tool,choose,toggle,select,row,titleRow,info,slider,section,component,groupBy,fmt,pressed} from './ui.js'
@@ -37,7 +39,7 @@ const labelFor=v=>v.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ')
 const shape=s=>s.head
 
 export function headPanel(ctx){
-  const head=ctx.body.head
+  const head=ctx.body.head,epic=ctx.s.engine==='epic'
   const fidelity=ctx.s.look.faceFidelity===true
   if(!head)return info('Load a Creator body to use the face tools.')
   const set=(key,value,refresh=true)=>ctx.edit(s=>s.head[key]=value,'commit',{panel:refresh})
@@ -78,14 +80,14 @@ export function headPanel(ctx){
     if(fidelity&&ctx.sub==='Blend'&&ctx.marker!=='global'&&!hasLocal(h)&&activeBlend(h.blend?.[ctx.marker]))
       (h.blendSides??={})[ctx.marker]=v
   },'commit',{panel:true}))
-  const all={...head.presets,...head.nativePresets}
+  const all={...head.presets,...head.nativePresets,...head.unlisted?.(ctx.s.head)}
   if(ctx.s.head.preset?.startsWith('dna:'))all[ctx.s.head.preset]={label:ctx.s.attachments.face?.name||'Imported identity'}
   const grouped=(list,fn,limit=2)=>Object.entries(groupBy(list)).map(([group,controls],i)=>
     section(ctx,group,controls.map(fn),i<limit))
   if(ctx.sub==='Shape'||ctx.sub==='Precision'){
     const balance=ctx.balance??=faceBalance({
       rig:head,data:ctx.body,current:()=>ctx.s.head,
-      look:()=>({...ctx.s.look,frame:-.5*(ctx.model?.values?.[28]??1.7)}),
+      look:()=>({...ctx.s.look,frame:-.5*(ctx.model?ctx.model.values[28]??0:1.7)}),
       front:()=>ctx.dom.references.active?ctx.dom.references.showFaces('Front'):ctx.focus('head',false),
       paint:()=>ctx.dom.references.active?ctx.stage.render():ctx.guides.paint(),
       apply:head=>ctx.edit(s=>{s.head=head}),
@@ -189,8 +191,8 @@ export function headPanel(ctx){
       component(ctx,{id:region,label:'Regional strength',min:0,max:1,step:.01,default:1},s=>s.head.hfRegions),
       info('Variant 0 turns relief off. Choose a numbered variant to layer fine surface detail onto the face.')
     ],fidelity))
-    else if(fidelity)panel.append(section(ctx,'Surface relief',[info('This head has no relief data. Shape and fit correction remain editable.')]))
-    panel.append(...grouped(head.controls.filter(c=>c.group!=='Eyes'),shapeRow))
+    else if(epic&&fidelity)panel.append(section(ctx,'Surface relief',[info('This head has no relief data. Shape and fit correction remain editable.')]))
+    panel.append(...grouped(head.controls.filter(c=>c.group!=='Eyes'),shapeRow),...extras(ctx,'Shape'))
     return panel
   }
   if(ctx.sub==='Expression'){
@@ -217,8 +219,8 @@ export function headPanel(ctx){
         if(ctx.s===state&&ctx.tab==='Face'&&ctx.sub==='Expression')return await action()
       }catch(error){ctx.panel(true);ctx.error(error)}
     }
-    const anatomySetup=directLibrary?null:info('Facial anatomy is required for upper-face tissue simulation.')
-    const install=directLibrary?null:button('Set up facial anatomy',async()=>{
+    const anatomySetup=!epic||directLibrary?null:info('Facial anatomy is required for upper-face tissue simulation.')
+    const install=!epic||directLibrary?null:button('Set up facial anatomy',async()=>{
       install.disabled=true
       try{
         const {ensureModel}=await import('./package-install.js')
@@ -232,7 +234,7 @@ export function headPanel(ctx){
         info('Side controls add to the broader expression. Lip seal brings the lips together until the opening exceeds their reach.'),
         ...performanceControls.map(c=>component(ctx,c,s=>s.head.expression,{aria:c.group+' '+c.label}))
       ],true),
-      section(ctx,'Brow motion',!directLibrary&&!tables[atlasKey]?[anatomySetup,install]:[
+      epic&&section(ctx,'Brow motion',!directLibrary&&!tables[atlasKey]?[anatomySetup,install]:[
         toggle('Simulate upper-face tissue',ctx.s.head.tissue===true,v=>v?withAtlas(()=>set('tissue',true)):set('tissue',false)),
         info(ctx.s.head.tissue===true?'Furrow, Question and the Brow muscles sliders contract tissue beneath the skin. Direct rig controls still move joints.':'Brow muscles drive the joint rig. Enable tissue simulation for muscle contraction and sliding.'),
         button('Inspect anatomy',()=>withAtlas(async()=>{
@@ -242,7 +244,8 @@ export function headPanel(ctx){
         button('Fit brow motion from photo',()=>pickBrowMotion(ctx),'Image','secondary fill'),
         info('Use a neutral Front reference, then choose a second photo of the same face making an expression from the same angle. Fitting enables tissue simulation.')
       ],true),
-      grouped(head.expressions,c=>expressionControl(ctx,c,{aria:c.group+' '+c.label})))
+      extras(ctx,'From a photo'),
+      grouped(head.expressions,c=>expressionControl(ctx,c,{aria:c.group+' '+c.label})),extras(ctx,'Expression'))
     const raw=head.rawControls
     const key=raw.includes(ctx.rawKey)?ctx.rawKey:raw[0];ctx.rawKey=key
     const index=raw.indexOf(key)
@@ -274,7 +277,7 @@ export function headPanel(ctx){
   }
   const sculpt=ctx.sub==='Sculpt',blending=ctx.sub==='Blend'
   const list=sculpt?head.markers(ctx.s.head):head.gizmos
-  const selected=list.find(x=>x.id===ctx.marker)||list.find(x=>x.vertex===17088||x.id==='nose')||list[0]
+  const selected=list.find(x=>x.id===ctx.marker)||list.find(x=>x.vertex===placed(head,17088)||x.id==='nose')||list[0]
   ctx.marker=selected?.id
   const panel=div('param-body')
   const upper=div('pad stack',div('split',sym(),toggle('Markers',ctx.markers,v=>{ctx.markers=v;ctx.repaint()})))

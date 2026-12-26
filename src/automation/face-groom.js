@@ -3,6 +3,7 @@ import {appendGroomPoint,groomRootCount,groomSteps,pickGroomPoint,regionPaths} f
 import {groomMismatch} from '../portrait/fiber-recipe.js'
 import {validateFaceGroom} from '../portrait/face-groom.js'
 import {CommandError} from './errors.js'
+import {hasFigure} from '../app/bodies.js'
 
 const revisions=new WeakMap(),views=new WeakMap()
 
@@ -85,7 +86,7 @@ function commit(ctx,next){
 }
 
 export async function run(ctx,name,args,{guard}){
-  if(ctx.s.engine!=='epic'||!ctx.body?.head||!ctx.model?.head)throw new CommandError('Choose a character with a fitted face.')
+  if(!hasFigure(ctx.s.engine)||!ctx.body?.head||!ctx.model?.head)throw new CommandError('Choose a character with a fitted face.')
   if(name==='humanoit_list_face_groom')return list(ctx)
   if(!ctx.s.look.faceFidelity)throw new CommandError('Enable appearance.faceFidelity before grooming.')
   if(groomMismatch(ctx.s.look,ctx.body))throw new CommandError('Rebind groom under Hair → Brows & lashes before painting or clearing.')

@@ -2,12 +2,12 @@
 // extractions and undo history remain available while it plays.
 import {airToes,keepAirToes} from '../dynamics/air-toes.js'
 import {configure} from '../posing/poses.js'
-import {digitAngles} from '../extremities/angles.js'
+import {anglesOf} from '../extremities/angles.js'
 import {footsieSolver} from './footsie-solver.js'
 import {footTestSolver} from './foot-tests.js'
 import {seatedSolver,seatedExpression} from './sitting.js'
 import {softBodyMotion} from '../epic/soft-body.js'
-import {createPoser} from '../posing/index.js'
+import {poserOf} from '../posing/index.js'
 import {normals} from '../math/mesh.js'
 import {localNormals} from '../extremities/local-normals.js'
 import {HEAD} from '../head/archive.js'
@@ -16,15 +16,16 @@ import {faceSample,performanceSettings} from '../head/performance.js'
 import {digitControls} from '../extremities/controls.js'
 import {applyLowerLeg,finishKnees} from '../extremities/lower-leg.js'
 import {createRetargeter} from './retarget.js'
+import {headRanges} from '../head/places.js'
 
 // facePlayer only writes the HEAD prefix. Include the welded seam and all
 // its incident faces in the original order. Share only the topology and
 // synchronous scratch work, never the actor's normals.
 const facePatches=new WeakMap()
-function faceNormals(positions,triangles,shades){
+function faceNormals(positions,triangles,shades,ranges){
   let patch=facePatches.get(triangles)
   if(!patch){
-    patch=localNormals(positions.length/3,triangles,[Array.from({length:HEAD},(_,i)=>({i}))])
+    patch=localNormals(positions.length/3,triangles,ranges.map(([start,end])=>Array.from({length:end-start},(_,i)=>({i:start+i}))))
     facePatches.set(triangles,patch)
   }
   patch(positions,shades,shades)
@@ -35,7 +36,8 @@ export function animateIdentity(body,model,s,clip,{bodyTrack=true,faceTrack=true
   const face=!clip.footTest&&(!clip.external||clip.face)&&faceTrack&&facePlayer(body,model,performanceSettings(s),bodyMoves)
   const sample=clip.sampler({rig:body})
   const expression=clip.seated&&face&&seatedExpression(body.head.rawControls)
-  const rig=bodyMoves?createPoser({...body,...model.skin,poseSkin:null}):null
+  const ranges=headRanges(body)
+  const rig=bodyMoves?poserOf({...body,...model.skin,poseSkin:null}):null
   const convert=bodyMoves&&!clip.footTest?(clip.external?clip.bind(body,model.rest):retargeter(body,model.rest)):null
   const seated=bodyMoves&&clip.seated&&seatedSolver(body,model,s,rig,convert,sample)
   const capture=seated||(bodyMoves&&clip.footsie&&footsieSolver(body,model,s,rig,convert,sample))||
@@ -87,7 +89,7 @@ export function animateIdentity(body,model,s,clip,{bodyTrack=true,faceTrack=true
     if(current.pendingLegs&&!relax)current.normals=null
     else if(current!==model){
       const faceOnly=!bodyMoves&&s.look?.faceFidelity===true&&current.positions instanceof Float32Array&&shades.length>3*HEAD
-      if(faceOnly&&faceTopology===body.triangles)faceNormals(current.positions,body.triangles,shades)
+      if(faceOnly&&faceTopology===body.triangles)faceNormals(current.positions,body.triangles,shades,ranges)
       else normals(current.positions,body.triangles,shades)
       current.normals=shades
       if(faceOnly)current.facePlayback=true
@@ -123,11 +125,11 @@ export function animateIdentity(body,model,s,clip,{bodyTrack=true,faceTrack=true
           project.digits.left.padCompression=50*frame.footLoads[0]
           project.digits.right.padCompression=50*frame.footLoads[1]
         }
-        const base=new Float64Array(d.length)
-        const basePose=seated?'sitting':'a'
-        configure(body)(base,basePose,{angles:digitAngles(project.digits,undefined,basePose)},model.rest)
-        for(let i=0;i<channels.length;i++)channels[i]-=base[i]
       }
+      const base=new Float64Array(d.length)
+      const basePose=seated?'sitting':'a'
+      configure(body)(base,basePose,{angles:anglesOf(body)(capture?project.digits:undefined,undefined,basePose)},model.rest)
+      for(let i=0;i<channels.length;i++)channels[i]-=base[i]
       for(const [i,name] of body.jointNames.entries()){
         const k=i*9,angles=[channels[k+3],channels[k+4],channels[k+5]].map(x=>x*180/Math.PI)
         const offset=[channels[k],channels[k+1],channels[k+2],channels[k+6],channels[k+7],channels[k+8]]

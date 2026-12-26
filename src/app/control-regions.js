@@ -14,7 +14,7 @@ const face={
   chin:['Chin','chinLength','chinDepth','chinWidth','jawWidth']
 }
 
-function headRegion(body,i){
+export function headRegion(body,i){
   let nearest='skull',distance=Infinity
   const p=body.anchor,x=p[3*i],y=p[3*i+1],z=p[3*i+2]
   for(const {id,vertex} of body.head.gizmos){
@@ -54,6 +54,7 @@ function momentumRegion(body,i,y,z){
 export function surfaceRegion(body,i){
   const y=body.anchor[3*i+1],z=body.anchor[3*i+2]
   if(body.engine==='momentum')return momentumRegion(body,i,y,z)
+  if(body.regionAt)return body.regionAt(i)
   const key=body.regionNames.reduce((best,k)=>body.regions[k][i]>body.regions[best][i]?k:best)
   if(key==='head')return headRegion(body,i)
   if(key==='hand'||key==='foot'){
@@ -107,6 +108,8 @@ export function regionControls(ctx,key,catalog){
   const shape=({area,id,label})=>({tab:area,sub:'Shape',id,label})
   const [title,...ids]=face[key]||regions[key]||[]
   if(ctx.s.engine==='momentum')return {title,items:momentum[key].map(param)}
+  const own=ctx.body.regionControls?.[key]
+  if(own)return {title,items:own.map(param)}
   if(face[key]){
     const items=ids.map(id=>{
       const c=ctx.body.head.controls.find(c=>c.id===id)

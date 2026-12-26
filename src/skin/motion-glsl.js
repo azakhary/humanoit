@@ -6,6 +6,7 @@ export const motionGLSL=`
 uniform vec4 skinMotionGain,motionUpperL,motionUpperR,motionLowerL,motionLowerR;
 uniform int skinMotionView;
 uniform vec2 motionDepress;
+uniform float motionChinFade;
 struct SkinMotion {
   vec3 colorDelta;
   vec2 slope;
@@ -148,7 +149,7 @@ SkinMotion moveSkin(inout SkinSample tissue,vec3 p){
     }
     if(depress>0.){
       motionFold(folds,q,vec2(25.,-73.),vec2(-.21,-.025),vec2(8.,.9),.26*depress,footprint,true);
-      motionFold(folds,q,vec2(18.,-81.),vec2(.34,.014),vec2(9.,.78),.18*depress,footprint,false);
+      motionFold(folds,q,vec2(18.,-81.),vec2(.34,.014),vec2(9.,.78),.18*depress*(1.-motionChinFade),footprint,false);
     }
     if(purse+opened>0.){
       motionFold(folds,q,vec2(9.,-50.),vec2(.19,-.006),vec2(6.,.58),.22*purse,footprint,true);

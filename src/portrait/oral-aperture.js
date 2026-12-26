@@ -4,10 +4,10 @@ import {lipSeam} from '../lips/seam.js'
 // stretch independently, particularly during one-sided smiles. Work in the
 // same head-local metres as the oral material. No occlusion is baked.
 const intervals=12
-export function oralAperture(mirrorVertex){
+export function oralAperture(mirrorVertex,seam=lipSeam){
   const rim=new Float32Array((intervals+1)*4)
   const span={value:0}
-  const paths=mirrorVertex&&lipSeam.map(row=>
+  const paths=mirrorVertex&&seam.map(row=>
     [...row.slice(1).reverse().map(i=>mirrorVertex(i)),...row].map(i=>3*i))
   const extent=paths&&Math.max(...paths.flat())+2
   function update(a,centre,enabled){

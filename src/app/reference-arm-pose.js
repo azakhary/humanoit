@@ -8,6 +8,7 @@ import {normals} from '../math/mesh.js'
 import {animeGuidePass} from '../studio/anime-lighting.js'
 import {calculate} from './models.js'
 import {drawingReferences} from './reference-data.js'
+import {hasFigure} from './bodies.js'
 
 function standing(s){
   return s.pose==='relaxed'&&s.amount===100&&!s.poseOffsets&&s.poseGround==null&&
@@ -23,7 +24,7 @@ export function referenceArmPose(s){
 // the shared pose. Never display detached sleeves, jewelry or live handles.
 export function sideArmPoseAvailable(ctx){
   const {s,stage,model}=ctx
-  return s.engine==='epic'&&standing(s)&&!!model?.rest&&drawingReferences(s)&&
+  return hasFigure(s.engine)&&standing(s)&&!!model?.rest&&drawingReferences(s)&&
     !!s.attachments.referenceSide?.armPose&&stage.model===model&&
     !ctx.motion?.active&&!ctx.motion?.dynamic&&!ctx.footLift?.active&&!ctx.bodyPreview&&
     ctx.tab!=='Pose'&&!(ctx.tab==='Hands'&&ctx.sub==='Pose')&&
@@ -37,8 +38,8 @@ export function createReferenceArmPoser(body){
   let pose,limbs,normal
   return (s,model)=>{
     const override=referenceArmPose(s)
-    if(!override||!model?.rest||body.engine!=='epic')return model
-    pose??=stanceSolver(body,createPoser(body))
+    if(!override||!model?.rest||!hasFigure(body.engine))return model
+    pose??=body.createPoser?.()??stanceSolver(body,createPoser(body))
     limbs??=createExtremities(body)
     normal??=new Float32Array(model.positions.length)
     const state={...s,angles:{...s.angles,...override.angles},digits:{...s.digits,...override.digits}}

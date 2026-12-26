@@ -14,7 +14,8 @@ export const accents=[
   {group:'Skin',id:'cheekWarmth',label:'Cheek tint'},
   {group:'Lips',id:'lowerLipShade',label:'Below lip shadow'}
 ]
-export function createAccents(anchor,pigment){
+// lines are the upper and lower lash line, midline to temple.
+export function createAccents(anchor,pigment,lines=[lashTop,lashBottom]){
   const masks=[],arches=[]
   function line(x,y,z,path,dy,ry,rz){
     let best=0
@@ -27,7 +28,7 @@ export function createAccents(anchor,pigment){
     }
     return best
   }
-  for(let i=0;i<24049*3;i+=3){
+  for(let i=0;i<Math.min(24049*3,anchor.length);i+=3){
     const x=Math.abs(anchor[i]*1000),y=anchor[i+1]*1000-1600,z=anchor[i+2]*1000
     if(z>45&&x<69&&x>4&&y>8&&y<43)arches.push([i,x,y,Math.sign(anchor[i])])
     if(z<5||x>80||y>39||y< -140)continue
@@ -42,8 +43,8 @@ export function createAccents(anchor,pigment){
       continue
     }
     const eye=x>12&&x<54&&y> -4&&y<20
-    const liner=eye?Math.max(line(x,y,z,lashTop,.57,1.82,2.8),.45*line(x,y,z,lashBottom,-.05,.92,2.2)*smooth(24,46,x)):0
-    const shadow=eye?Math.max(line(x,y,z,lashTop,2.8,4,4),.55*line(x,y,z,lashBottom,-2,2.2,4)):0
+    const liner=eye?Math.max(line(x,y,z,lines[0],.57,1.82,2.8),.45*line(x,y,z,lines[1],-.05,.92,2.2)*smooth(24,46,x)):0
+    const shadow=eye?Math.max(line(x,y,z,lines[0],2.8,4,4),.55*line(x,y,z,lines[1],-2,2.2,4)):0
     const t=(x-12)/43
     const brow=bell((y-23.5-4.2*Math.sin(3*t)+3.4*t**5)/3.2)*smooth(-.08,.1,t)*smooth(1.1,.78,t)
     const crease=spot(x,y,29,-60,3.3,6.3)+.68*spot(x+.56*(y+54),y,26,-54,2.65,7)

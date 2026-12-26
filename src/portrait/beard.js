@@ -5,7 +5,7 @@ import {random,sat,smooth} from './surface.js'
 
 // Sample once on the welded neutral head, in millimetres. Preserve follicle
 // IDs across trims, density changes and expressions. Reject cavity walls.
-function follicles({anchor,triangles}){
+function follicles({anchor,triangles,lips}){
   const roots=[],rng=random(8319)
   const a=new Vector3(),b=new Vector3(),c=new Vector3(),normal=new Vector3()
   for(let i=0;i<triangles.length;i+=3){
@@ -24,7 +24,7 @@ function follicles({anchor,triangles}){
       const X=1000*(a.x+b.x*u+c.x*v),x=Math.abs(X)
       const y=1000*(a.y+b.y*u+c.y*v)-1600,z=1000*(a.z+b.z*u+c.z*v)
       if(y>0||y< -113||z<Math.max(32,99-.014*x*x)||x>75)continue
-      const [top,bottom]=x<28?lipBounds(anchor,x):[-62,-65]
+      const [top,bottom]=x<28?lipBounds(anchor,x,lips):[-62,-65]
       const mustache=y>top&&x<29
       const chin=smooth(bottom-1,bottom-6,y)
       const weight=mustache

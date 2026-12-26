@@ -1,5 +1,6 @@
 import {Quaternion,Raycaster,Vector3} from 'three'
 import {prepareHandle} from '../head/handle-math.js'
+import {headSkin} from '../head/places.js'
 import {landmarkPosition} from '../head/landmark-support.js'
 import {clamp} from './ui.js'
 
@@ -31,7 +32,7 @@ function localSpace(ctx){
     .multiply(new Quaternion().fromArray(pose.restRotations,4*j).invert()):new Quaternion()
 }
 function world(ctx,mark){
-  return landmarkPosition(new Vector3(),ctx.model.positions,mark).add(ctx.stage.figure.group.position)
+  return landmarkPosition(new Vector3(),headSkin(ctx.body,ctx.model.positions),mark).add(ctx.stage.figure.group.position)
 }
 function pixels(ctx,point,w,h){
   const p=point.clone().project(ctx.stage.camera)

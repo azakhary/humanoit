@@ -54,7 +54,7 @@ export function solveBalance({rig,data,head,target,enabled,strength,before,drive
       if(y.every((v,i)=>v===x[i]))break
       const next=measure(y)
       if(!next.ratios||loss(next)>=loss(state))continue
-      if(pins.some(id=>displaced(start.p,next.p,id))||folded(data.triangles,start.p,next.p)){
+      if(pins.some(id=>displaced(start.p,next.p,id))||folded(rig.guarded??data.triangles,start.p,next.p)){
         blocked=true
         continue
       }

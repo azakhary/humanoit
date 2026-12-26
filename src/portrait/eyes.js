@@ -9,7 +9,7 @@ const eyeRadius=diameter/2
 
 function eye(data,group,side){
   const [cx,cy]=irisCentre(side)
-  const x=32*side,y=9.83,z=94.8
+  const [x,y,z]=data.eyeOrigins?.[side<0?0:1]??[32*side,9.83,94.8]
   const globe=new T.SphereGeometry(eyeRadius*.001,72,46)
   const {position:p,uv,normal}=globe.attributes
   const n=new T.Vector3()
@@ -48,7 +48,7 @@ function lashes(data,mesh,side,m){
   const rand=random(side<0?22713:73622)
   const q=new T.Vector3()
   for(const isTop of [true,false]){
-    const arc=path(data.anchor,isTop?lashTop:lashBottom)
+    const arc=path(data.anchor,data.lids?.[1][isTop?0:1]??(isTop?lashTop:lashBottom))
     const count=isTop?108:68
     for(let i=0;i<count;i++){
       const t=(i+rand()*.9)/count

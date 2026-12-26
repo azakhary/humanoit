@@ -51,7 +51,7 @@ async function start(){
     const {setPackageInventory}=await import('./platform/pack-reader.js')
     setPackageInventory([])
     if(!await openWebWorkspace(entry))return
-  }else if(!await prepareLocalCharacter())return
+  }else if(!await prepareLocalCharacter(entry,choice))return
   // Start low-priority preloads only once the visitor opens a workspace.
   const preload=document.getElementById('editor-preload')
   if(web&&preload)document.head.append(preload.content)
@@ -59,7 +59,8 @@ async function start(){
   if(document.documentElement.dataset.ready==='true')editorReady?.()
 }
 
-async function prepareLocalCharacter(){
+async function prepareLocalCharacter(entry,choice){
+  let present
   try{
     // Verify once per workspace launch, without hashing the whole pack again
     // for every worker that requests tables.
@@ -74,6 +75,7 @@ async function prepareLocalCharacter(){
         fetch(packageBase,{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
       ])
       if(Array.isArray(inventory?.present)){
+        present=inventory.present
         const {setPackageInventory}=await import('./platform/pack-reader.js')
         setPackageInventory(inventory.present)
       }
@@ -85,6 +87,8 @@ async function prepareLocalCharacter(){
     }
     await import('./epic/tables.js')
   }catch{
+    const {added,openWithoutPack}=await import('./app/bodies.js')
+    if(entry==='editor'&&openWithoutPack(choice,present))return true
     const panel=document.createElement('section')
     panel.className='pack-message'
     panel.innerHTML=`<img src="./humanoit.png" alt="" width="44" height="44">
@@ -92,7 +96,12 @@ async function prepareLocalCharacter(){
       <p>This edition of Humanoit needs a licensed character pack. The pack is stored separately from the editor.</p>
       <p>Choose Set up packages to download missing character files.</p>
       <button type="button">Try again</button> <a href="./licenses/index.html">Licenses and credits</a>`
-    const retry=panel.querySelector('button')
+    const retry=panel.querySelector('button'),wanted=history.state?.needsPack
+    if(typeof wanted==='string'){
+      const again=document.createElement('p')
+      again.textContent='“'+wanted+'” is a MetaHuman project. Open the file again when the character files are ready.'
+      retry.before(again)
+    }
     retry.onclick=()=>location.reload()
     const setup=document.createElement('button')
     setup.type='button'
@@ -104,6 +113,19 @@ async function prepareLocalCharacter(){
       }catch(error){panel.querySelectorAll('p')[1].textContent=error.message}
     }
     retry.before(setup)
+    // An added body needs none of these files.
+    if(entry==='editor')for(const [engine,{name}] of Object.entries(added)){
+      const other=document.createElement('button')
+      other.type='button'
+      other.textContent='Use '+name+' instead'
+      other.onclick=async()=>{
+        try{
+          const {ensureModel}=await import('./app/package-install.js')
+          if(await ensureModel(engine))location.search='?engine='+engine
+        }catch(error){panel.querySelectorAll('p')[1].textContent=error.message}
+      }
+      retry.before(other)
+    }
     const app=document.querySelector('#app')
     app.replaceChildren(panel)
     return false

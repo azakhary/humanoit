@@ -4,7 +4,7 @@ import {cameraDefaults,cameraLimits} from './reference-data.js'
 import {attr,button,choose,clamp,div,h,pressed,span,tool} from './ui.js'
 import {stepper} from './nixie/stepper.js'
 
-const azimuth={Front:0,Side:90,Back:180,Left:90,Right:-90}
+export const azimuth={Front:0,Side:90,Back:180,Left:90,Right:-90}
 // A face camera pivots at the local origin and needs closer focus than a full body.
 const distance=c=>Math.max(c.pivot===0 ? .18 : 1,c.frame*c.focal/standardLens.defaults[3]*100/c.size)
 export function cameraForReference(){
@@ -26,7 +26,7 @@ export function cameraForReference(){
       camera.fov=MathUtils.radToDeg(2*Math.atan(h/(2*scale*distanceToPivot)))
       camera.setViewOffset(w,h,w/2-centerX,h/2-centerY,w,h)
     }
-    camera.position.setFromSphericalCoords(distanceToPivot,MathUtils.degToRad(90-c.pitch),MathUtils.degToRad(azimuth[angle]+c.yaw))
+    camera.position.setFromSphericalCoords(distanceToPivot,MathUtils.degToRad(90-c.pitch),MathUtils.degToRad((azimuth[angle]??0)+c.yaw))
     camera.position.y+=pivot
     camera.lookAt(0,pivot,0)
     camera.rotateZ(MathUtils.degToRad(c.roll))

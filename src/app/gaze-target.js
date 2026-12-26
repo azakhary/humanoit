@@ -1,5 +1,6 @@
 import {Vector3} from 'three'
 import {gazeFrame,gazeAt,binocularGaze,writeGaze} from '../posing/gaze-target.js'
+import {wornHead} from '../portrait/surface.js'
 import {activePipeline} from '../studio/preview-pipelines.js'
 import {attr,button,div,h,info,section} from './ui.js'
 
@@ -13,7 +14,7 @@ function targetGaze(model,point,look){
 export function aimAtTarget(ctx){
   const goal=ctx.gazeGoal
   if(!goal||ctx.motion.active||ctx.motion.dynamic)return
-  const gaze=targetGaze(ctx.fitIdentity(false,ctx.s),goal.point,ctx.s.look)
+  const gaze=targetGaze(wornHead(ctx.body,ctx.fitIdentity(false,ctx.s)),goal.point,ctx.s.look)
   goal.status=!gaze?'Target out of view. Kept the last gaze.':
     gaze.limited?'Held at the eye travel limit.':gaze.left?'Aiming each eye at the target.':'Holding a fixed point.'
   if(gaze)writeGaze(ctx.s.head,gaze)
@@ -33,7 +34,7 @@ export function worldTarget(ctx){
     if(!values.every(Number.isFinite))return ctx.notify('Enter all three coordinates.',true)
     if(ctx.motion.active||ctx.motion.dynamic)return ctx.notify('Stop playback to set a static gaze.')
     const point=new Vector3().fromArray(values).multiplyScalar(.01)
-    if(!targetGaze(ctx.model,point,ctx.s.look))return ctx.notify('Choose a point in front of the face.')
+    if(!targetGaze(wornHead(ctx.body,ctx.model),point,ctx.s.look))return ctx.notify('Choose a point in front of the face.')
     ctx.eyes.set('off')
     ctx.edit(()=>{
       ctx.gazeGoal={point}

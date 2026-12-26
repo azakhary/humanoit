@@ -1,9 +1,12 @@
+import {headMesh} from '../head/places.js'
+
 // A follicle's ID depends on the original triangle ordinal and corner order.
 // Hash those, never the UV splits, fitted positions, expression or skin maps.
 // The welded face and body index buffer is immutable for an engine instance.
 const signatures=new WeakMap()
 const version=1
-export function groomTopology({triangles}){
+export function groomTopology(body){
+  const {triangles}=headMesh(body)
   let signature=signatures.get(triangles)
   if(signature)return signature
   let hash=2166136261,count=0

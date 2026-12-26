@@ -1,4 +1,5 @@
 import {viewportCursor} from './viewport-cursor.js'
+import {hasFigure} from './bodies.js'
 import {smoothingStroke,smoothZone} from '../head/smoothing.js'
 import {pickFaceVertex,trackFaceBrush} from './face-brush.js'
 import {applyFaceRelax,createFaceRelax} from './face-relax.js'
@@ -16,6 +17,7 @@ import {regionName} from './blend.js'
 import * as T from 'three'
 import {samplePoints} from '../epic/tapes.js'
 import {epicPoseControls} from './models.js'
+import {headMesh,headSkin} from '../head/places.js'
 import {clamp,fmt} from './ui.js'
 const NS='http://www.w3.org/2000/svg'
 const fixed=n=>Math.round(n*10)*.1
@@ -80,10 +82,11 @@ export function overlay(ctx,root){
   }
   function tapes(){
     const m=ctx.model
-    if(ctx.tab!=='Body'||ctx.s.engine!=='epic'||!ctx.s.ranges.showMeasurements||ctx.sub!=='Params')return ''
+    if(ctx.tab!=='Body'||!hasFigure(ctx.s.engine)||!ctx.s.ranges.showMeasurements||ctx.sub!=='Params')return ''
     let lines='',labels=''
-    const rows=Object.keys(ctx.s.targets).map(Number).filter(id=>id<27)
-    if(hover!==null&&hover<27&&!rows.includes(hover))rows.push(hover)
+    const taped=id=>typeof id==='string'?!!ctx.body.contours[id]:id<27
+    const rows=Object.keys(ctx.s.targets).map(id=>isNaN(id)?id:+id).filter(taped)
+    if(hover!==null&&taped(hover)&&!rows.includes(hover))rows.push(hover)
     for(const id of rows){
       const tape=m.samples?.[id]
       if(!tape?.length)continue
@@ -101,7 +104,7 @@ export function overlay(ctx,root){
       const on=hover===id
       lines+=path(d,'tape-shadow')+path(d,'tape'+(on?' hover':''))
       if(!on&&rows.length>3)continue
-      const left=id%2===0
+      const left=def.left??id%2===0
       const extreme=points.reduce((a,b)=>left?a[0]<b[0]?a:b:a[0]>b[0]?a:b)
       let x=extreme[0]+(left?-74:74),y=extreme[1]
       if(def.type==='Axis'){x=extreme[0]-22;y=(points[0][1]+points[2][1])/2}
@@ -189,9 +192,10 @@ export function overlay(ctx,root){
   function head(){
     if(ctx.tab!=='Face')return ''
     const m=ctx.model,b=ctx.body
+    const positions=headSkin(b,m.positions),normals=headSkin(b,m.normals),shown=headSkin(b,ctx.stage.model.positions)
     if((ctx.sub==='Shape'||ctx.sub==='Precision')&&!ctx.comparing){
-      const project=id=>point(m.positions,id)
-      const balance=ctx.balance?.active?ctx.balance.overlay((id,p)=>point(p??ctx.stage.model.positions,id),ctx.stage.model.positions):''
+      const project=id=>point(positions,id)
+      const balance=ctx.balance?.active?ctx.balance.overlay((id,p)=>point(p??shown,id),shown):''
       if(!ctx.precision)return balance
       const j=b.jointNames.indexOf('head')
       const center=new T.Vector3().fromArray(m.joints,3*j).add(position)
@@ -208,22 +212,22 @@ export function overlay(ctx,root){
         // At a close perspective zoom, the skin can be well in front of
         // the head pivot. Project the ring at the actual surface depth.
         const depth=camera.isPerspectiveCamera&&brushVertex!=null?
-          -p.fromArray(ctx.stage.model.positions,3*brushVertex).add(position).applyMatrix4(camera.matrixWorldInverse).z:0
+          -p.fromArray(shown,3*brushVertex).add(position).applyMatrix4(camera.matrixWorldInverse).z:0
         brushRadius=brush.radius*(depth>0?.0005*height*camera.projectionMatrix.elements[5]/depth:px)
         return photo+balance+circle(x,y,brushRadius,'precision-radius face-brush'+cls)+
           (paused?label(x,y-brushRadius-17,'Move onto editable skin'):'')
       }
       const front=id=>{
-        p.fromArray(m.positions,3*id)
+        p.fromArray(positions,3*id)
         facing.copy(camera.position).sub(position).sub(p).normalize()
-        return normal.fromArray(m.normals,3*id).dot(facing)>-.18
+        return normal.fromArray(normals,3*id).dot(facing)>-.18
       }
       return photo+balance+(ctx.sub==='Precision'&&ctx.precision.mode==='Points'?pointGuides(ctx,project,front,px):'')
     }
     if(ctx.sub==='Measure'){
       const g=b.head.measure(m).find(x=>x.id===ctx.gauge)
       if(!g)return ''
-      const a=point(m.positions,g.a),z=point(m.positions,g.b)
+      const a=point(positions,g.a),z=point(positions,g.b)
       return path('M'+pt(a)+'L'+pt(z),'gauge')+circle(...a.slice(0,2),4,'gauge-tip')+circle(...z.slice(0,2),4,'gauge-tip')+label((a[0]+z[0])/2,(a[1]+z[1])/2-26,fmt(g.value,2)+' mm','active')
     }
     if(!ctx.markers||!['Sculpt','Transform','Blend'].includes(ctx.sub))return ''
@@ -233,10 +237,10 @@ export function overlay(ctx,root){
     let out='',selected=''
     for(const mark of markers){
       const {id,vertex,mirror}=mark
-      landmarkPosition(p,m.positions,mark)
+      landmarkPosition(p,positions,mark)
       const a=pos(p.x,p.y,p.z)
       if(!visible(a))continue
-      normal.fromArray(m.normals,3*vertex)
+      normal.fromArray(normals,3*vertex)
       facing.copy(cam).sub(p).normalize()
       const active=id===ctx.marker,paired=ctx.s.head.symmetry&&mirror===ctx.marker
       if(!active&&(normal.dot(facing)<-.04||dragging&&ctx.s.head.hideDuringDrag!==false))continue
@@ -454,9 +458,10 @@ export function overlay(ctx,root){
     const hit=rc.intersectObject(ctx.stage.figure.mesh,false)[0]
     if(!hit)return
     const weld=hit.object.geometry.userData.toWelded
-    const candidates=[hit.face.a,hit.face.b,hit.face.c].map(i=>weld?weld[i]:i).filter(i=>i<24049)
+    const {offset=0,vertexCount=24049}=ctx.body.head,positions=headSkin(ctx.body,ctx.model.positions)
+    const candidates=[hit.face.a,hit.face.b,hit.face.c].map(i=>(weld?weld[i]:i)-offset).filter(i=>i>=0&&i<vertexCount)
     if(!candidates.length)return
-    const distance=i=>p.fromArray(ctx.model.positions,3*i).add(position).distanceToSquared(hit.point)
+    const distance=i=>p.fromArray(positions,3*i).add(position).distanceToSquared(hit.point)
     return candidates.sort((a,b)=>distance(a)-distance(b))[0]
   }
   function brushDrag(event){
@@ -470,8 +475,8 @@ export function overlay(ctx,root){
       vertex=brushPick(event.clientX,event.clientY)
       if(vertex==null)return notify('Choose a spot on the face.')
       stroke=local?createFaceRelax(ctx,brush):{
-        canDab:id=>ctx.body.head.canDetail(id)&&smoothZone(ctx.body.anchor,id),
-        dab:smoothingStroke(ctx.body,ctx.s.head.smoothing,brush)
+        canDab:id=>ctx.body.head.canDetail(id)&&smoothZone(headMesh(ctx.body).anchor,id),
+        dab:smoothingStroke({anchor:headMesh(ctx.body).anchor,head:ctx.body.head},ctx.s.head.smoothing,brush)
       }
       if(!stroke.canDab(vertex))return notify(local?
         'Choose exposed facial skin, away from the eyelid or lip opening.':'Brush the cheeks, chin or forehead.')

@@ -1,5 +1,7 @@
 import {surveyReport} from '../survey/index.js'
 import {point} from '../survey/slices.js'
+import {headSkin} from '../head/places.js'
+import {hasFigure} from './bodies.js'
 
 // The CSV and the automation bridge share the same ranges, live fitted
 // measurements and post-sculpt readings. Nulls are empty cells in the CSV.
@@ -12,7 +14,7 @@ export function measurementRows({body:b,s,model:m,bounds},diagnostics){
   const calculated={target:null,fitted:null,min:null,max:null,readOnly:true}
   if(b.head)for(const g of b.head.measure(m))
     rows.push({...calculated,id:'face.'+g.id,group:'Face',label:g.label,unit:'mm',fitted:g.value,value:g.value})
-  if(s.engine==='epic')for(const r of surveyReport(b,m,{diagnostics}))
+  if(hasFigure(s.engine))for(const r of surveyReport(b,m,{diagnostics}))
     rows.push({...calculated,id:'survey.'+r.id,group:'Survey · '+r.status,label:r.label,unit:r.unit,value:r.value??null})
   return rows
 }
@@ -23,8 +25,8 @@ export function measurementReport(ctx){
   function add(id,label,[x,y,z]){
     landmarks.push({id,label,x,y,z})
   }
-  function vertex(id,label,index){
-    if(Number.isInteger(index)&&index>=0&&index*3+2<model.positions.length)add(id,label,point(model.positions,index))
+  function vertex(id,label,index,positions=model.positions){
+    if(Number.isInteger(index)&&index>=0&&index*3+2<positions.length)add(id,label,point(positions,index))
   }
   for(const [id,xyz] of Object.entries(diagnostics.landmarks??{}))add('survey.'+id,id,xyz)
   for(const [id,index] of Object.entries(library?.landmarks??{}))vertex('region.'+id,id,index)
@@ -39,6 +41,6 @@ export function measurementReport(ctx){
       add('body.'+name,name,[0,1,2].map(q=>1000*(p[3*i+q]*a+p[3*j+q]*b+p[3*k+q]*c)))
     }
   }
-  for(const {id,label,vertex:index} of body.head?.markers(s.head)??[])vertex('face.'+id,label,index)
+  for(const {id,label,vertex:index} of body.head?.markers(s.head)??[])vertex('face.'+id,label,index,headSkin(body,model.positions))
   return {measurements,landmarks,space:'posed',unit:'mm',up:'Y'}
 }

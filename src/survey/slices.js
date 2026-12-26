@@ -26,7 +26,8 @@ export function sections(b) {
   for (let i = 0; i < n; i++) {
     const x = anchor[3 * i],
       y = anchor[3 * i + 1]
-    const name = jointNames[jointIds[offsets[i]]]
+    const joint = jointNames[jointIds[offsets[i]]],
+      name = b.limbJoints?.[joint] ?? joint
     const arm = /^(upperarm|lowerarm|elbow|wrist|hand|thumb|index|middle|ring|pinky)_/.test(name)
     const f = [
       y > 0.69 && y < 1.38 && Math.abs(x) < 0.265 && !arm,

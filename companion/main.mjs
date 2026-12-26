@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url'
 import {createCompanion,projectRoutes} from './server.mjs'
 import {nativeCapabilities} from './native.mjs'
 import {libraryProtocol} from '../services/content-catalog.mjs'
-import {packageRoutes} from '../services/package-catalog.mjs'
+import {addedModels,packageRoutes} from '../services/package-catalog.mjs'
 import {companionPaths,humanoitPaths} from '../services/humanoit-home.mjs'
 import {packageHandler} from '../services/package-service.mjs'
 import {wizardService} from '../services/wizard.mjs'
@@ -51,7 +51,7 @@ export async function chooseBridgePort(candidates=mcpPorts){
 }
 
 export async function capabilities(key){
-  const services={packages:{available:true,api:1,security:1,tools:true,library:libraryProtocol,lowerLeg:true},connection:{available:true},keys:{available:true},wizard:{available:true,api:1},hair:{available:true},lips:{available:true}}
+  const services={packages:{available:true,api:1,security:1,tools:true,library:libraryProtocol,lowerLeg:true,...Object.fromEntries(addedModels.map(id=>[id,true]))},connection:{available:true},keys:{available:true},wizard:{available:true,api:1},hair:{available:true},lips:{available:true}}
   const folder=projectsFolder()
   if(folder)services.connection.projects=folderId(folder)
   if(!key||key==='mcp'){

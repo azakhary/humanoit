@@ -10,6 +10,7 @@ import {applyTransforms,hasRegions} from './regions.js'
 import {applyStrokes} from './strokes.js'
 import {createSculpt} from './sculpt.js'
 import {donorRecipe,maxDonorLayers} from './face-donor.js'
+import {placed} from './places.js'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const RAD=Math.PI/180
@@ -140,11 +141,11 @@ export function createIdentity(db,listing,finishDonor=shape=>({shape}),storeLids
     }
     const values={...allPresets[settings.preset]?.values,...settings.values}
     for(const [group,id,label,...ops] of semantics){
-      const x=clamp(+values[id]||0,-100,100)*.01
+      const x=clamp(+values[id]||0,-100,100)*.01*(db.strength?.[id]??1)
       if(!x)continue
       for(const [key,a,b,c,s=0,rx=0,ry=0,rz=0] of ops){
         if(typeof key==='string')move(key,[a,b,c],[rx,ry,rz],s,x,true)
-        else change(key,[a,b,c],x,true)
+        else change(placed(db,key),[a,b,c],x,true)
       }
     }
     const seen=new Set()

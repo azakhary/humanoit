@@ -2,7 +2,7 @@ import {scalpRadius} from '../portrait/scalp.js'
 import {scalpField} from './scalp-field.js'
 import {surfaceFit} from './fit-surface.js'
 import * as T from 'three'
-import {follower} from '../portrait/surface.js'
+import {follower,headSurface,wornHead} from '../portrait/surface.js'
 import {projector} from '../portrait/attachment.js'
 import {N,stride,preset,style,knownCut,children} from './curves.js'
 import {cutSource,trimFibers} from './trim.js'
@@ -27,6 +27,7 @@ function identical(a,b){
 }
 
 export function hairStudio(body,parent){
+  const skin=headSurface(body)
   const root=new T.Group()
   root.name='Hair Studio'
   parent.add(root)
@@ -302,7 +303,7 @@ export function hairStudio(body,parent){
   function fit(m,s,matrix=parent.matrix){
     // The portrait parent follows the animated skull. Bind the groom to
     // the fitted scalp once, so each expression keeps the same strands.
-    const head=m.preview?.scalp??m.head??m.rest?.head
+    const head=m.preview?.scalp??wornHead(body,m).head
     if(s.cut==='custom'){
       if(!asset)throw Error('Reopen the project file containing this wig.')
       validateGroomAsset(s,asset)
@@ -322,7 +323,7 @@ export function hairStudio(body,parent){
       base=s.cut==='custom'?{...asset,cut:s.cut}:{...preset(s.cut),cut:s.cut}
       const roots=new Float32Array(base.src.length/N)
       for(let k=0;k<roots.length;k+=3)roots.set(base.src.subarray(k*N,k*N+3),k)
-      bind=(project??=projector(body,true,true))(roots)
+      bind=(project??=projector(skin,true,true))(roots)
       base.roots=roots
       if(base.fibers){
         const points=new Float32Array(base.fibers.length/N)
@@ -366,7 +367,7 @@ export function hairStudio(body,parent){
     }
     stop();releaseView()
     current=styled
-    scalp=scalpField(body,head)
+    scalp=scalpField(skin,head)
     contact=field
     view=strands(base,current,s,scalp,fibers,contact,{
       body:()=>fitKey&&{...fitKey.layers[0],inverse:fitKey.inverse},
@@ -391,7 +392,8 @@ export function hairStudio(body,parent){
       // The previous loop may still be playing during a replacement bake.
       // Use the requested pose's skull transform, never the playhead's.
       const skull=new T.Object3D()
-      follower(body.anchor,skull)(frame.positions,frame.head.anchor)
+      const {head,positions}=wornHead(body,frame)
+      follower(skin.anchor,skull,skin.skull)(positions,head.anchor)
       fit(frame,settings,skull.matrix)
     }
   }
@@ -412,10 +414,11 @@ export function hairStudio(body,parent){
       rest:current.out.slice(),fibers:{out,ids,times}}
   }
   // Predict the exact portrait transform without moving the displayed head.
-  const nextSkull=new T.Group(),nextWorld=new T.Matrix4(),followNext=follower(body.anchor,nextSkull)
+  const nextSkull=new T.Group(),nextWorld=new T.Matrix4(),followNext=follower(skin.anchor,nextSkull,skin.skull)
   function prepareOrder(sample,slots){
     if(!playing||!root.visible||!view?.mesh.visible||!parent.parent)return
-    followNext(sample.positions[0],sample.positions[1])
+    const [positions,anchor]=sample.positions
+    followNext(wornHead(body,{head:{anchor},positions}).positions,anchor)
     nextWorld.multiplyMatrices(parent.parent.matrixWorld,nextSkull.matrix).multiply(root.matrix).multiply(view.mesh.matrix)
     return view.prepareOrder(nextWorld,sample,slots)
   }
@@ -439,7 +442,7 @@ export function hairStudio(body,parent){
       if(root.visible)api.refresh()
       else if(model&&look.hair==='studio'&&!look.groom?.pending)fit(model,look.groom)
     },
-    get scalpRadius(){return radius??=scalpRadius(body)},
+    get scalpRadius(){return radius??=scalpRadius(skin)},
     get contact(){return contact},get scalp(){return scalp},get stats(){return stats},
     get source(){return source},get view(){return view},get asset(){return asset},
     get styled(){return current},get base(){return base},get colliders(){return colliders},

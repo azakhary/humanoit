@@ -3,6 +3,7 @@ import {Matrix4,Vector3} from 'three'
 import {strToU8} from 'fflate'
 import {epicExportNotice} from '../epic/export-terms.js'
 import {usesCharacterPackage} from '../character/export-source.js'
+import {bodyNotice} from '../app/bodies.js'
 import {fiberBindings,fiberOutput} from './fiber-export.js'
 import {fiberGroups} from './fiber-roots.js'
 import {faceCapabilities} from './face-capabilities.js'
@@ -116,7 +117,8 @@ export async function faceCurveFiles(stage,bind='posed',state){
     'During deformation rotate each path with its triangle frame about that anchor. Repeated indices identify an edge.',
     'UV uses the face tile with bottom-left origin. Missing UVs are null in JSON and (-1,-1) in Alembic.',
     'Live shading, interactive brushes and animation tracks stay in the editor. Keep the project for authoring.',
-    ...(!state||usesCharacterPackage(stage.figure.body,state,'faceCurves')?epicExportNotice:[])
+    ...(!state||usesCharacterPackage(stage.figure.body,state,'faceCurves')?epicExportNotice:[]),
+    ...bodyNotice(stage.figure.body.engine)
   ].join('\n'))
   return files
 }

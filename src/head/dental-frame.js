@@ -6,7 +6,7 @@ import {slidingContact} from './occlusion.js'
 import {editedCrowns} from './dental-identity.js'
 import {HEAD,TEETH} from './archive.js'
 
-function basis(points,ids){
+export function basis(points,ids){
   const [a,b,c]=ids.map(i=>new Vector3().fromArray(points,3*i))
   const x=b.clone().sub(a),mid=a.lerp(b,.5),forward=c.clone().sub(mid)
   const width=x.length(),depth=forward.length()

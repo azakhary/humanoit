@@ -1,4 +1,6 @@
 import { survey, surveyTargets } from './targets.js'
+import { hasFigure } from '../app/bodies.js'
+import { placed } from '../head/places.js'
 import { sections, frame, point, sub, mid, mul, dot, unit, dist, extremum } from './slices.js'
 import { measureFoot } from './foot.js'
 export { survey, surveyTargets, sources } from './targets.js'
@@ -7,7 +9,7 @@ export function measureSurvey(b, m, { space = 'posed', diagnostics } = {}) {
   if (space === 'bind') m = { positions: m.restPositions ?? m.positions, joints: m.restJoints ?? m.joints }
   else if (space !== 'posed') throw new RangeError('Use posed or bind space')
   if (
-    b.engine !== 'epic' ||
+    !hasFigure(b.engine) ||
     m.positions.length !== b.anchor.length ||
     m.joints.length !== 3 * b.jointNames.length
   )
@@ -15,7 +17,7 @@ export function measureSurvey(b, m, { space = 'posed', diagnostics } = {}) {
   const group = sections(b),
     p = m.positions,
     j = m.joints
-  const P = (id) => point(p, id)
+  const P = (id) => point(p, placed(b, id))
   const J = (name) => point(j, b.jointNames.indexOf(name))
   const values = Object.fromEntries(survey.map((r) => [r.id, null]))
   let floor = Infinity,
@@ -87,7 +89,7 @@ export function measureSurvey(b, m, { space = 'posed', diagnostics } = {}) {
     occiput = 0,
     chin = Infinity
   for (const i of group.head.vertices) {
-    const q = P(i)
+    const q = point(p, i)
     const offset = Math.abs(q[0] - midline)
     if (q[1] > glabella[1] + 6) skull = Math.max(skull, offset)
     if (offset < 3 && q[1] > headJoint[1] && q[2] < headJoint[2])

@@ -2,6 +2,7 @@ import {CommandError} from './errors.js'
 import {projectStore} from '../app/project-catalog.js'
 import {isRigged} from '../rig/modes.js'
 import {validAsset} from '../platform/project-file.js'
+import {hasFigure} from '../app/bodies.js'
 
 export async function run(ctx,name,args,{signal,progress,guard}){
   signal.throwIfAborted()
@@ -14,7 +15,7 @@ export async function run(ctx,name,args,{signal,progress,guard}){
       const {importBeard}=await import('./import-beard.js')
       const {groomRevision,forgetBrushView}=await import('./face-groom.js')
       guard()
-      if(ctx.s.engine!=='epic'||!ctx.body?.head||!ctx.model?.head)throw new CommandError('Choose a character with a fitted face.')
+      if(!hasFigure(ctx.s.engine)||!ctx.body?.head||!ctx.model?.head)throw new CommandError('Choose a character with a fitted face.')
       const result=await importBeard(ctx,args,guard,groomRevision)
       if(result.applied)forgetBrushView(ctx)
       return result
@@ -64,7 +65,7 @@ export async function run(ctx,name,args,{signal,progress,guard}){
 }
 
 async function exportGlb(ctx,{preset,name,textureSize=ctx.resolution,textures,boneNames,hair,cards},folderId,signal,progress){
-  if(preset!=='rigged'&&ctx.s.engine!=='epic')
+  if(preset!=='rigged'&&!hasFigure(ctx.s.engine))
     throw new CommandError('This character supports the rigged preset only.')
   if(preset==='animation'&&!isRigged(ctx.s))
     throw new CommandError('Build the animation rig in Pose → Rigging first.')

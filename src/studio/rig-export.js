@@ -15,6 +15,7 @@ import {readyGarmentMaps} from '../clothing/shader.js'
 import {withTearPixels} from '../clothing/tear-render.js'
 import {epicExportNotice} from '../epic/export-terms.js'
 import {usesCharacterPackage} from '../character/export-source.js'
+import {bodyNotice} from '../app/bodies.js'
 import {garmentBinder,importBinder,garmentCoverage,garmentMaterials,garmentOwner,garmentName,compactGarment,refineExportSurface} from '../clothing/export.js'
 
 // Transform each world-space bind into a local transform without assuming
@@ -73,7 +74,7 @@ function prepareSource(stage,title,resolution,rigged,assembly,shapes,items=[],te
     out.userData.faceHair=fibers.manifest
     if(!textures)fibers.manifest.shading='Plain material without vertex color or opacity.'
   }
-  const atlas=assembly&&textures&&expressionAtlas(stage,resolution)
+  const atlas=assembly&&textures&&!b.assemble?expressionAtlas(stage,resolution):null
   const material=rigged&&textures?bakeOutfit(stage,g,resolution,{
     expressionAtlas:atlas,
     onGroom:atlas=>{if(fibers)fibers.manifest.atlas=atlas}
@@ -128,7 +129,7 @@ function prepareSource(stage,title,resolution,rigged,assembly,shapes,items=[],te
     if(obj.userData.faceFibers){
       // Peach fuzz is almost clear. As a solid mesh it would cover the face.
       if(!textures&&obj.userData.faceFibers.layer==='vellus')return
-      const mesh=fibers?.collect(obj,new T.Matrix4().multiplyMatrices(local,obj.matrixWorld))
+      const mesh=fibers?.collect(obj,new T.Matrix4().multiplyMatrices(local,obj.matrixWorld),assembly?.moved?.(obj.name))
       if(mesh){
         geometries.push(mesh.geometry);baked.push(mesh.material)
         out.add(mesh)
@@ -252,8 +253,8 @@ export async function glb(stage,title,resolution,rig,{state=rig?.state,onGarment
   if(rig){
     const [{joinRig},{reduceWeights}]=await Promise.all([import('../rig/combined.js'),import('../rig/reduce.js')])
     const head=performanceSettings(rig.state)
-    assembly=joinRig(posedRig(b,m),b,m,head)
-    if(rig.game){
+    assembly=b.assemble?b.assemble(posedRig(b,m),{model:m,portrait:stage.figure.portrait,shapes:rig.shapes}):joinRig(posedRig(b,m),b,m,head)
+    if(rig.game||b.assemble){
       stats={changed:0}
     }else if(rig.multi){
       const {multiWeightLayout}=await import('../rig/multi.js')
@@ -292,8 +293,9 @@ export async function glb(stage,title,resolution,rig,{state=rig?.state,onGarment
       }
       if(assembly.fiberFit&&out.userData.faceHair)out.userData.faceHair.motionFit=await assembly.fiberFit.finish(rig.progress,animations[0]??mix?.clip,out)
       if(rig.reel&&rig.shapes?.length)animations.push(shapeReel(out,rig.poseGrid))
+      const about=expressionMetadata(rig)
       out.userData.ultrahuman={version:1,units:'metres',bind:'A',...assembly.stats,optimized:stats.changed,
-        maxInfluences:assembly.multi?.maximum||4,weightSets:assembly.multi?.sets||1,...expressionMetadata(rig)}
+        maxInfluences:assembly.multi?.maximum||4,weightSets:assembly.multi?.sets||1,...about,limitations:[...about.limitations,...assembly.limitations??[]]}
       if(rig.poseGrid)out.userData.ultrahuman.poseGrid=rig.poseGrid
       if(rig.gameMix){
         const {reducedMixClip}=await import('../rig/pose-mix-export.js')
@@ -331,7 +333,7 @@ export async function glb(stage,title,resolution,rig,{state=rig?.state,onGarment
       out.userData.faceFidelity=capabilities
     }
     onGarments?.(garments)
-    const credits=usesCharacterPackage(b,state,rig?.speech?'voice':'glb')?epicExportNotice:[]
+    const credits=[...(usesCharacterPackage(b,state,rig?.speech?'voice':'glb')?epicExportNotice:[]),...bodyNotice(b.engine)]
     const exporter=new GLTFExporter()
     exporter.register(writer=>({
       beforeParse(){
@@ -355,6 +357,7 @@ export async function glb(stage,title,resolution,rig,{state=rig?.state,onGarment
 export async function obj(stage,title){
   const {OBJExporter}=await import('three/addons/exporters/OBJExporter.js')
   const {out,dispose}=prepare(stage,title,null,false)
-  try{return new OBJExporter().parse(out)}
+  out.traverse(mesh=>{if(mesh.name==='Fitted body')stage.figure.body.trimExport?.(mesh.geometry)})
+  try{return bodyNotice(stage.figure.body.engine).map(line=>'# '+line+'\n').join('')+new OBJExporter().parse(out)}
   finally{dispose()}
 }

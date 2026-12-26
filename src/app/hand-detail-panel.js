@@ -1,4 +1,4 @@
-import {handFields,sourceHandDetail} from '../extremities/hand-detail.js'
+import {handFields,startingHandDetail} from '../extremities/hand-detail.js'
 import {div,slider,section,tool,titleRow,toggle} from './ui.js'
 
 const sides=ctx=>ctx.side==='both'?['left','right']:[ctx.side]
@@ -28,7 +28,7 @@ const groups=[
 const byId=new Map(handFields.map(c=>[c.id,c]))
 
 export function handDetailPanel(ctx){
-  const active=sides(ctx)
+  const active=sides(ctx),sourceHandDetail=startingHandDetail(ctx.s.engine)
   const read=(s,side,id)=>s.look.handDetail?.[side]?.[id]??sourceHandDetail[side][id]
   function enable(s,side){
     if(!s.look.handDetail?.[side])setHand(s,side,sourceHandDetail[side])

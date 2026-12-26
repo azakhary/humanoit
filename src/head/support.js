@@ -2,6 +2,7 @@
 // arch, 804 drives the jaw skin. They share a pivot in the rest archive.
 import {Matrix3,Vector3} from 'three'
 import {HEAD,JOINTS,LEFT} from './archive.js'
+import {placed} from './places.js'
 export const supportControls={
   Skeleton:[
     ['maxillaAdvance','Upper jaw forward'],['maxillaLift','Upper jaw height'],['maxillaPitch','Upper jaw pitch'],
@@ -140,7 +141,7 @@ export function createSupport(db,anchor){
     const out=base.slice(),left=keys.map(k=>factor(s.left,k)),right=keys.map(k=>factor(s.right,k))
     const avg=left.map((v,i)=>(v+right[i])*.5)
     const hinge=at(698,base),incisor=at(697,base)
-    const jaw=at(JOINTS+5339,base),tip=at(JOINTS+16958,base)
+    const jaw=at(JOINTS+placed(db,5339),base),tip=at(JOINTS+placed(db,16958),base)
     // Sagittal link directions. Width is independent of these two lengths.
     const ramus=jaw.clone().sub(hinge),body=tip.clone().sub(jaw)
     ramus.x=body.x=0;ramus.normalize();body.normalize()

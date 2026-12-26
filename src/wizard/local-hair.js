@@ -9,6 +9,7 @@ import {hairRequest} from '../hair-studio/service.js'
 import {cutBounds} from '../hair-studio/trim.js'
 import {companionEnabled} from '../platform/companion.js'
 import {reference} from './generation.js'
+import {hasFigure} from '../app/bodies.js'
 
 const connection='Open Hair → Hairstyle → Generate and connect the local hair service.'
 const setup='SAFE-Hair is unavailable. Review setup and terms in Hair → Hairstyle → Generate.'
@@ -54,7 +55,7 @@ export async function fitHair({ctx,state,imageUrl,signal,onProgress}){
     !['done','approved'].includes(previews.status)||!id||!Object.hasOwn(state.images,id))
     throw Error('Finish the styled front portrait in Preview assets and resume the Hair node.')
   const {s,origin}=ctx,studio=ctx.stage?.figure?.studio
-  if(s.engine!=='epic'||!studio)throw Error('Open a MetaHuman character before fitting hair.')
+  if(!hasFigure(s.engine)||!studio)throw Error('Open MetaHuman or another full body before fitting hair.')
   const key=()=>JSON.stringify([s.look.hair,s.look.groom,s.look.hairColor,s.look.showHair,s.attachments.groom?.id])
   const previous=key()
   const timeout=AbortSignal.timeout(21*60_000)

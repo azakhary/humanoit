@@ -1,4 +1,5 @@
 import {knitLength} from './preview-layout.js'
+import {wornHead} from '../portrait/surface.js'
 
 function describe({id,mesh}){
   const {geometry:g,renderOrder,castShadow}=mesh
@@ -37,7 +38,7 @@ function captureFeet(frame){
 
 // The short standing loop fits in memory at full precision. Copy only
 // changing channels. Everything else is shared for a given mesh layout.
-export function encodePreview(){
+export function encodePreview(body={}){
   let patch,layout,sources,width
   function changed({mesh,id},i){
     const {geometry:g}=mesh,s=sources[i]
@@ -45,7 +46,7 @@ export function encodePreview(){
       s.waleIndices!==g.userData?.waleIndices
   }
   return (frame,meshes,motion)=>{
-    const {head,refinement:r}=frame
+    const {refinement:r}=frame,{head}=wornHead(body,frame)
     if(!layout||patch!==r||sources.length!==meshes.length||meshes.some(changed)){
       patch=r
       sources=meshes.map(({mesh:{geometry:g}})=>({

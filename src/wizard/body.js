@@ -1,4 +1,5 @@
 import {pinned} from '../app/fit-targets.js'
+import {hasFigure} from '../app/bodies.js'
 
 const portrait=name=>['neck_01','neck_02','head'].includes(name)
 const poseKeys=['angles','translations','poseOffsets']
@@ -8,7 +9,7 @@ const extras=['poseGround','fittedArms','footContact','keepRootHeight']
 const defaultStances=['t','relaxed','asianReference','asianFitted',undefined]
 // Height, fat, sex and muscle describe the whole body. They stay fixed
 // in a fit without holding any single contour.
-const globalPins=['body.0','body.27','body.28','body.29']
+const globalPins=['body.0','body.27','body.28','body.29','body.height','body.weight']
 
 export function bodyInputs(s){
   const pins=Object.keys(s.targets??{}).filter(id=>pinned(s,id)).map(id=>'body.'+id)
@@ -45,7 +46,7 @@ function bodyStep(ctx,node,inputs,solve){
   if(ctx.supports?.size){
     label='Support locks active'
     action.push('Ask the artist to release hand and foot support locks before fitting.')
-  }else if(ctx.s.engine!=='epic'||ctx.fixed||ctx.s.rig){
+  }else if(!hasFigure(ctx.s.engine)||ctx.fixed||ctx.s.rig){
     label='Body locked'
     action.push('Open an editable, unrigged working copy.')
   }else{

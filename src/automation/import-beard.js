@@ -1,6 +1,7 @@
 import {identityKey} from '../rig/schema.js'
 import {beardPatch,retainedStrokes} from '../portrait/beard-fit.js'
 import {CommandError} from './errors.js'
+import {hasFigure} from '../app/bodies.js'
 
 const previews=new WeakMap()
 
@@ -28,7 +29,7 @@ export async function importBeard(ctx,{source,expected,confirm},guard,revision,r
   check()
   const {fit,folder,version}=await read(ctx,source)
   check()
-  if(fit.engine!=='epic'||!fit.look.faceFidelity||!fit.look.fiberRecipe||identityKey(s)!==identityKey(fit))
+  if(!hasFigure(fit.engine)||!fit.look.faceFidelity||!fit.look.fiberRecipe||identityKey(s)!==identityKey(fit))
     throw new CommandError('Choose a bound photo fit of the same character and sculpt.')
   let patch
   try{patch=beardPatch(s.look,fit.look,body)}catch(error){throw new CommandError(error.message)}

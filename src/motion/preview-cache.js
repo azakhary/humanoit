@@ -7,6 +7,7 @@ import {nightDesigns} from '../clothing/night.js'
 import {bindTears} from '../clothing/tear-render.js'
 import {damageRun} from '../clothing/knit-damage.js'
 import {createPatch} from '../dynamics/refine.js'
+import {wornHead} from '../portrait/surface.js'
 
 const byteChannels=['contact','supportA','supportB','fan','layerShadow']
 
@@ -84,13 +85,14 @@ export function openPreview(body,model,items,client,info,first,prepareOrder){
   }
   // Face attachment systems use buffer identity as their change signal.
   const parts=['anchor','teeth','eyeLeft','eyeRight','lashes']
+  const portrait=wornHead(body,model).head
   const heads=[0,1].map(()=>{
-    const h={...model.head,raw:model.head.raw.slice()}
+    const h={...portrait,raw:portrait.raw.slice()}
     for(const key of parts)h[key]=new Float32Array(h[key].length)
     return h
   })
   let head=heads[0]
-  const frame={...model,values:model.values.slice(),head,rest:{...model.rest,head},positions:new Float32Array(model.positions.length),
+  const frame={...model,values:structuredClone(model.values),head,rest:{...model.rest,head},positions:new Float32Array(model.positions.length),
     normals:new Float32Array(model.positions.length),joints:model.joints.slice(),rotations:model.rotations.slice(),
     skinMatrices:null,localTRS:null,dynamics:{loads:[0,0]}}
   if(streamed||seated)frame.seated=!!seated
@@ -120,7 +122,7 @@ export function openPreview(body,model,items,client,info,first,prepareOrder){
       frame.refinement.weights.set(layout.weights)
     }else delete frame.refinement
     group=garmentGroup(items,layout.meshes)
-    frame.preview={group,items,scalp:model.head,hairKey,contactSlots}
+    frame.preview={group,items,scalp:portrait,hairKey,contactSlots}
   }
   function apply(sample){
     const {positions,normal,shading,strain,knit,loads,motion}=sample

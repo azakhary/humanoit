@@ -1,4 +1,5 @@
 import {inheritTables} from '../epic/worker-tables.js'
+import {added} from '../app/bodies.js'
 
 // Chrome can omit the service worker client ID for nested workers. Use
 // the parent's verified tables instead of requesting private files again.
@@ -8,6 +9,9 @@ self.onmessage=async({data})=>{
   try{
     if(!section){
       inheritTables(data.tables)
+      const input=data.input??data
+      const {engine}=input.body
+      if(added[engine])await (await import(`../${engine}/motion-worker.js`)).enact(input)
       if(!data.stream){
         const {bake}=await import('./preview-section.js')
         return await bake(data)

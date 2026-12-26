@@ -1,6 +1,7 @@
 // Read generated data without executing code from the local workspace.
 import {readFileSync,realpathSync,statSync} from 'node:fs'
 import {join} from 'node:path'
+import {gzipSync} from 'node:zlib'
 import {parseTable} from '../src/platform/table.js'
 import {generatedKeys,managedFolder} from './character-catalog.mjs'
 import {epicRoot} from './epic-paths.mjs'
@@ -15,6 +16,10 @@ function verified(root,key,name=key){
   return validate(readFileSync(file),files[key])
 }
 const table=(...args)=>verified(...args).toString('utf8')
+// Shared modules read the tables while they load. One that is not installed is empty, so that an
+// added body still opens.
+const empty={'conform/custom/curves.js':{customFaceCurves:[]},'conform/custom/presets.js':{},'rig/mapping.json':[],
+  'posing/solver-data.js':{drivers:[],twists:{},count:0,packed:gzipSync('').toString('base64')}}
 export function loadTables(root=epicRoot,models=modelRoot,profile){
   function readTable(key){
     const name='Tables/'+key
@@ -25,7 +30,14 @@ export function loadTables(root=epicRoot,models=modelRoot,profile){
       return table(models,name,join(managedFolder,group,name))
     }
   }
-  const data=Object.fromEntries(tables.filter(key=>!profile?.has('Tables/'+key)).map(key=>[key,parseTable(key,readTable(key))]))
+  function installed(key){
+    try{return parseTable(key,readTable(key))}
+    catch(error){
+      if(error.code!=='ENOENT')throw error
+      return empty[key]
+    }
+  }
+  const data=Object.fromEntries(tables.filter(key=>!profile?.has('Tables/'+key)).map(key=>[key,installed(key)]))
   // Worker contacts and geometry need synchronous access. Only literal
   // verified data crosses this boundary, never a generated JS module.
   for(const key of [atlasKey,contactKey]){

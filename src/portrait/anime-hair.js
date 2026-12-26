@@ -1,6 +1,6 @@
 import {Matrix4,Object3D} from 'three'
 import {classicCut,hair} from './hair.js'
-import {follower} from './surface.js'
+import {follower,headSurface,wornHead} from './surface.js'
 
 // The procedural comb is evaluated in metres around its own scalp origin.
 // Put the illustrated shell there, with the pole 110 mm above the origin.
@@ -23,7 +23,7 @@ function setLocal(node,matrix){
 }
 
 export function animeHair(body,portrait,studio,rig){
-  const neutral=new Object3D(),followNeutral=follower(body.anchor,neutral)
+  const {anchor,skull}=headSurface(body),neutral=new Object3D(),followNeutral=follower(anchor,neutral,skull)
   const relative=new Matrix4(),studioFit=new Matrix4(),identity=new Matrix4()
   let comb,classic=false,styled=false
   function present(active){
@@ -49,7 +49,8 @@ export function animeHair(body,portrait,studio,rig){
       }else{
         // Keep the groom, dynamics, support fields and authoring in their
         // original fitted frame. Apply only the change from rest to pose.
-        followNeutral(m.restPositions,m.preview?.scalp?.anchor??m.head.anchor)
+        const {head,positions}=wornHead(body,{...m,positions:m.restPositions})
+        followNeutral(positions,m.preview?.scalp?.anchor??head.anchor)
         studioFit.copy(rig.restMatrix).invert().multiply(neutral.matrix).premultiply(relative)
       }
     }

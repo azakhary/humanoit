@@ -1,7 +1,8 @@
 import {propertyNumber} from './inspector.js'
 import {isRigged} from '../rig/schema.js'
-import {curves,groups,definition,locationName,newPoints} from '../precision/features.js'
+import {featuresOf,locationName,newPoints} from '../precision/features.js'
 import {maxPoints} from '../head/precision.js'
+import {headSkin} from '../head/places.js'
 import {button,choose,div,info,pressed,section,select,slider,titleRow,toggle,clamp} from './ui.js'
 
 const points=ctx=>ctx.s.head.precision?.points??{}
@@ -9,6 +10,7 @@ const layer=s=>s.head.precision??={version:1,strength:1,points:{}}
 const pair=(ctx,id)=>ctx.body.head.mirrorVertex(id)
 const selected=ctx=>ctx.precision.vertex
 export function offset(ctx,id=selected(ctx),s=ctx.s){
+  const {definition}=featuresOf(ctx.body.head)
   return s.head.precision?.points?.[id]??[0,0,0,definition.get(id)?.r??definition.get(pair(ctx,id))?.r??22]
 }
 function targets(ctx,id){
@@ -53,17 +55,19 @@ export function movePoint(ctx,start,d){
   write(ctx,start.map((v,i)=>i===3?v:clamp(v+d[i],-20,20)),'drag')
 }
 function idsFor(ctx){
+  const {groups,definition}=featuresOf(ctx.body.head)
   const known=groups[ctx.precision.group].flatMap(([id])=>[id,pair(ctx,id)])
   const extra=Object.keys(points(ctx)).map(Number).filter(i=>!definition.has(i)&&!definition.has(pair(ctx,i)))
   return [...new Set([...known,...extra,selected(ctx)])]
 }
 export function pointPanel(ctx,ui){
+  const {groups}=featuresOf(ctx.body.head)
   const update=()=>{ctx.panel(true);ctx.repaint()}
   const mirror=toggle('Mirror',ui.mirror,v=>{ui.mirror=v;update()})
   const active=selected(ctx)
   const controls=div('pad stack',
     titleRow('Feature',button('Frame points',()=>{
-      const p=ctx.model.positions
+      const p=headSkin(ctx.body,ctx.model.positions)
       ctx.view.detail(groups[ui.group].flatMap(([id])=>[id,pair(ctx,id)]).map(id=>p.subarray(3*id,3*id+3)))
     },'Focus','link')),
     choose('Point group',Object.keys(groups),ui.group,v=>{
@@ -102,7 +106,7 @@ export function pointGuides(ctx,project,front,px){
   const active=selected(ctx),visible=new Set(idsFor(ctx).filter(i=>i===active||front(i)))
   const xy=i=>project(i).slice(0,2).map(v=>v.toFixed(1)).join(' ')
   let svg=''
-  for(const chain of curves[ctx.precision.group])for(const mirror of [false,true]){
+  for(const chain of featuresOf(ctx.body.head).curves[ctx.precision.group])for(const mirror of [false,true]){
     const ids=chain.map(i=>mirror?pair(ctx,i):i)
     if(ids.every(i=>visible.has(i)))svg+='<path class="precision-curve" d="M'+ids.map(xy).join('L')+'"/>'
   }

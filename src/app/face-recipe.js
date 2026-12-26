@@ -8,6 +8,7 @@ import {skinControls} from '../skin/parameters.js'
 import {faceCards,faceSettings} from '../head/catalog.js'
 import {fillPipeline} from '../studio/preview-pipelines.js'
 import {applyRecommendedFill} from './preview-styles.js'
+import {hasFigure} from './bodies.js'
 
 // Explicit ownership prevents a face from changing hair, fabric, a reference
 // camera or a body attachment when another editor feature gains a setting.
@@ -44,7 +45,7 @@ export function setFaceIdentity(s,id,recommendedFill=faceCards[id]?.recommendedF
 }
 
 export function captureFace(s){
-  if(s.engine!=='epic'||!s.head)throw Error('Choose an editable Creator face.')
+  if(!hasFigure(s.engine)||!s.head)throw Error('Choose an editable Creator face.')
   if(s.attachments?.face)throw Error('This face depends on an imported DNA or face asset. Keep it in its original project.')
   const head=structuredClone(s.head)
   delete head.expression
@@ -52,9 +53,12 @@ export function captureFace(s){
   if(head.teeth)delete head.teeth.jawOpen
   const look=structuredClone(pick(s.look,keys))
   if(look.animeFace!==true)delete look.animeFace
-  return {head,look,lighting:structuredClone(pick(s.look,lights)),recommendedFill:fillPipeline(s.look).id}
+  return {...(s.engine==='epic'?{}:{engine:s.engine}),head,look,lighting:structuredClone(pick(s.look,lights)),recommendedFill:fillPipeline(s.look).id}
 }
+// Points and regions belong to one mesh. A face without an engine is a MetaHuman's.
+export const fitsFace=(s,card)=>(card.engine??'epic')===s.engine
 export function useFace(s,card,withLight=false){
+  if(!fitsFace(s,card))throw Error('This face was made on another body.')
   const {expression,rawExpression,teeth}=s.head
   s.head={...structuredClone(card.head),expression,rawExpression}
   if(teeth?.jawOpen!=null)(s.head.teeth??={}).jawOpen=teeth.jawOpen
@@ -68,7 +72,7 @@ export function sameFace(s,card,withLight=false){
   return matches(captureFace(s),card,withLight)
 }
 function matches(a,card,withLight){
-  return equal(a.head,card.head)&&equal(a.look,card.look)&&(!withLight||equal(a.lighting,card.lighting))
+  return a.engine===card.engine&&equal(a.head,card.head)&&equal(a.look,card.look)&&(!withLight||equal(a.lighting,card.lighting))
 }
 function equal(a,b){
   if(a===b)return true

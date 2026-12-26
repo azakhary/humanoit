@@ -144,7 +144,7 @@ export function fiberPanel(ctx,palette,editShape){
       presets('Peach fuzz preset',fuzzPresets),
       field('fuzzDensity'),field('fuzzLengthMm'),field('fuzzDiameterMm'),...finish('fuzz'),shape('fuzz')
     ]),
-    section(ctx,'Hair output',[
+    ctx.s.engine!=='epic'?'':section(ctx,'Hair output',[
       menu('fiberOutput',['Strands','Bake onto skin','Strands + maps','None','Hybrid']),info(outputNotes[settings.fiberOutput]),
       settings.fiberOutput!=='none'&&[
         titleRow('Hair maps'),menu('fiberBakeGroup',['All','Beard','Mustache','Peach fuzz','Brows','Lashes']),

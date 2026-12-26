@@ -1,5 +1,5 @@
 import {Box3,Vector3} from 'three'
-import {headFrame} from '../head/projection.js'
+import {frameVertices,headFrame} from '../head/projection.js'
 import {allExpressionPresets} from '../head/catalog.js'
 
 const direction=/^(?:CTRL_expressions\.)?eyeLook(Up|Down|Left|Right)[LR]$/
@@ -20,13 +20,13 @@ export function gazeChanged(before,after){
 
 // Same space as the portrait attachments: the eyes are detached and
 // follow the welded cheeks, brow and nose, not the viewport camera.
-function frame(points){
-  const middle=new Vector3().fromArray(points,3*9958).lerp(new Vector3().fromArray(points,3*15954),.5)
-  return headFrame(points).setPosition(middle)
+function frame(points,skull=frameVertices){
+  const [a,b]=skull,middle=new Vector3().fromArray(points,3*a).lerp(new Vector3().fromArray(points,3*b),.5)
+  return headFrame(points,skull).setPosition(middle)
 }
-function eyeFrames({head,positions}){
+function eyeFrames({head,positions,skull}){
   if(!head?.eyeLeft?.length||!head.eyeRight?.length)return null
-  const world=frame(positions).multiply(frame(head.anchor).invert())
+  const world=frame(positions,skull).multiply(frame(head.anchor,skull).invert())
   const centre=eye=>new Box3().setFromArray(eye).getCenter(new Vector3()).applyMatrix4(world)
   const left=centre(head.eyeLeft),right=centre(head.eyeRight)
   return {world:world.setPosition(left.clone().lerp(right,.5)),left,right}

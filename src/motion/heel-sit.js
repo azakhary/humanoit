@@ -5,6 +5,7 @@ import {applyLowerLeg,lowerLeg} from '../extremities/lower-leg.js'
 import {ankleBridge} from '../extremities/ankle-bridge.js'
 import {seatedCrease} from '../extremities/knee-fold.js'
 import {configure} from '../posing/poses.js'
+import {anglesOf} from '../extremities/angles.js'
 
 const rad=Math.PI/180,axis=new Vector3(1,0,0)
 const noSoleLoad=[0,0]
@@ -41,7 +42,7 @@ export function seatedLimit(load,reaction){
 }
 
 export function heelSitSolver(body,model,s,rig,clip={}){
-  const setup=configure(body)
+  const setup=configure(body),hands=anglesOf(body)({},undefined,'relaxed')
   const legs=['l','r'].map(tag=>legChain(body,model.rest,tag))
   const contacts=['l','r'].map(tag=>bindKneel(body,model.rest,tag))
   const crease=seatedCrease(body)
@@ -53,7 +54,7 @@ export function heelSitSolver(body,model,s,rig,clip={}){
   const stiffness=[1,1]
   const thigh=legs[0][0]
   function pose(angle,rest,d,options){
-    setup(d,'relaxed',{angles:{lowerarm_l:[0,0,-75],lowerarm_r:[0,0,-75]}},rest)
+    setup(d,'relaxed',{angles:{...hands,lowerarm_l:[0,0,-75],lowerarm_r:[0,0,-75]}},rest)
     const femur=shin-angle*rad
     d[2]=thigh.length*Math.sin(femur)-thigh.depth
     const pitch=[femur,shin,foot,foot]

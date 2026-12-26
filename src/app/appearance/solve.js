@@ -15,7 +15,7 @@ const hex=rgb=>'#'+rgb.map(x=>Math.round(clamp(x,0,255)).toString(16).padStart(2
 const avg=(a,b,t=.5)=>a.map((n,i)=>n*(1-t)+b[i]*t)
 const adjusted=(color,goal,current,gain)=>hex(goal.map((v,i)=>
   parseInt(color.slice(i*2+1,i*2+3),16)+clamp((v-current[i])*gain,-48,48)))
-function eyeColor(data,toPixel){
+export function eyeColor(data,toPixel,{gain=1.69,chroma=3.35,darkest=20}={}){
   const colors=[]
   for(const id of [468,473]){
     if(!data.points[id+4])continue
@@ -25,14 +25,14 @@ function eyeColor(data,toPixel){
     for(let j=0;j<40;j++){
       const angle=2*Math.PI*j/40
       const c=sample(data.photo,x+Math.cos(angle)*radius*.67,y+Math.sin(angle)*radius*.67)
-      if(c&&c[1]>20&&c[1]<165)colors.push(c)
+      if(c&&c[1]>darkest&&c[1]<165)colors.push(c)
     }
   }
   if(colors.length<16)return
   const iris=middle(colors),gray=(iris[0]+iris[1]+iris[2])/3
-  return hex(iris.map(v=>gray*1.69+(v-gray)*3.35))
+  return hex(iris.map(v=>gray*gain+(v-gray)*chroma))
 }
-function estimate(look,atlas,goal,data,toPixel,skinOnly){
+export function estimate(look,atlas,goal,data,toPixel,skinOnly){
   const {faceMap,contrast,shine}=transfer(atlas,goal.cheek)
   const skin=avg(goal.chin,goal.jaw,.33)
   const texture=clamp((contrast-.009)*18),oil=clamp((shine-.04)*6)
@@ -74,7 +74,7 @@ function estimate(look,atlas,goal,data,toPixel,skinOnly){
 const weights={cheek:3,chin:1.8,jaw:1,lip:2,under:1,bridge:.5}
 function loss(goal,m,keepLips){
   let error=0,total=0
-  for(const [k,w] of Object.entries(weights)){
+  for(const [k,w] of Object.entries(goal.weights??weights)){
     if(keepLips&&k==='lip')continue
     for(let i=0;i<3;i++)error+=w*Math.abs(goal[k][i]-m[k][i])
     total+=3*w
@@ -85,26 +85,26 @@ function refine(look,goal,m,gain,keepLips){
   const target=avg(avg(goal.chin,goal.jaw,.65),goal.cheek,.45),current=avg(avg(m.chin,m.jaw,.65),m.cheek,.45)
   const offset=(m.cheek[1]-current[1])-(goal.cheek[1]-target[1])
   const set=(v,delta)=>Math.round(clamp(v+gain*delta,0,100))
-  return {...look,skin:adjusted(look.skin,target,current,.96*gain),
+  return {...look,skin:adjusted(look.skin,goal.face??target,m.face??current,.96*gain),
     skinSun:set(look.skinSun,offset*3.5),
     skinFlush:set(look.skinFlush,((m.cheek[1]-m.cheek[0])-(goal.cheek[1]-goal.cheek[0]))*1.35),
     skinEye:set(look.skinEye,((m.under[1]-m.cheek[1])-(goal.under[1]-goal.cheek[1]))*2),
     ...(keepLips?{}:{lipColor:adjusted(look.lipColor,goal.lip,m.lip,1.48*gain)})}
 }
 export async function fitColors(ctx,state,pair,data,step,skinOnly){
-  const model=ctx.fitIdentity(false,state)
+  const model=ctx.fitIdentity(false,state),person=ctx.body.head.photos?.skin(ctx,pair)
   let test
   try{
     const {uv,toPixel}=projection(ctx,pair,data,model)
-    const atlas=readAtlas(uv,data.photo),goal=measure(atlas)
+    const atlas=readAtlas(uv,data.photo),goal=(person?.measure??measure)(atlas)
     if(goal.cheek[0]<15||goal.cheek[1]<10||goal.chin[0]<15)throw Error('Use a brighter front photo with visible cheeks and chin.')
     await step('Separating pigment and highlights')
     const base=state.look
     const keepLips=skinOnly||!!base.lipMap
-    let look=estimate(base,atlas,goal,data,toPixel,skinOnly)
+    let look=person?person.look({base,atlas,data,toPixel,skinOnly,model,uv}):estimate(base,atlas,goal,data,toPixel,skinOnly)
     await prepareMakeup(look.creatorMakeup)
     await step('Measuring the studio render')
-    test=probe(ctx,pair.item(),uv)
+    test=person?.probe()??probe(ctx,pair.item(),uv)
     const initial=test.read({...base,shade:'studio'},model)
     if(initial.cheek.every(v=>v<12)||initial.chin.every(v=>v<12))
       throw Error('Unable to measure the skin. Check Studio lighting and textures.')
@@ -118,10 +118,11 @@ export async function fitColors(ctx,state,pair,data,step,skinOnly){
     }
     await step('Checking appearance')
     const improved=best.error<start
-    return {state:improved?{...state,look:best.look}:state,info:{
+    const fitted=improved?{...state,look:best.look}:state
+    return {state:await person?.keep(fitted,{base,improved,skinOnly})??fitted,info:{
       changed:improved?1:0,start,end:improved?best.error:start,goal,initial,measured:improved?best.measured:initial,
       reason:improved?undefined:'Color fit did not improve.'}}
-  }finally{test?.dispose()}
+  }finally{(person??test)?.dispose()}
 }
 
 // Work on a single detached identity. Reproject color after tissue fitting
@@ -156,7 +157,8 @@ export async function solveAppearance(ctx,pair,mode='skin'){
         if(result.info.changed)state=result.state
       }
       if(mode==='light'||mode==='lighting')await apply('light',fitLight(ctx,state,pair,data,step,mode==='lighting'))
-      if(mode==='all'||mode==='cheeks'){
+      const {photos}=ctx.body.head??{}
+      if(mode==='cheeks'||mode==='all'&&!photos){
         const {uv}=projection(ctx,pair,data,ctx.fitIdentity(false,state))
         const test=probe(ctx,pair.item(),uv)
         try{await apply('cheeks',fitCheeks(ctx,state,readAtlas(uv,data.photo),test,step))}
@@ -165,6 +167,10 @@ export async function solveAppearance(ctx,pair,mode='skin'){
       if(mode==='all'||colors)await apply('skin',fitColors(ctx,state,pair,data,step,mode==='complexion'))
       // Evaluate strand contrast against the actual fitted skin.
       if(mode==='all'||mode==='brows')await apply('brows',fitBrows(ctx,state,data,step))
+      if(mode==='all'&&photos){
+        const hair=await photos.beard(ctx,state,original,pair,data,step)
+        state=hair.state;Object.assign(info,hair.info)
+      }
       await step('Checking fitted layers')
       return {state,info}
     }catch(e){
@@ -181,11 +187,14 @@ export async function solveAppearance(ctx,pair,mode='skin'){
   const {state,info}=fit
   const changes=Object.entries(info).filter(([,result])=>result.changed)
   if(changes.length){
-    ctx.edit(s=>{
+    // New images load with the project.
+    const loads=JSON.stringify(state.attachments)!==JSON.stringify(ctx.s.attachments)
+    if(loads)await ctx.replace(state,{id:ctx.saveId,keep:true,fit:false})
+    else ctx.edit(s=>{
       if(info.cheeks?.changed||info.brows?.changed||mode==='light'&&info.light?.changed)s.head=state.head
-      if(info.skin?.changed||info.brows?.changed||info.light?.changed)s.look=state.look
+      if(info.skin?.changed||info.brows?.changed||info.beard?.changed||info.light?.changed)s.look=state.look
     },'commit',{panel:true})
-    if(original!==ctx.s)return
+    if(!loads&&original!==ctx.s)return
     const unchanged=Object.keys(info).filter(k=>!info[k].changed)
     ctx.notify('Fitted '+changes.map(([key])=>key).join(', ')+(unchanged.length?' · Unchanged '+unchanged.join(', '):'')+' · Undo to restore')
   }else ctx.notify(Object.values(info).map(i=>i.reason).filter(Boolean).join(' ')||'No reliable improvement.')

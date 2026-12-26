@@ -17,10 +17,12 @@ export const curves={
   Contour:[[9921,5111,5369,5339,23185,10985,23430,10895,2977]],Ears:[[8143,8020,4384]]
 }
 export const definition=new Map(Object.values(groups).flat().map(([id,label,r])=>[id,{label,r}]))
+// A head on another mesh has them on its own vertices.
+export const featuresOf=head=>head.features??{groups,curves,definition}
 // Sample each side independently. A mirrored Add should also preserve
 // asymmetry in an existing sculpt until the artist actually moves a point.
 export function newPoints(head,layer,id,mirror){
-  const other=head.mirrorVertex(id)
+  const other=head.mirrorVertex(id),{definition}=featuresOf(head)
   const radius=definition.get(id)?.r??definition.get(other)?.r??22
   const ids=mirror&&id!==other?[id,other]:[id]
   const added={}
@@ -28,7 +30,7 @@ export function newPoints(head,layer,id,mirror){
   return added
 }
 export function locationName(head,id){
-  const pair=head.mirrorVertex(id)
+  const pair=head.mirrorVertex(id),{definition}=featuresOf(head)
   const d=definition.get(id)??definition.get(pair)
   return d?d.label+(id===pair?'':definition.has(id)?' · L':' · R'):'Surface '+id
 }

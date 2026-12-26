@@ -6,6 +6,7 @@ import {HEAD} from '../head/archive.js'
 // split copies are identical, including the seams around the ears and lips.
 export function shapeNormals(g,b,m){
   if(!g.morphAttributes.position?.length)return
+  const end=b.head.skinRanges?Infinity:HEAD*3
   const ids=b.baseIndex,base=m.positions,temp=base.slice(),normal=new Float32Array(base.length)
   const field=surfaceNormals(b)
   const src=field(base)
@@ -13,14 +14,14 @@ export function shapeNormals(g,b,m){
     const delta=attr.array
     for(let i=0;i<ids.length;i++){
       const k=ids[i]*3
-      if(k>=HEAD*3)continue
+      if(k>=end)continue
       for(let t=0;t<3;t++)temp[k+t]=base[k+t]+delta[i*3+t]
     }
     field(temp,normal)
     const dst=new Float32Array(delta.length)
     for(let i=0;i<ids.length;i++){
       const k=ids[i]*3
-      if(k>=HEAD*3)continue
+      if(k>=end)continue
       for(let t=0;t<3;t++){
         const d=normal[k+t]-src[k+t]
         dst[i*3+t]=Math.abs(d)>.0002?d:0

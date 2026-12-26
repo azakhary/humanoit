@@ -6,6 +6,7 @@ import {motionToeInputs} from '../dynamics/air-toes.js'
 import {surfaceFamily,isPullover} from '../clothing/definitions.js'
 import {packVersion} from '../platform/host.js'
 import {samePose} from '../clothing/rest-fit.js'
+import {wornHead} from '../portrait/surface.js'
 
 // Show clothing masks the animated group in the viewport. Keep the worn
 // layers in the loop even when the first frame is baked with it hidden.
@@ -51,15 +52,15 @@ export function previewInput(ctx,template,faceOnly=false){
   const {jointNames,parents,topology,anchor,triangles,engine}=root
   const regions={}
   for(const k of ['thigh','calf','gluteus','bicep','forearm','hand','arms'])regions[k]=root.regions[k]
-  const body={jointNames,parents:parents.slice(),topology,anchor,triangles,engine,regions}
+  const body={jointNames,parents:parents.slice(),topology,anchor,triangles,engine,regions,...root.packed?.()}
   if(root.segmentDrivers)body.segmentDrivers={...root.segmentDrivers}
   // Digit smoothing uses only the local edge changes. The import chart
   // and all of its material rows stay on the editor thread.
   if(root.edgeRotations)body.edgeRotations=root.edgeRotations
   const {positions,joints,rotations,values,skin,restPositions,restJoints,restRotations}=m
   const {globals,headProjection,attachmentTransform,breastCages,gluteCages}=m.rest
-  const {anchor:face,raw,teeth,eyeLeft,eyeRight,lashes}=m.head
-  const head={anchor:face,raw,teeth,eyeLeft,eyeRight,lashes,brows:m.head.brows,lashStyle:m.head.lashStyle,scale:m.head.scale}
+  const {anchor:face,raw,teeth,eyeLeft,eyeRight,lashes,worn}=wornHead(root,m).head
+  const head={anchor:face,raw,teeth,eyeLeft,eyeRight,lashes,brows:m.head.brows,lashStyle:m.head.lashStyle,scale:m.head.scale,...(worn&&{worn})}
   const rest={positions:restPositions,joints:restJoints,rotations:restRotations,globals,headProjection,attachmentTransform,breastCages,gluteCages,head}
   // The outer skin does not encode the muscle/cover split or junctions.
   // Carry the fitted layers to the worker so the baked response matches.
@@ -91,7 +92,7 @@ export function previewInput(ctx,template,faceOnly=false){
     const digits=motionLegInputs(s.digits,pads)
     if(digits)state.digits=model.digits=digits
   }
-  const fit=root.head.previewState(state.head)
+  const fit=root.head.previewState?.(state.head)
   if(faceOnly)return {model,state,fit}
   // The retargeter builds its source skeleton from these two small arrays.
   body.jointBase=root.jointBase.slice()
@@ -103,5 +104,5 @@ export function previewInput(ctx,template,faceOnly=false){
     groom=ctx.stage.figure.studio.bakeInput(m,settings)
   }
   const base=new URL(import.meta.env?.BASE_URL||'./',document.baseURI).href
-  return {body,model,state,items,template,fit,base,cuff,groom,db:root.head.motionTables()}
+  return {body,model,state,items,template,fit,base,cuff,groom,db:root.head.motionTables?.()}
 }

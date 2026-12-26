@@ -47,7 +47,7 @@ export function skinMotionUnavailable(look,settings,names){
 export function skinMotion(posed){
   const uniforms={
     skinMotionGain:{value:new Vector4(0,0,0,0)},skinMotionView:{value:0},
-    motionDepress:{value:new Vector2()},
+    motionDepress:{value:new Vector2()},motionChinFade:{value:0},
     motionUpperL:{value:new Vector4()},motionUpperR:{value:new Vector4()},
     motionLowerL:{value:new Vector4()},motionLowerR:{value:new Vector4()}
   }

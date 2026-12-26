@@ -1,6 +1,7 @@
 import {button,choose,div,info,readFile,section,slider,titleRow,toggle} from './ui.js'
 import {faceAngles,facePlacement,photoRotation} from './reference-data.js'
 import {faceDocument} from '../precision/document.js'
+import {extras} from './bodies.js'
 
 export function referenceFitDocument(ctx){
   const doc=faceDocument(ctx.s.head,ctx.s.look,ctx.s.name)
@@ -82,6 +83,7 @@ export function referencePanel(ctx,ui){
       info('Close comparisons to drag points directly on the model. Use the matching camera angle to see its photo.')
     ],true))
   }
+  if(ctx.body.panels?.['3D reference'])return [...out,...extras(ctx,'3D reference')]
   const fit=button('Fit from GLB or OBJ',()=>fitMesh(ctx),'ScanFace','secondary fill')
   fit.disabled=ctx.s.head.preset.startsWith('dna:')
   const controls=[fit,info(fit.disabled?'Slider fitting requires a built-in identity.':'Mark the eye corners, nose and chin on a head mesh. Review the fit before applying.')]

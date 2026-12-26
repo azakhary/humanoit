@@ -2,6 +2,7 @@ import {Vector3} from 'three'
 import {createPortraitSampler,evaluatePortrait} from '../app/auto-align/portrait-sampler.js'
 import {cameraForReference} from '../app/reference-camera.js'
 import {cameraDefaults} from '../app/reference-data.js'
+import {headSkin,placed} from '../head/places.js'
 
 const width=640,height=396,ratio=width/height
 const degrees=180/Math.PI
@@ -14,7 +15,7 @@ export function mouthFrame(ctx,model,view,trace,profile){
   const pivot=new Vector3().fromArray(model.joints,ctx.body.jointNames.indexOf('head')*3)
   pivot.y+=.052;pivot.z+=.024
   const lens=cameraForReference()('Front',camera,1000,1000,1000,500,500)
-  const position=id=>new Vector3().fromArray(model.positions,id*3).sub(pivot).project(lens).multiplyScalar(.5)
+  const position=id=>new Vector3().fromArray(headSkin(ctx.body,model.positions),placed(ctx.body.head,id)*3).sub(pivot).project(lens).multiplyScalar(.5)
   const a=position(12074),b=position(6135)
   const [x,y]=trace.upper[0],[r,s]=trace.upper.at(-1)
   const scale=Math.max(.018,Math.hypot(b.x-a.x,b.y-a.y)/(.77*ratio))

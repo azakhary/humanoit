@@ -10,7 +10,7 @@ import {encodePreview} from './preview-encode.js'
 export async function bake({body,model,state,items,template,fit,cuff,db,start,end,fps,warm,overlap}){
   const clip=await loadRoutine(template,undefined,db.raw)
   body.dynamicPreview=true
-  body.head={rawControls:db.raw,previewPose:settings=>poseFromFit(db,body.anchor,settings,fit)}
+  body.head??={rawControls:db.raw,previewPose:settings=>poseFromFit(db,body.anchor,settings,fit)}
   for(const cages of [model.rest.breastCages,model.rest.gluteCages]){
     for(const cage of cages??[]){
       for(const v of [cage.root,cage.normal,...cage.rest,...cage.upright])Object.setPrototypeOf(v,Vector3.prototype)
@@ -20,7 +20,7 @@ export async function bake({body,model,state,items,template,fit,cuff,db,start,en
   const sim=createDynamics(body,model),instances=new Map()
   const layerFor=id=>instances.get(id)
   const {length}=clip
-  const encode=encodePreview(),samples=[],transfer=[]
+  const encode=encodePreview(body),samples=[],transfer=[]
 
   // Waistband anchors supply pressure during the body solve. Free vertices
   // will be replaced by NeDO after all sections are joined.

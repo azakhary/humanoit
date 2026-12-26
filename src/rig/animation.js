@@ -15,7 +15,7 @@ export async function animation(rig,b,m,state,source,progress){
   const times=Float32Array.from({length:frames},(_,i)=>Math.min(i/fps,Math.max(1/fps,end-start)))
   const table=trackTable(rig,frames)
   const sample=clip.sampler({rig:b})
-  const transfer=facialTransfer(rig,b,m,performanceSettings(state))
+  const transfer=!b.assemble&&facialTransfer(rig,b,m,performanceSettings(state))
   const body=clip.body&&animateIdentity(b,m,state,clip,{faceTrack:false,captureLocal:true})
   try{
     for(let f=0;f<frames;f++){

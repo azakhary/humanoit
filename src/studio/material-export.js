@@ -1,6 +1,7 @@
 import {epicExportNotice} from '../epic/export-terms.js'
 import {usesCharacterPackage} from '../character/export-source.js'
 import {zipSync,strToU8} from 'fflate'
+import {bodyNotice,hasFigure} from '../app/bodies.js'
 import {catalog,materialSlot} from './material-slots.js'
 import {exportGeometry,bakeOutfit} from './bake.js'
 import {groomMaps} from './fiber-maps.js'
@@ -39,7 +40,7 @@ async function encode(canvas,data,w,h){
 }
 export async function textureBundle(stage,size,{state,faceOnly=false,progress=()=>{}}={}){
   await stage.figure.surface.library.ready()
-  if(stage.figure.body.engine!=='epic')throw Error('Choose an editable character to bake individual tiles.')
+  if(!hasFigure(stage.figure.body.engine))throw Error('Choose an editable character to bake individual tiles.')
   const geometry=exportGeometry(stage.figure)
   const canvas=document.createElement('canvas')
   const files={}
@@ -128,7 +129,8 @@ export async function textureBundle(stage,size,{state,faceOnly=false,progress=()
           'Hide corresponding strands when using those variants. Retain geometry for motion and silhouettes.',
         ...descriptor.tiles[0].groom.warnings
       ]:[]),
-      ...(!state||usesCharacterPackage(stage.figure.body,state,faceOnly?'faceMaps':'maps')?epicExportNotice:[])
+      ...(!state||usesCharacterPackage(stage.figure.body,state,faceOnly?'faceMaps':'maps')?epicExportNotice:[]),
+      ...bodyNotice(stage.figure.body.engine)
     ].join('\n'))
     return zipSync(files,{level:0})
   }finally{canvas.width=canvas.height=1;geometry.dispose();stage.render()}

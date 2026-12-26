@@ -1,5 +1,5 @@
 import {solveDrape,packDrape} from '../clothing/drape.js'
-import {createTailored} from '../clothing/tailored.js'
+import {createLayer} from '../clothing/layers.js'
 import {encode,decodeMotion} from '../clothing/nedo.js'
 import {requestBake} from '../clothing/bake-request.js'
 import {usesPulloverGrid} from '../clothing/definitions.js'
@@ -9,7 +9,7 @@ import {supportsPullover,contactPanels} from '../clothing/pullover-contact.js'
 // settle once, before creating the parallel sections. The input belongs to
 // the worker, so this never changes the project or a manual bake.
 export async function prepareSweater({body,model,rebuild},item,progress){
-  const piece=createTailored(body,item)
+  const piece=createLayer(body,item,model)
   try{
     piece.update(model,item,0)
     if(!piece.rest.needed)return

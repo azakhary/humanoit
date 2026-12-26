@@ -1,4 +1,5 @@
 import {browEnvelope,browStyle} from '../../portrait/brows.js'
+import {headMesh,headSkin} from '../../head/places.js'
 import {groomMismatch} from '../../portrait/fiber-recipe.js'
 import {projector} from '../../portrait/attachment.js'
 import {photoGrids} from '../../portrait/photo-field.js'
@@ -38,7 +39,7 @@ export async function fitBrows(ctx,state,data,progress=async()=>{},prepared={}){
     return Math.hypot(x-u,y-v)
   }).sort((a,b)=>a-b)
   if(!gaps.length||!Number.isFinite(gaps[gaps.length>>1])||gaps[gaps.length>>1]>.074*span)return skip('Align the front face before fitting eyebrows.')
-  const target=browTarget(data.photo,frame,traces)
+  const found=browTarget(data.photo,frame,traces),target=found&&ctx.body.head.photos?.browTarget(found,data.photo,frame)||found
   if(!target)return skip('No reliable visible brow pixels. Check alignment and fringe.')
   await progress('Isolating the visible brow hairs…')
   let derive
@@ -55,7 +56,7 @@ export async function fitBrows(ctx,state,data,progress=async()=>{},prepared={}){
       }
     }
     if(measure){
-      const mix=clamp(.5-.25*model.values[28])
+      const mix=clamp(.5-.25*(model.values[28]??0))
       const stations=Array.from({length:photoGrids.brow.width},(_,i)=>i/(photoGrids.brow.width-1))
       derive=(candidate,details)=>{
         const style=browStyle(candidate.look,mix,candidate.head.anatomy)
@@ -67,7 +68,7 @@ export async function fitBrows(ctx,state,data,progress=async()=>{},prepared={}){
           roots[i+1]=(edges[2*i+1]+edges[2*i+4])*.5
         }
         const posed=roots.slice()
-        projector(ctx.body,false,true)(roots)(posed,{anchor:model.positions})
+        projector(headMesh(ctx.body),false,true)(roots)(posed,{anchor:headSkin(ctx.body,model.positions)})
         const project=i=>frame.local(reference(point(posed,i)))[0]
         return {...result,...browResidual(result.field,details,project,span,candidate.look.browLengthMm??6)}
       }

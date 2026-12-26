@@ -1,12 +1,16 @@
 import {isRigged} from '../rig/modes.js'
 import {digitControls} from '../extremities/controls.js'
+import {added,hasFigure} from './bodies.js'
 
 // Registration lives in model metres, with (0, 0) on the centre of the
 // floor. Changing the character's height must not stretch the reference.
 export const angles=['Front','Side','Back']
 export const faceAngles=['Front','Left','Right']
-export const slot=(angle,face=false)=>(face?'faceReference':'reference')+angle
+export const slot=(angle,face=false)=>(face?'faceReference':'reference')+angle.replace(' ','')
 export const referenceSlots=[...angles.map(a=>slot(a)),...faceAngles.map(a=>slot(a,true))]
+// More places for photos of the same face, on the bodies that can learn from them.
+export const addedPhotos=Object.values(added).flatMap(body=>body.photos??[])
+export const addedPhotoSlots=addedPhotos.map(a=>slot(a,true)),photoSlots=[...referenceSlots,...addedPhotoSlots]
 // Older fitted sheets carry their own camera or alternate gesture. Use
 // that evidence to recognize them, independently of viewport lighting.
 export function drawingReferences({look,attachments}){
@@ -19,7 +23,7 @@ export function drawingReferences({look,attachments}){
 // choices require photo landmarks, even on the Hands, Feet and Pose tabs.
 export const drawingScopes=[['both','Body + pose'],['body','Body only']]
 export function drawingBoard(state,face,fixed){
-  return !face&&!fixed&&state.engine==='epic'&&!isRigged(state)&&drawingReferences(state)
+  return !face&&!fixed&&hasFigure(state.engine)&&!isRigged(state)&&drawingReferences(state)
 }
 // Face image origins are relative to the head joint, in metres. The centre
 // stays put as the user adjusts the jaw, lips and other facial features.

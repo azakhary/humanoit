@@ -7,6 +7,7 @@ import {mcpPage} from './mcp.js'
 import {web} from '../../platform/host.js'
 import {cameraPanel} from '../camera-panel.js'
 import {pipelinePicker} from '../pipeline-dialog.js'
+import {hasFigure} from '../bodies.js'
 import {bindColors} from '../nixie/color.js'
 import {routines} from '../../motion/routines.js'
 import {defaultTint} from '../../studio/base-layer.js'
@@ -107,7 +108,7 @@ function fabric(ctx,draft,change,studio){
 
 // Both the viewport inspector and the application dialog use these fields.
 export function viewportPages(ctx,draft,change){
-  const epic=ctx.s.engine==='epic'
+  const epic=hasFigure(ctx.s.engine)
   const flag=(key,label,description)=>check(label,draft[key],v=>change(key,v),description)
   return [
       {id:'overlays',title:'Overlays',fields:['ruler','allBones'],aliases:'guides pose skeleton bones',

@@ -7,7 +7,10 @@ export function inspectCheek(stage,view){
   let vertex=cheeks.get(a)
   if(vertex===undefined){
     let best=Infinity
+    const {array:n}=figure.geometry.attributes.normal
     for(let i=0;i<a.length;i+=3){
+      // Only a vertex of a drawn face has a normal to look along.
+      if(!n[i]&&!n[i+1]&&!n[i+2])continue
       const d=(a[i]-.032)**2+(a[i+1]-1.582)**2+(a[i+2]-.107)**2
       if(d<best){best=d;vertex=i/3}
     }

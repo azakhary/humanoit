@@ -1,4 +1,5 @@
 import {groomMismatch} from '../../portrait/fiber-recipe.js'
+import {headMesh} from '../../head/places.js'
 import {isRigged} from '../../rig/schema.js'
 import {lipBounds} from '../../portrait/pigment.js'
 import {projection} from '../appearance/projection.js'
@@ -11,7 +12,7 @@ import {lowerEvidence,lowerLoss,searchLowerHair} from './lower-hair-fit.js'
 import {createPortraitSampler,evaluatePortrait} from './portrait-sampler.js'
 import {reviewHair} from './photo-review.js'
 
-function crop(frame,photo,left=-.28,right=1.28,top=-.42,bottom=1.32){
+export function crop(frame,photo,left=-.28,right=1.28,top=-.42,bottom=1.32){
   const s=frame.span
   const corners=[left,right].flatMap(x=>[top,bottom].map(y=>frame.image(s*x,s*y)))
   const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1])
@@ -71,7 +72,7 @@ export async function fitFacialHair(ctx,pair){
         if(brows.info.changed)layers.brow=brows
         const render=state=>sampler.render(state,{rect,hideHair:true})
         for(const region of ['beard','mustache']){
-          const target=lowerEvidence(measure,region,x=>lipBounds(ctx.body.anchor,x))
+          const target=lowerEvidence(measure,region,x=>lipBounds(headMesh(ctx.body).anchor,x,ctx.body.portrait?.lips))
           const loss=target&&lowerLoss(target,uv,rect)
           if(!loss)continue
           const fit=await searchLowerHair(base,target,loss,render,step)

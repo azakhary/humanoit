@@ -5,11 +5,13 @@ import {referenceCrop} from './reference-focus.js'
 import {createReferenceArmView,referenceArmPose,sideArmPoseAvailable} from './reference-arm-pose.js'
 import {poseGizmo,posing} from './pose-gizmo.js'
 import {isRigged} from '../rig/schema.js'
+import {hasFigure} from './bodies.js'
 import {Vector3,Vector4} from 'three'
 import {cameraForReference,cameraMatch} from './reference-camera.js'
 import {attr,button,choose,clamp,div,h,pressed,readFile,span,tool,$} from './ui.js'
 import {landmarks} from '../precision/balance/geometry.js'
-import {angles,drawingBoard,drawingReferences,drawingScopes,faceAngles,faceFrame,facePlacement,photoRotation,registerFace,cameraDefaults,registration,slot} from './reference-data.js'
+import {headSkin} from '../head/places.js'
+import {angles,drawingBoard,drawingReferences,drawingScopes,faceAngles,addedPhotos,faceFrame,facePlacement,photoRotation,registerFace,cameraDefaults,registration,slot} from './reference-data.js'
 import {stepper} from './nixie/stepper.js'
 import {readProject,projectTypes} from './storage.js'
 import {referenceImage,cropReference} from './reference-images.js'
@@ -22,6 +24,10 @@ const range=(name,min,max,value)=>attr(h('input'),{type:'range','aria-label':nam
 export function referenceBoard(ctx,stage,viewport,mount){
   let active=false,focus=null,matching=false,align=false,marks=null,guides=true,fade=0,gridFade=0
   let face=false,profile='Left',split=true,pairs=[],tabs
+  // How the head learns a person from any number of photos, if it does.
+  const photos=()=>ctx.body.head?.photos
+  const faceSet=()=>photos()?facePairs:facePairs.slice(0,faceAngles.length)
+  const centred=p=>p.angle==='Front'||addedPhotos.includes(p.angle)
   const visiblePairs=()=>{
     if(focus)return [focus]
     return face?pairs.filter(p=>p.angle==='Front'||p.angle===profile):pairs
@@ -124,11 +130,12 @@ export function referenceBoard(ctx,stage,viewport,mount){
       const options=[]
       if(!face&&!locked&&!ctx.fixed)options.push(...drawingScopes)
       if(!face&&!drawing){
-        if(!locked&&!ctx.fixed&&ctx.s.engine==='epic')options.push(['glutes','Glutes only'])
+        if(!locked&&!ctx.fixed&&hasFigure(ctx.s.engine))options.push(['glutes','Glutes only'])
         options.push(['pose','Pose only'])
-        if(ctx.s.engine==='epic')options.push(['hands','Wrists'],['feet','Ankles'])
+        if(hasFigure(ctx.s.engine))options.push(['hands','Wrists'],['feet','Ankles'])
       }
-      if(!drawing&&!locked&&ctx.s.engine==='epic'){
+      if(face&&!locked&&photos())options.push(...photos().scopes)
+      else if(!drawing&&!locked&&ctx.s.engine==='epic'){
         if(face)options.push(['face','Face + pitch'],['shape','Shape only'])
         else options.push(['face','Face'])
         options.push(['eyes','Eyes only'],['mouth','Mouth only'])
@@ -138,7 +145,8 @@ export function referenceBoard(ctx,stage,viewport,mount){
       const choice={Pose:'pose',Hands:'hands',Feet:'feet',Eyes:'eyes',Face:ctx.crop==='mouth'?'mouth':'face'}[ctx.tab]
       if(options.some(([id])=>id===choice))scope.value=choice
     }
-    if(face&&!locked){
+    if(face&&!locked&&photos())scope.title=photos().title
+    else if(face&&!locked){
       const profile=visiblePairs().some(p=>p.angle!=='Front'&&p.item())
       const opt=scope.querySelector('[value=face]')
       if(opt)opt.text=profile?'Face + pitch':'Face'
@@ -147,13 +155,18 @@ export function referenceBoard(ctx,stage,viewport,mount){
     matches.hidden=!!marks||!visiblePairs().some(p=>p.matches&&p.matches.id===p.item()?.id&&p.matches.flip===p.item()?.flip)
     auto.disabled=scope.disabled=empty||!!marks
     auto.hidden=scope.hidden=!!marks
-    kind.hidden=face||locked||ctx.fixed||ctx.s.engine!=='epic'||!!marks
+    kind.hidden=face||locked||ctx.fixed||!hasFigure(ctx.s.engine)||!!marks
     kind.value=drawing?'drawings':'photos'
     calibrate.hidden=kind.hidden||!drawing
     pressed(calibrate,ctx.s.look.calibrateDrawings!==false)
     calibrate.title='Calibrate drawing views · '+(ctx.s.look.calibrateDrawings===false?'Off, keep current framing':'On, estimate framing and Side pose')
-    appearance.hidden=!face||!!marks||align||matching||ctx.s.engine!=='epic'
+    appearance.hidden=!face||!!marks||align||matching||!hasFigure(ctx.s.engine)
     layer.hidden=appearance.hidden
+    // Learning a person covers the lips and cheeks.
+    for(const o of layer.querySelectorAll('[value=lips],[value=cheeks]')){
+      o.hidden=!!photos()
+      if(o.hidden&&o.selected)layer.value='all'
+    }
     if(ctx.s.look.faceFidelity===true){
       if(!facialHair.parentNode)layer.add(facialHair,3)
     }else if(facialHair.parentNode){
@@ -166,15 +179,17 @@ export function referenceBoard(ctx,stage,viewport,mount){
   }
   async function runFit(pair,mode=scope.value){
     const multi=!face&&['both','body','pose','glutes','outline'].includes(mode)
-    const selected=(multi?bodyPairs:pair?[pair]:visiblePairs()).filter(p=>p.item())
+    const learns=face&&!!photos(),loaded=facePairs.filter(p=>p.item())
+    const selected=(multi?bodyPairs:learns?loaded:pair?[pair]:visiblePairs()).filter(p=>p.item())
+    const lead=learns?[pair,focus,...loaded].find(p=>p?.item()):undefined
     const wasFace=face,state=ctx.s
     if(ctx.loading||!selected.length)return
-    if(face&&mode==='mouth'&&selected.some(p=>p.angle==='Front'))return fitPhoto(ctx,true)
+    if(face&&!learns&&mode==='mouth'&&selected.some(p=>p.angle==='Front'))return fitPhoto(ctx,true)
     try{
       const {autoAlign}=await import('./auto-align/index.js')
       if(!active||ctx.s!==state||face!==wasFace)return
       outline.clear()
-      const result=await autoAlign(ctx,selected,face,mode,outline.show)
+      const result=await autoAlign(ctx,selected,face,mode,outline.show,{lead})
       if(result){
         poseBounds=null
         if((!face&&focus)||(face&&!split))setFade(50)
@@ -185,7 +200,7 @@ export function referenceBoard(ctx,stage,viewport,mount){
   }
   const bodyHeight=()=>ctx.stage.figure.geometry.boundingBox.max.y
   const bodyPairs=angles.map(a=>makePair(a,false))
-  const facePairs=faceAngles.map(a=>makePair(a,true))
+  const facePairs=[...faceAngles,...addedPhotos].map(a=>makePair(a,true))
   const outline=referenceOutline(ctx,bodyPairs,()=>runFit(null,'outline'))
   const controls=div('ref-controls',match.panel,adjustments,outline.panel,
     div('ref-row',load,layout,kind,calibrate,auto,scope,outline.toggle,appearance,layer,matches,blend,hint))
@@ -200,10 +215,10 @@ export function referenceBoard(ctx,stage,viewport,mount){
     outline.clear()
     for(const p of pairs)p.asset.clear()
     face=isFace
-    pairs=face?facePairs:bodyPairs
+    pairs=face?faceSet():bodyPairs
     focus=null;matching=false;align=false;marks=null;fade=gridFade=0;split=true
     if(face)profile=pairs[2].item()&&!pairs[1].item()?'Right':'Left'
-    tabs=choose('Reference views',face?['Both',...faceAngles]:['All',...angles],face?'Both':'All',
+    tabs=choose('Reference views',face?['Both',...pairs.map(p=>p.angle)]:['All',...angles],face?'Both':'All',
       id=>select(pairs.find(p=>p.angle===id)??null),'ref-tabs')
     navigation.replaceChildren(tabs)
     stage.classList.toggle('ref-face',face)
@@ -427,7 +442,7 @@ export function referenceBoard(ctx,stage,viewport,mount){
   function select(pair){
     if(face){
       if(pair&&pair.angle!=='Front')profile=pair.angle
-      if(pair&&ctx.precision&&ctx.precision.angle!==pair.angle){
+      if(pair&&ctx.precision&&faceAngles.includes(pair.angle)&&ctx.precision.angle!==pair.angle){
         ctx.precision.angle=pair.angle
         if(ctx.sub==='Precision'&&ctx.precision.mode==='Reference')ctx.panel(true)
       }
@@ -526,7 +541,7 @@ export function referenceBoard(ctx,stage,viewport,mount){
       ctx.tab==='Hair'&&ctx.sub==='Brows & lashes'||ctx.tab==='Style'&&ctx.sub==='Makeup'
     // A top-tab crop should keep the current front, side and back photos.
     // Opening References from the face editor still starts in the face set.
-    const changed=face!==useFace&&(!active||!keepSet&&!useFace||ctx.s.engine!=='epic')
+    const changed=face!==useFace&&(!active||!keepSet&&!useFace||!hasFigure(ctx.s.engine))||face&&pairs.length!==faceSet().length
     if(changed)switchSet(useFace)
     changeSet.hidden=!useFace||align||matching
     pressed(changeSet,face)
@@ -545,12 +560,15 @@ export function referenceBoard(ctx,stage,viewport,mount){
     grid.classList.toggle('ref-moving',align||matching)
     grid.classList.toggle('ref-marking',!!marks)
     for(const b of tabs.children)pressed(b,b.dataset.id===(focus?.angle||(face?'Both':'All')))
+    // Offer one empty place at a time.
+    if(face)for(const [i,p] of pairs.slice(faceAngles.length).entries())
+      tabs.children[faceAngles.length+1+i].hidden=i>0&&!p.item()&&!pairs[faceAngles.length+i-1].item()
     pressed(guide,guides)
     pressed(mark,!!marks)
     load.hidden=align||matching
     adjustments.hidden=!align
     tilt.hidden=!face||!!marks
-    hint.textContent=marks&&face?(marks.length?'Click the bottom of the chin':focus.angle==='Front'?'Click midway between the eyes':'Click the centre of the visible eye'):
+    hint.textContent=marks&&face?(marks.length?'Click the bottom of the chin':centred(focus)?'Click midway between the eyes':'Click the centre of the visible eye'):
       marks?(marks.length?'Click the floor between the feet':'Click the top of the head'):
       matching?'Drag model · Alt-drag to orbit · Shift-drag to pan':align?'Drag image · Shift-drag to pan':'Drag to pan · Scroll to zoom'
     blend.hidden=!!marks
@@ -662,18 +680,18 @@ export function referenceBoard(ctx,stage,viewport,mount){
         if(face){
           camera.position.add(anchor)
           camera.updateMatrixWorld()
-          const project=(id,positions=ctx.stage.model.positions)=>{
+          const project=(id,positions=headSkin(ctx.body,ctx.stage.model.positions))=>{
             point.fromArray(positions,id*3).add(figure.group.position).project(camera)
             return [(1+point.x)*w/2,(1-point.y)*h/2]
           }
           if(marks){
             const {origin,eyes,chin}=landmarks(project,ctx.body.head.mirrorVertex)
             const toLocal=([x,y])=>({x:(x-cx)/unit,y:(fy-y)/unit})
-            p.eye=toLocal(p.angle==='Front'?origin:eyes[p.angle==='Left'?1:0])
+            p.eye=toLocal(centred(p)?origin:eyes[p.angle==='Left'?1:0])
             p.chin=toLocal(chin)
           }
           const guide=p.angle==='Front'&&!marks&&ctx.balance?.active&&ctx.tab==='Face'&&['Shape','Precision'].includes(ctx.sub)
-          p.guides.innerHTML=guide?ctx.balance.overlay(project,ctx.stage.model.positions):''
+          p.guides.innerHTML=guide?ctx.balance.overlay(project,headSkin(ctx.body,ctx.stage.model.positions)):''
         }
         if(!face)outline.paint(p)
         drawMatches(p,model,(array,id)=>{

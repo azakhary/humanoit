@@ -6,12 +6,13 @@ import {button,choose,div,section,slider,titleRow,clamp} from './ui.js'
 import {pointPanel} from './precision-points.js'
 import {referencePanel} from './precision-reference.js'
 import {gazePad,setGaze} from './gaze.js'
+import {placed} from '../head/places.js'
 import './precision-panel.css'
 
 const sides=['left','right']
 const regions=['Skeleton','Tissue','Brows','Eyes','Nose','Lips','Cheeks','Chin','Outline','Upper jaw','Lower jaw']
 export function precisionState(ctx){
-  return ctx.precision??={mode:'Regions',region:'Eyes',side:'Both',group:'Eyes',vertex:3896,mirror:true,photoOpacity:48,angle:'Front'}
+  return ctx.precision??={mode:'Regions',region:'Eyes',side:'Both',group:'Eyes',vertex:placed(ctx.body.head,3896),mirror:true,photoOpacity:48,angle:'Front'}
 }
 export function startPrecision(ctx,requested){
   const ui=precisionState(ctx)
@@ -98,7 +99,7 @@ export function precisionPanel(ctx,balance,shapeEdit,shapeRow){
     if(mode==='Points'){
       ctx.eyes.set('off')
       if(['Eyes','Nose','Lips'].includes(ui.region)&&!ui.visitedPoints){
-        ui.group=ui.region;ui.vertex={Eyes:3896,Nose:17088,Lips:6135}[ui.group]
+        ui.group=ui.region;ui.vertex=placed(ctx.body.head,{Eyes:3896,Nose:17088,Lips:6135}[ui.group])
       }
       ui.visitedPoints=true
     }

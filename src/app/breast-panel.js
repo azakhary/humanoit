@@ -30,8 +30,9 @@ export function torsoPanel(ctx,measurements,pin,factor,lower){
   }),'RotateCcw','link','Reset '+label.toLowerCase()+' shape for the selected side')
   const readings=span('breast-readings')
   function updateReadings(){
-    const value=i=>fmt((ctx.stage.model?.values??ctx.model.values)[i]*factor[ctx.units],2)+' '+ctx.units
-    readings.textContent=lower?'Hips '+value(7)+'  ·  Waist '+value(4):'Chest '+value(1)+'  ·  Bust span '+value(2)
+    const values=ctx.stage.model?.values??ctx.model.values
+    const value=i=>fmt(values[i]*factor[ctx.units],2)+' '+ctx.units
+    readings.textContent=lower?'Hips '+value(7)+'  ·  Waist '+value(ctx.body.controlFor?.(4)??4):'Chest '+value(1)+(values[2]===undefined?'':'  ·  Bust span '+value(2))
   }
   ctx.watch(()=>{
     const scope=shape=>side==='both'?shape:shape?.[side]

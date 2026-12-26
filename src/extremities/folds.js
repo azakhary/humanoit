@@ -54,14 +54,15 @@ function toeClearance(data){
   return free
 }
 
-export function createFolds(data){
+export function createFolds(body){
+  const data=body.digitBody??body
   const {anchor,jointNames,jointRotation,jointBase}=data
   const ring=digitSmoothing(data.topology??topology(anchor.length/3,data.triangles),data.edgeRotations)
   const p=new Vector3()
   const sides=['left','right'].map((side,h)=>{
     const sign=h?-1:1,tag=h?'_r':'_l'
     const patches=[]
-    for(const id of ['hand',...fingers,...toes]){
+    for(const id of ['hand',...data.fingerHinges?[]:fingers,...toes]){
       const wrist=id==='hand',hand=wrist||fingers.includes(id)
       for(const level of wrist?[0]:hand?[1,2,3]:[1,2]){
         if(id==='thumb'&&level===1)continue

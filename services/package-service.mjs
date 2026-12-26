@@ -1,4 +1,4 @@
-import {mkdir,mkdtemp,writeFile,rename,rm} from 'node:fs/promises'
+import {lstat,mkdir,mkdtemp,readdir,writeFile,rename,rm} from 'node:fs/promises'
 import {join} from 'node:path'
 import {availableMountedFiles,modelRoot,readMountedModel,readMountedFile,validate} from './package-store.mjs'
 import files from './pack-files.json' with {type:'json'}
@@ -15,17 +15,27 @@ const loopback=new Set(['127.0.0.1','::1','::ffff:127.0.0.1'])
 const builds=new Map(Object.keys(characterPackages).map(id=>[characterRoute(id),id]))
 const ids=new Map(Object.keys(managed).map(id=>[modelRoute(id),id]))
 
+// A killed service leaves its staging directory behind. Another one may be at work in a recent one.
+const abandoned=24*60*60*1000
+async function sweep(root){
+  for(const name of await readdir(root)){
+    const path=join(root,name)
+    if(name.startsWith('.prepare-')&&Date.now()-(await lstat(path)).mtimeMs>abandoned)await rm(path,{recursive:true,force:true})
+  }
+}
+
 // Keep generated files separate from user-selected packs. Conversion runs
 // only after review, in a private staging directory on the same volume.
-async function install(id,root,download,progress,signal){
+async function install(id,root,download,progress,signal,mounted){
   const item=managed[id],target=join(root,item.path)
   if(!item.key)return download(target,item,progress,signal)
-  if(id!=='anatomy'&&id!=='lowerLeg')throw Error('Unknown converter.')
+  if(!item.converter&&id!=='anatomy'&&id!=='lowerLeg')throw Error('Unknown converter.')
   const {convertAtlas,convertLeg}=await import('./package-convert.mjs')
+  await sweep(root)
   const temp=await mkdtemp(join(root,'.prepare-'))
   try{
-    const convert=id==='lowerLeg'?convertLeg:convertAtlas
-    const bytes=await convert({progress,signal})
+    const convert=item.converter?(await import(new URL(item.converter,import.meta.url)))[id]:id==='lowerLeg'?convertLeg:convertAtlas
+    const bytes=await convert({progress,signal,temp,download,mounted,kept:join(root,'.sources-'+id)})
     validate(bytes,files[item.key])
     const path=join(temp,item.path)
     await writeFile(path,bytes,{flag:'wx',mode:0o600,signal})
@@ -134,7 +144,7 @@ export function packageHandler({root=modelRoot,pack,source,download=downloadVeri
       try{await model(id)}
       catch{
         await mkdir(root,{recursive:true,mode:0o700})
-        await install(id,root,download,bytes=>report({bytes}),controller.signal)
+        await install(id,root,download,bytes=>report({bytes}),controller.signal,model)
         await model(id)
       }
       report({bytes:item.bytes,verified:true})

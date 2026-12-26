@@ -1,4 +1,5 @@
 import {isRigged} from '../rig/modes.js'
+import {hasFigure} from './bodies.js'
 import './digit-measure.css'
 import {checkFingerNails} from './finger-nail-check.js'
 import {measureExtremity,measurementCSV,sampleMetric,solveMeasurement,markerPosition} from '../extremities/measure.js'
@@ -12,7 +13,7 @@ const find=(rep,id)=>all(rep).find(x=>x.id===id)
 const selected=(ctx,area)=>ctx.measureDigit?.[area]||(area==='Hands'?'middleLength':'bigtoeLength')
 const active=ctx=>ctx.side==='right'?'right':'left'
 export function digitSamples(ctx,force=false){
-  if(ctx.sub!=='Measure'||!['Hands','Feet'].includes(ctx.tab)||ctx.s.engine!=='epic'||!force&&ctx.showDigitOverlay===false)return []
+  if(ctx.sub!=='Measure'||!['Hands','Feet'].includes(ctx.tab)||!hasFigure(ctx.s.engine)||!force&&ctx.showDigitOverlay===false)return []
   const m=ctx.stage?.model||ctx.model
   if(!m?.joints||!ctx.model?.restJoints)return []
   const area=ctx.tab,id=selected(ctx,area)

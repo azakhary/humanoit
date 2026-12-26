@@ -1,6 +1,7 @@
 import {Vector3,WebGLRenderTarget,SRGBColorSpace} from 'three'
 import {cameraForReference} from '../reference-camera.js'
 import {createView} from '../auto-align/features.js'
+import {headSkin} from '../../head/places.js'
 import {median,measure,readAtlas,unwrap} from './transfer.js'
 
 const size=640
@@ -18,16 +19,18 @@ export function projection(ctx,pair,data,model=ctx.model,{referencePixels=false}
     const [x,y]=source(model)
     return {x:model.x,y:model.y,dx:photo.x-x,dy:photo.y-y,weight}
   })
-  const errors=marks.map(m=>Math.hypot(m.dx,m.dy)*item.height)
+  // The fit of a head that learns a person has already placed the photo.
+  const settled=ctx.body.head.photos?.placed(marks,item.height)
+  const errors=(settled??marks).map(m=>Math.hypot(m.dx,m.dy)*item.height)
   if(median(errors)>.009||Math.max(...errors)>.024||Math.abs(item.camera?.yaw||0)>28)
     throw Error('Align the front face with Auto Align before solving appearance.')
   const toPixel=({x,y})=>[(.5+(reverse?-1:1)*x/ratio)*width-.5,(.5-y)*height-.5]
   // Smooth local reprojection corrects small landmark residuals without
   // moving a single vertex or modifying the saved camera.
   const project=id=>{
-    const p=point(model.positions,id)
-    let [x,y]=source(p),dx=0,dy=0,sum=0
-    for(const m of marks){
+    const p=point(headSkin(ctx.body,model.positions),id)
+    let [x,y]=source(p),dx=0,dy=0,sum=settled?1:0
+    for(const m of settled?[]:marks){
       const w=m.weight/(.00008+(p.x-m.x)**2+(p.y-m.y)**2)**1.5
       dx+=w*m.dx;dy+=w*m.dy;sum+=w
     }
@@ -49,7 +52,7 @@ export function projection(ctx,pair,data,model=ctx.model,{referencePixels=false}
 // RenderTarget pixels are bottom-up, matching v in projection().
 export function probe(ctx,item,uv){
   const {renderer,figure,scene}=ctx.stage
-  const target=new WebGLRenderTarget(size,size,{colorSpace:SRGBColorSpace})
+  const target=ctx.body.head.photos?.screen(size,size)??new WebGLRenderTarget(size,size,{colorSpace:SRGBColorSpace})
   const camera=cameraForReference()('Front',item.camera,size,size,size/.24,size/2,size/2)
   const center=new Vector3().fromArray(ctx.model.joints,ctx.body.jointNames.indexOf('head')*3)
   center.y+=.052;center.z+=.024

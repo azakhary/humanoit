@@ -7,6 +7,7 @@ import {editRegion,moveGarment,packWardrobe,patternPhysicalRanges,removeGarment,
 import {materialControls} from '../clothing/shader-settings.js'
 import {CommandError} from './errors.js'
 import {studioTint} from '../studio/base-layer.js'
+import {hasFigure} from '../app/bodies.js'
 
 const presets=garmentPresets.map(({id,type,name})=>({id,type,name}))
 const versions=new WeakMap()
@@ -119,7 +120,7 @@ function validate(item,{region,shader,changes,index,visible,baseCoverage},count)
 
 export function run(ctx,name,args){
   const {s,clothing}=ctx
-  if(s.engine!=='epic')throw new CommandError('Choose a MetaHuman character to edit the outfit.')
+  if(!hasFigure(s.engine))throw new CommandError('Choose MetaHuman or another full body to edit the outfit.')
   const items=s.wardrobe?.items??[]
   const item=items.find(i=>i.id===args.id)
   if(args.id&&!item)throw new CommandError('Unknown worn layer. Read humanoit_list_outfit again.')

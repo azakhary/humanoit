@@ -2,6 +2,7 @@
 // charts, masks, neutral template coordinates and rig mappings stay local.
 import {BufferAttribute,Vector2,Vector4,WebGLRenderTarget} from 'three'
 import {zlibSync} from 'fflate'
+import {hasFigure} from '../app/bodies.js'
 import {bindSkinActions,skinMotionUnavailable} from '../skin/motion.js'
 import {fidelitySettings} from '../portrait/fidelity-settings.js'
 import {posedActions} from '../skin/posed-settings.js'
@@ -39,7 +40,7 @@ export function encodeResponse(rest,pose){
 // uniforms are scoped to its temporary UV mesh, never the live surface.
 export function expressionAtlas(stage,resolution){
   const {look,figure:{surface,body}}=stage
-  if(!look?.faceFidelity||body.engine!=='epic')return
+  if(!look?.faceFidelity||!hasFigure(body.engine))return
   const settings=fidelitySettings(look),names=body.head?.rawControls
   if(skinMotionUnavailable(look,settings,names))return
   const posed=surface.overrides.posed.fork(),decode=bindSkinActions(names)

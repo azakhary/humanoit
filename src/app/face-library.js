@@ -1,7 +1,7 @@
 import {directLibrary,readLibraryObject} from '../platform/library-cache.js'
 import {attr,button,choose,div,h,icon,info,pressed,span,titleRow,toggle,tool} from './ui.js'
 import {stateFor} from './runtime.js'
-import {captureFace,useFace,sameFace,presetCards,selectedFace,setFaceIdentity} from './face-recipe.js'
+import {captureFace,fitsFace,useFace,sameFace,presetCards,selectedFace,setFaceIdentity} from './face-recipe.js'
 import {faceCards} from '../head/catalog.js'
 import {activePipeline} from '../studio/preview-pipelines.js'
 import {checkedFace,checkedRecipe,listFaces,saveFace,removeFace,readProject,projectTypes} from './storage.js'
@@ -61,13 +61,14 @@ async function packageFace(item){
 
 export function faceLibrary(ctx){
   const list=div('saved-face-grid')
-  const rows=ctx.s.faceLibrary||[]
+  const rows=ctx.s.faceLibrary||[],{engine}=ctx.s
   // Use the same starter appearance that supplies the Neutral portrait.
-  const defaults=stateFor('asian','epic')
-  const builtins=Object.entries(faceCards).map(([id,face])=>{
+  const defaults=stateFor(engine==='epic'?'asian':'neutral',engine)
+  const builtins=Object.entries(ctx.body.head.cards??faceCards).map(([id,face])=>{
     const s={...defaults,look:{...defaults.look}}
     setFaceIdentity(s,id)
-    return {...captureFace(s),name:face.label,thumb:faceThumb(id)}
+    Object.assign(s.look,structuredClone(face.look))
+    return {...captureFace(s),name:face.label,thumb:faceThumb(face.thumb??id)}
   })
   const light=toggle('Include saved lighting',!!ctx.faceLight,v=>{ctx.faceLight=v;ctx.refresh()})
   function projectEdit(items){
@@ -184,8 +185,8 @@ export function faceLibrary(ctx){
     refresh()
   }
   fill()
-  listFaces().then(items=>{if(list.isConnected){personal=items;fill()}}).catch(e=>ctx.error(e))
-  for(const item of [...facePackages,...localFacePackages])(async()=>{
+  listFaces().then(items=>{if(list.isConnected){personal=items.filter(row=>fitsFace(ctx.s,row));fill()}}).catch(e=>ctx.error(e))
+  for(const item of engine==='epic'?[...facePackages,...localFacePackages]:[])(async()=>{
     if(directLibrary&&item.distributable&&!recipes.has(item.revision)){
       const row={name:item.title,download:item,thumb:item.preview?null:faceThumb(item.id)}
       packages.push(row)
@@ -219,7 +220,7 @@ export function faceLibrary(ctx){
     if(!chosen)return
     const source=await ctx.task('Reading face…',async()=>{
       const s=await readProject(new Uint8Array(await chosen.arrayBuffer()),ctx.library,{faceOnly:true})
-      captureFace(s)
+      if(!fitsFace(ctx.s,captureFace(s)))throw Error('This face was made on another body.')
       return s
     })
     if(source&&list.isConnected)nameFace(source,chosen.name.replace(/\.(humanoit|ultrahuman|forma)$/i,''))

@@ -7,8 +7,8 @@ import {bindFaceModel} from '../conform/face-projection.js'
 // Each region stores a scale, a millimetre translation, an xyzw rotation,
 // and its shape coefficients. Edits change only the coefficient blocks.
 export const dmtParams=1198+22*8
-export function packRegions(state){
-  const packed=new Float32Array(dmtParams)
+export function packRegions(state,size=dmtParams){
+  const packed=new Float32Array(size)
   let i=0
   for(const {scale,translation,quaternion,weights} of state){
     packed[i]=scale
@@ -17,7 +17,7 @@ export function packRegions(state){
     packed.set(weights,i+8)
     i+=weights.length+8
   }
-  if(state.length!==22||i!==dmtParams||!packed.every(Number.isFinite))throw Error('Invalid facial state.')
+  if(state.length!==22||i!==size||!packed.every(Number.isFinite))throw Error('Invalid facial state.')
   return packed
 }
 export function encodeMarkers(markers){
@@ -49,10 +49,10 @@ function landmarkDelta(db,state,mark,delta,settings){
 }
 
 export function createDmt(db){
-  const sculpt=createSculpt(db,landmarkDelta)
+  const sculpt=createSculpt(db,landmarkDelta),size=db.patches.reduce((sum,{modes})=>sum+modes+8,0)
   function solve(pairs,params,ops,settings={}){
     if(!pairs.length||pairs.length%2||pairs.length>1024||ops.length%5||ops.length>5*2048||
-      params.length!==dmtParams||!params.every(Number.isFinite)||!ops.every(Number.isFinite))throw Error('Invalid facial command.')
+      params.length!==size||!params.every(Number.isFinite)||!ops.every(Number.isFinite))throw Error('Invalid facial command.')
     const markers=Array.from({length:pairs.length/2},(_,i)=>{
       const vertex=pairs[2*i],mirror=pairs[2*i+1]
       if(!Number.isInteger(vertex)||vertex<0||vertex>=HEAD||!Number.isInteger(mirror)||mirror<0||
@@ -84,7 +84,7 @@ export function createDmt(db){
   }
   function forward(state,markers,ops,settings){
     if(!ops.length)return
-    const result=solve(encodeMarkers(markers),packRegions(state),ops,settings)
+    const result=solve(encodeMarkers(markers),packRegions(state,size),ops,settings)
     let k=0
     for(const patch of state){
       k+=8

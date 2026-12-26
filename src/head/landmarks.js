@@ -2,6 +2,7 @@ import {mirrorVertex} from './symmetry.js'
 import {nativeIdentity} from './library.js'
 import {HEAD} from './archive.js'
 import {landmarkSupports} from './landmark-support.js'
+import {placed} from './places.js'
 const regionNames={
   skullTop:'Crown',skullSide:'Temple',skullBack:'Back of head',forhead:'Brow ridge',
   forheadTop:'Forehead',cheekbone:'Cheekbone',cheek:'Cheek',eye:'Eye',ear:'Ear',
@@ -55,6 +56,7 @@ export function markerSet(db){
   }
   const base=Object.entries(db.markers).filter(([name])=>name.startsWith('landmark_')).sort(([a],[b])=>a.localeCompare(b))
   const original=new Map(base.map(([id,v])=>[v,id]))
+  const named=v=>db.labels?db.labels[v]:features[original.get(v)]
   let key,cache
   function markers({preset,added=[],removed=[],symmetry=true,pairedLayout=false}={}){
     symmetry=symmetry||pairedLayout
@@ -82,7 +84,7 @@ export function markerSet(db){
       if(omit.has(id)||omit.has(String(vertex))||(symmetry&&(omit.has(mirror)||omit.has(String(opposite)))))continue
       const region=db.patches[db.strongest[vertex]].id
       const side=opposite===vertex?'':db.native[3*vertex]>0?' · L':' · R'
-      const name=features[original.get(vertex)]||features[original.get(opposite)]||title(region)+' '+vertex
+      const name=named(vertex)||named(opposite)||title(region)+' '+vertex
       out.push(sample({id,vertex,mirror,region,label:name+side,custom:!original.has(vertex)}))
     }
     key=next;cache=out
@@ -132,7 +134,8 @@ export function measurements(db){
   ]
   return m=>{
     const p=m.positions
-    return gauges.map(([id,label,a,b])=>{
+    return gauges.map(([id,label,...ends])=>{
+      const [a,b]=ends.map(id=>placed(db,id))
       const u=a*3,v=b*3
       const value=1000*Math.hypot(p[u]-p[v],p[u+1]-p[v+1],p[u+2]-p[v+2])
       return {id,label,a,b,value,unit:'mm'}

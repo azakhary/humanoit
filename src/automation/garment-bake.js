@@ -2,6 +2,7 @@ import {web} from '../platform/host.js'
 import {CommandError} from './errors.js'
 import {sanitizeBakeReason} from './bake-reason.js'
 import {versionOf} from './outfit.js'
+import {hasFigure} from '../app/bodies.js'
 
 // No jobs or receipts enter a save. Only the committed drape travels with
 // the garment. A job handle is valid for one grant and one worn instance.
@@ -32,7 +33,7 @@ function report(ctx,item,job){
 
 export function run(ctx,name,args,{signal,transfer}){
   const {s,origin,clothing}=ctx
-  if(s.engine!=='epic')throw new CommandError('Choose a MetaHuman character to bake a garment.')
+  if(!hasFigure(s.engine))throw new CommandError('Choose MetaHuman or another full body to bake a garment.')
   const item=s.wardrobe?.items.find(i=>i.id===args.id)
   if(!item?.pattern)throw new CommandError('Choose a worn sewn pattern from humanoit_list_outfit.')
   const prior=jobs.get(item)

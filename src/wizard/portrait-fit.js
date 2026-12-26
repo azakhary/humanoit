@@ -8,6 +8,7 @@ import {fitColors} from '../app/appearance/solve.js'
 import {fitLight} from '../app/appearance/fit-light.js'
 import {fitPortraitLips} from '../lips/portrait.js'
 import {inheritSource} from '../studio/material-slots.js'
+import {hasFigure} from '../app/bodies.js'
 
 const stages=['skin','complexion','eyes','brows','lighting','lips','lip-shape']
 function reference(state,imageId,imageUrl){
@@ -101,7 +102,9 @@ export async function fitPortrait({ctx,state,imageUrl,imageId,stage,signal,onPro
   if(!stages.includes(stage))throw Error('Choose a portrait fitting stage.')
   const url=reference(state,imageId,imageUrl)
   const {s,origin}=ctx
-  if(s.engine!=='epic'||s.rig||!s.head||!ctx.body.head)throw Error('Open an editable, unrigged MetaHuman face.')
+  if(!hasFigure(s.engine)||s.rig||!s.head||!ctx.body.head)throw Error('Open an editable, unrigged MetaHuman face.')
+  if(['lips','lip-shape'].includes(stage)&&ctx.body.head.photos)
+    throw Error('Use Fit lips from photo in Face → Precision for this character.')
   if(['skin','complexion','lips','lip-shape'].includes(stage)&&!inheritSource(s.look))
     throw Error('Enable material inheritance to fit the portrait surface.')
   const baseline=JSON.stringify(s)

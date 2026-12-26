@@ -13,6 +13,24 @@ A GLB carries standard glTF materials. The editor adds live effects on top, so s
 
 Exports made before 22 December 2026 store iris height in the alpha of the eye base color. Treat that alpha as height centered on 0.5, not as opacity, or export the character again.
 
+## Colors in Godot
+
+Hair, brows, lashes, facial hair and the inside of the mouth keep their color in `COLOR_0`. Godot 4.7.2 imports it and leaves it switched off, so these parts come out white. Save this script in the project, choose it as **Import Script** in the import settings of the GLB, and import again:
+
+```gdscript
+@tool
+extends EditorScenePostImport
+
+func _post_import(scene):
+	for node in scene.find_children("*", "MeshInstance3D"):
+		for i in node.mesh.get_surface_count():
+			if node.mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_COLOR:
+				node.mesh.surface_get_material(i).vertex_color_use_as_albedo = true
+	return scene
+```
+
+Choose **Godot Humanoid** under **Game bone names** and the bones carry the names of Godot's humanoid profile.
+
 ## Skin in Unreal Engine
 
 1. Choose **Export → Material maps** for the face and body, or **Face textures** for the face alone.
@@ -49,4 +67,4 @@ For an untextured statue, set **Game hair** to **Closed shell** and **Game brows
 
 These controls also work with embedded textures. Leave them at **Default** or omit the arguments to keep the standard export. The choices reset when you reopen the dialog.
 
-Epic's terms apply to the character geometry, rig and textures in these exports. See [licenses and credits](../LICENSES.md).
+For a MetaHuman, Epic's terms apply to the character geometry, rig and textures in these exports. A GNM character carries the notices of Google and BodyParts3D in the file. Keep them when you pass it on. See [licenses and credits](../LICENSES.md).

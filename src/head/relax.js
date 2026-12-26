@@ -54,7 +54,7 @@ export function relaxStroke({positions,anchor,triangles,head,projection,pins,ini
   if(!Number.isFinite(det)||!det)throw Error('Cannot smooth this head projection.')
   const inverse=projection.clone().invert()
   const weights=new Float32Array(n)
-  for(let i=0;i<n;i++)if(head.canDetail(i)&&!pins.has(i))weights[i]=relaxWeight(anchor,i)
+  for(let i=0;i<n;i++)if(head.canDetail(i)&&!pins.has(i))weights[i]=relaxWeight(anchor,i,head.frameVertices)
   const canDab=i=>Number.isInteger(i)&&i>=0&&i<n&&weights[i]>0&&mesh.offsets[i]<mesh.offsets[i+1]
   const amount=strength/100,restore=mode==='Restore'
   const p=Float64Array.from(positions),next=p.slice()

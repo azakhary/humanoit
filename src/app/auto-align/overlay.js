@@ -3,8 +3,8 @@
 export function correspondences(view,item,face){
   return {id:item.id,flip:item.flip,
     contour:view.outline?.samples.map(({x,y})=>({x,y})),
-    rows:view.marks.map(({id,photo,origin,vertex})=>({
-      id,x:photo.x,y:photo.y,vertex:face||!!origin||!!vertex
+    rows:view.marks.map(({id,photo,origin,vertex,beside})=>({
+      id,x:photo.x,y:photo.y,beside,vertex:face||!!origin||!!vertex
     }))}
 }
 
@@ -21,7 +21,9 @@ export function drawMatches(pair,model,project,face,enabled){
   for(const p of matches.rows){
     const ax=(x+h*(p.x*c-p.y*s)).toFixed(1),ay=(y-h*(p.x*s+p.y*c)).toFixed(1)
     const [u,v]=project(p.vertex?model.positions:model.joints,p.id)
-    const bx=u.toFixed(1),by=v.toFixed(1)
+    // How far a mark lies beside its vertex, in the photo.
+    const {x:dx,y:dy}=p.beside??{x:0,y:0}
+    const bx=(u+h*(dx*c-dy*s)).toFixed(1),by=(v-h*(dx*s+dy*c)).toFixed(1)
     lines.push('M'+ax+','+ay+'L'+bx+','+by)
     photos.push('<circle cx="'+ax+'" cy="'+ay+'" r="3.4"/>')
     points.push('<circle cx="'+bx+'" cy="'+by+'" r="2.1"/>')

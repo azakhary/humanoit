@@ -15,6 +15,7 @@ import {nativeBlendPanel} from './blend.js'
 import {surfaceControls} from '../survey/surface.js'
 import {sectionLabel} from './section-editor.js'
 import {legacyDetail} from '../survey/legacy.js'
+import {hasFigure} from './bodies.js'
 import {div,span,h,attr,icon,button,tool,select,toggle,choose,info,note,titleRow,section,groupBy,slider,component,row,pressed,fmt,clamp,round} from './ui.js'
 import {localControls} from '../epic/sculpt.js'
 import {surveyReport} from '../survey/index.js'
@@ -125,7 +126,7 @@ function pinSet(ctx,ids,active){
     }
   },'commit',{measure:true})
 }
-function param(ctx,c){
+export function param(ctx,c){
   const k=c.id,epic=ctx.s.engine==='epic'
   const read=()=>ctx.s.targets[k]??(ctx.model.creatorValues||ctx.model.values)[k]
   const locked=()=>pinned(ctx.s,k)
@@ -142,7 +143,7 @@ function param(ctx,c){
       ['preset','prior','sourceRaw','targets','layers','blend'].every(key=>JSON.stringify(s[key])===JSON.stringify(base[key]))
     s.solved=same?base.solved?.slice()??null:null
   },'commit',{range:true})
-  const pin=epic&&!c.diagnostic?tool('Pin','Pin '+c.label,()=>pinSet(ctx,[k],!locked()),'pin'):null
+  const pin=hasFigure(ctx.s.engine)&&!c.diagnostic?tool('Pin','Pin '+c.label,()=>pinSet(ctx,[k],!locked()),'pin'):null
   const value=()=>ctx.model.values[k]
   const measured=()=>(ctx.model.creatorValues||ctx.model.values)[k]
   const title=()=>{
@@ -167,7 +168,7 @@ function param(ctx,c){
     continuous:epic,saved:target,current:target,restore,unit:suffix,factor,title,
     bounds:()=>epic?fitBounds(ctx.pending?start??read():read(),ctx.bounds[k]):c,
     actual:()=>estimated(ctx.s,k)?'Auto':epic&&locked()?fmt(measured()*factor(),2)+' actual':'',
-    hover:epic?on=>ctx.hoverTape(on?k:null):null
+    hover:epic||ctx.body.contours?.[k]?on=>ctx.hoverTape(on?k:null):null
   })
   if(epic&&c.metric){
     const adjusted=span('sculpt-reading')
@@ -198,16 +199,16 @@ export function bodyParams(ctx){
   const clear=button('Clear pins',()=>ctx.edit(s=>{for(const id in s.targets)if(pinned(s,id))delete s.targets[id]},'commit',{measure:true,resetFit:!ctx.s.ranges?.creatorFit}),'','link')
   const count=span('pin-count')
   const gear=pressed(tool('SlidersHorizontal','Body range tools',()=>{ctx.showRanges=!ctx.showRanges;ctx.panel(true)}),ctx.showRanges)
-  const panel=div('param-body')
-  if(epic){
-    ctx.watch(()=>{
+  const panel=div('param-body'),figure=hasFigure(ctx.s.engine)
+  if(figure){
+    if(epic)ctx.watch(()=>{
       const ids=Object.keys(ctx.s.targets),n=ids.filter(k=>pinned(ctx.s,k)).length
       count.textContent=n+' pinned'+(ids.length>n?' · '+(ids.length-n)+' auto':'')
       clear.disabled=n===0
     })
     if(!ctx.fixed)panel.append(shapeControls(ctx))
-    panel.append(div('section-tools',count,clear,gear))
-    if(!ctx.fixed)panel.append((ctx.runtime.root.definitionField||ctx.runtime.athletic)?muscleControl(ctx):section(ctx,'Definition',
+    if(epic)panel.append(div('section-tools',count,clear,gear))
+    if(epic&&!ctx.fixed)panel.append((ctx.runtime.root.definitionField||ctx.runtime.athletic)?muscleControl(ctx):section(ctx,'Definition',
       import.meta.env?.HUMANOIT_PROFILE_ONLY?[info('Athletic muscle definition is unavailable in this browser build.')]:[
         info('Muscle definition needs the optional Athletic shape package.'),
         button('Open Packages',()=>ctx.preferences('packages'),'Package','secondary fill')
@@ -225,7 +226,7 @@ export function bodyParams(ctx){
       panel.append(div('section-tools',toggle('Apply Humanoit sculpt',!!ctx.s.custom,v=>ctx.edit(s=>s.custom=v,'commit',{panel:true})),
         tool('Info','Additional shaping after the Creator fit',()=>ctx.notify('Switches the Sculpt panel edits on or off. Measurements and torso controls stay active.'))))
     }
-    if(ctx.showRanges)panel.append(rangeTools(ctx))
+    if(epic&&ctx.showRanges)panel.append(rangeTools(ctx))
     if(!ctx.file&&!ctx.s.prior&&!ctx.s.layers.length&&ctx.body.native?.identityNames&&Object.hasOwn(ctx.body.presets,ctx.s.preset))
       panel.append(regionalIdentity(ctx))
   }
@@ -233,9 +234,9 @@ export function bodyParams(ctx){
     panel.append(note('This is a fixed compatibility body. Convert it to edit individual dimensions.'),
       div('pad',button('Fit parametric body',()=>ctx.convertFixed(),'UserRound','secondary fill')))
   }
-  for(const [group,controls] of Object.entries(groupBy(ctx.body.controls))){
+  for(const [group,controls] of Object.entries(groupBy(ctx.body.controls.filter(c=>!c.area)))){
     const ids=controls.filter(c=>!c.diagnostic).map(c=>c.id)
-    const pin=epic&&ids.length&&!ctx.fixed?tool('Pin','Pin '+group+' group',e=>{
+    const pin=figure&&ids.length&&!ctx.fixed?tool('Pin','Pin '+group+' group',e=>{
       e.preventDefault();e.stopPropagation()
       pinSet(ctx,ids,!ids.every(k=>pinned(ctx.s,k)))
     },'pin group-pin'):null
@@ -247,7 +248,7 @@ export function bodyParams(ctx){
     const content=controls.map(c=>param(ctx,ctx.fixed?{...c,diagnostic:true}:c))
     if(epic&&!ctx.fixed&&group==='Global'&&ctx.body.native)content.splice(controls.findIndex(c=>c.id===27)+1,0,fatFit(ctx))
     if(group==='Diagnostics')content.unshift(info('Measured from the fitted model. These values follow the other parameters.'))
-    const fields=epic&&!ctx.fixed&&['Upper Torso','Lower Torso'].includes(group)
+    const fields=figure&&!ctx.fixed&&['Upper Torso','Lower Torso'].includes(group)
       ?torsoPanel(ctx,content,pin,unitFactor,group==='Lower Torso'):content
     panel.append(section(ctx,group,fields,false,pin))
   }

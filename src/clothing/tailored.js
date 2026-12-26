@@ -19,6 +19,7 @@ import {jacketSleeves} from './jacket-sleeves.js'
 import {jacketCollar} from './jacket-collar.js'
 import {jacketBows} from './jacket-bows.js'
 import {createGarmentMaterial,updateGarmentMaterial} from './shader.js'
+import {packBody} from '../head/places.js'
 
 
 const cuts={...stretchCuts,sweater:[sweaterBody,sweaterSleeves],jacket:[jacketBody,jacketSleeves,jacketCollar,jacketBows]}
@@ -30,7 +31,7 @@ function spreadArms(body,model){
   return Math.abs(model.joints[wrist+1]-model.joints[arm+1])<.065&&model.joints[wrist]>.49
 }
 export function fittingPose(body,model,canonical=false){
-  const ref=!canonical&&spreadArms(body,model)?model:createPoser({...body,...model.skin,poseSkin:null})(model.rest,'asianFitted',{})
+  const ref=body.cutFrame?body.cutFrame(model,canonical):!canonical&&spreadArms(body,model)?model:createPoser({...body,...model.skin,poseSkin:null})(model.rest,'asianFitted',{})
   return {...model,positions:ref.positions.slice(),joints:ref.joints.slice(),rotations:ref.rotations.slice(),refinement:null}
 }
 
@@ -236,7 +237,7 @@ export function createTailored(body,item,{refresh,identity,prepared}={}){
       update(model,item,0)
       refresh?.(true)
     }
-    job.postMessage({body:{triangles:body.triangles,jointNames:body.jointNames},
+    job.postMessage({body:packBody(body),
       ref:{positions:points,joints,stature,samples:{4:samples?.[4]}},item:{type:item.type,regions,geometry:item.geometry}})
     positions.set(previewPositions)
     mesh.geometry.attributes.position.array=positions

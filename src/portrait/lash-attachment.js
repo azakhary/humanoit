@@ -8,7 +8,8 @@ import {lerp,sat} from './surface.js'
 // the shortest local path on the neutral skin before placing any roots.
 const cache=new WeakMap()
 function lidEdges(data){
-  if(!data?.topology)return lids
+  const own=data?.lids??lids
+  if(!data?.topology)return own
   if(cache.has(data))return cache.get(data)
   const {anchor:a,topology:{neighbors,offsets}}=data
   const distance=(i,j)=>Math.hypot(a[i*3]-a[j*3],a[i*3+1]-a[j*3+1],a[i*3+2]-a[j*3+2])
@@ -33,7 +34,7 @@ function lidEdges(data){
     }
     return [end]
   }
-  const rows=lids.map(pair=>pair.map(row=>row.flatMap((id,i)=>i?connect(row[i-1],id):[id])))
+  const rows=own.map(pair=>pair.map(row=>row.flatMap((id,i)=>i?connect(row[i-1],id):[id])))
   cache.set(data,rows)
   return rows
 }
@@ -43,7 +44,7 @@ function lidEdges(data){
 // roots and exported skin bindings coincide at every head scale.
 export function movingLids(data){
   const inverse=new Matrix4(),v=new Vector3()
-  const ids=[...new Set([...lidEdges(data).flat(2),...lidRims.flat()])]
+  const ids=[...new Set([...lidEdges(data).flat(2),...(data?.rims?.flat(2)??lidRims.flat())])]
   const rim=new Float32Array(3*(Math.max(...ids)+1))
   return (positions,matrix)=>{
     inverse.copy(matrix).invert()

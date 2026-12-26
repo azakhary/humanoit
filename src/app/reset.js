@@ -1,5 +1,6 @@
 import {creatorOn,skinFor} from '../skin/creator.js'
 import {fidelityKeys} from '../portrait/fidelity-settings.js'
+import {addedPhotoSlots} from './reference-data.js'
 import {posedSlots} from '../skin/posed-settings.js'
 import {gazeKey} from '../posing/gaze-target.js'
 import {eyeKeys} from '../portrait/eye-settings.js'
@@ -89,7 +90,7 @@ export function restoreTab(s,base,tab,sub,head){
   if(tab==='Face'){
     restoreKeys(s,base,['head'])
     restoreKeys(s.look,base.look,['animeFace','creatorDental',...lashes,...lips])
-    restoreKeys(s.attachments,base.attachments,['face','faceReferenceFront','faceReferenceLeft','faceReferenceRight'])
+    restoreKeys(s.attachments,base.attachments,['face','faceReferenceFront','faceReferenceLeft','faceReferenceRight',...addedPhotoSlots])
   }
   if(tab==='Dynamics')restoreKeys(s,base,['dynamics'])
   if(tab==='Pose')restoreKeys(s,base,['pose','angles','translations','poseOffsets','poseGround','fittedArms','keepRootHeight','footContact','amount','correctives'])
