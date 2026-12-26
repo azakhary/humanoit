@@ -1,8 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {translate,useLocale} from '../../src/app/i18n/engine.js'
+import {searchable,translate,useLocale} from '../../src/app/i18n/engine.js'
 import {base,findLocale,loadLocale,preferredLocale} from '../../src/app/i18n/locales.js'
 import labels from '../../src/app/i18n/zh-CN.json' with {type:'json'}
+import turkish from '../../src/app/i18n/tr.json' with {type:'json'}
 
 test('English is the default and a language is used only when it is chosen',()=>{
   assert.equal(base,'en')
@@ -38,6 +39,31 @@ test('unknown phrases and translated text survive repeated rendering',()=>{
     assert.ok(value.trim(),key)
     assert.equal(translate(key),value)
     assert.equal(translate(value),value)
+  }
+})
+
+test('Turkish covers the same phrases and composes dynamic labels',async()=>{
+  assert.equal(preferredLocale('TR'),'tr')
+  assert.equal(findLocale('tr').label,'Türkçe')
+  assert.deepEqual(Object.keys(turkish),Object.keys(labels))
+  useLocale(await loadLocale('tr'))
+  assert.equal(translate('  Height '),'  Boy ')
+  assert.equal(translate('Save project (⌘S)'),'Projeyi kaydet (⌘S)')
+  assert.equal(translate('Pin Upper Torso group'),'Sabitle: Üst gövde grubu')
+  assert.equal(translate('Frame 3 / 25'),'Kare 3 / 25')
+  assert.equal(translate('12 guides'),'12 kılavuz')
+  assert.equal(translate('With sculpt 168.49 cm'),'Şekillendirmeyle 168.49 cm')
+  assert.equal(translate('Export Body · Test'),'Dışa aktar: Body · Test')
+  for(const [key,value] of Object.entries(turkish)){
+    assert.ok(value.trim(),key)
+    assert.equal(translate(key),value)
+    assert.equal(translate(value),value)
+  }
+})
+
+test('search matches Turkish dotted and dotless letters',()=>{
+  for(const [label,typed] of [['İris','iris'],['İris','İris'],['Işık','ışık'],['Işık','IŞIK'],['Height','HEIGHT']]){
+    assert.ok(searchable(label).includes(searchable(typed)),label+' '+typed)
   }
 })
 
