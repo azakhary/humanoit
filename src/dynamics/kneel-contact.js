@@ -10,21 +10,27 @@ function raster(p,faces,field,lower,w,h,sign,z,far){
   far?.fill(lower?Infinity:-Infinity)
   for(let k=0;k<faces.length;k+=3){
     const a=faces[k],b=faces[k+1],c=faces[k+2]
-    const x=sign*p[a]/pitch-.5,y=(z-p[a+2])/pitch-.5
-    const u=sign*p[b]/pitch-.5,v=(z-p[b+2])/pitch-.5
-    const r=sign*p[c]/pitch-.5,s=(z-p[c+2])/pitch-.5
+    const y=(z-p[a+2])/pitch-.5,v=(z-p[b+2])/pitch-.5,s=(z-p[c+2])/pitch-.5
+    if(y<0&&v<0&&s<0||y>h-1&&v>h-1&&s>h-1)continue
+    const x=sign*p[a]/pitch-.5,u=sign*p[b]/pitch-.5,r=sign*p[c]/pitch-.5
+    if(x<0&&u<0&&r<0||x>w-1&&u>w-1&&r>w-1)continue
     const x0=Math.max(0,Math.ceil(Math.min(x,u,r))),x1=Math.min(w-1,Math.floor(Math.max(x,u,r)))
     const y0=Math.max(0,Math.ceil(Math.min(y,v,s))),y1=Math.min(h-1,Math.floor(Math.max(y,v,s)))
-    const det=(u-x)*(s-y)-(r-x)*(v-y)
+    const dx=u-x,dy=v-y,ex=r-x,ey=s-y,det=dx*ey-ex*dy
     if(x0>x1||y0>y1||Math.abs(det)<1e-9)continue
-    for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
-      const l=((i-x)*(s-y)-(j-y)*(r-x))/det
-      const m=((j-y)*(u-x)-(i-x)*(v-y))/det
-      if(l< -1e-6||m< -1e-6||l+m>1.000001)continue
-      const height=p[a+1]+l*(p[b+1]-p[a+1])+m*(p[c+1]-p[a+1])
-      const q=j*w+i
-      if(lower?height>field[q]:height<field[q])field[q]=height
-      if(far&&(lower?height<far[q]:height>far[q]))far[q]=height
+    const ha=p[a+1],hb=p[b+1]-ha,hc=p[c+1]-ha
+    // Share two products along each row without stepping the weights.
+    for(let j=y0;j<=y1;j++){
+      const alongE=(j-y)*ex,alongD=(j-y)*dx
+      for(let i=x0;i<=x1;i++){
+        const l=((i-x)*ey-alongE)/det
+        const m=(alongD-(i-x)*dy)/det
+        if((l< -1e-6)|(m< -1e-6)|(l+m>1.000001))continue
+        const height=ha+l*hb+m*hc
+        const q=j*w+i
+        if(lower?height>field[q]:height<field[q])field[q]=height
+        if(far&&(lower?height<far[q]:height>far[q]))far[q]=height
+      }
     }
   }
 }
