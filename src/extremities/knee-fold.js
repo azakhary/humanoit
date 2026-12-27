@@ -4,10 +4,19 @@ import {smooth} from '../math/mesh.js'
 // A ring is defined by connectivity, not by distance in the bent pose.
 // Keep a Jacobi buffer so the result cannot depend on vertex order.
 function oneRings(body,nodes){
-  const f=body.triangles
-  for(let i=0;i<f.length;i++){
-    const node=nodes.get(f[i])
-    if(node)node.links.push(3*f[i%3===2?i-2:i+1])
+  // The mesh chart stores two neighbours in winding order for
+  // each incident face. The first is the next corner in the triangle.
+  if(body.topology?.offsets&&body.topology.neighbors){
+    const {offsets,neighbors}=body.topology
+    for(const [i,node] of nodes){
+      for(let k=offsets[i];k<offsets[i+1];k+=2)node.links.push(3*neighbors[k])
+    }
+  }else{
+    const f=body.triangles
+    for(let i=0;i<f.length;i++){
+      const node=nodes.get(f[i])
+      if(node)node.links.push(3*f[i%3===2?i-2:i+1])
+    }
   }
   return [...nodes.values()].filter(node=>node.links.length)
 }
