@@ -27,6 +27,9 @@ const toes=['bigtoe','indextoe','middletoe','ringtoe','littletoe']
 const yAxis=new Vector3(0,1,0)
 const zAxis=new Vector3(0,0,1)
 const vec=()=>new Vector3()
+function applyDrag(lock,drag){
+  return lock.multiplyScalar(drag*(1-smooth((lock.length()-.01)/.035))).clampLength(0,.018)
+}
 const sideNames=['l','r']
 const minimum=(p,list)=>{let h=Infinity;for(const i of list)h=Math.min(h,p[i*3+1]);return h}
 const matrix=(q,p,t)=>new Matrix4().makeRotationFromQuaternion(q).setPosition(t.clone().sub(p.clone().applyQuaternion(q)))
@@ -143,6 +146,7 @@ export function createDynamics(body,model){
       }
       source={...source,positions:p}
     }
+    const follow=pads&&source.joints!==model.joints&&!source.planted&&source.stance==null&&!source.seated
     if(relax)source=relax(source)
     const frame={...source,...out,localTRS:null,skinMatrices:null}
     const src=source.positions,j=source.joints
@@ -189,8 +193,9 @@ export function createDynamics(body,model){
     const push=vec().set(s.lateral*.00052,0,s.forward*.00047).multiplyScalar(strength*planted*clamp(total))
     const compressionFor=(load,index)=>{
       const l=legs[index],depth=.0055*Math.log1p(load)*softness('feet')
+      l.heelY=minimum(src,l.heel)
       if(!l.settings)return Math.min(.009,depth)
-      const heel=smooth((.0065-minimum(src,l.heel)+h[index])/.006)
+      const heel=smooth((.0065-l.heelY+h[index])/.006)
       const softnessScale=(heel*l.settings.heelSoftness+(1-heel)*l.settings.ballSoftness)*.01
       const travel=Math.min(heel*.0018+.004,depth*softnessScale*(.67+.33*heel))
       return travel*l.response+Math.min(.009,depth)*(1-l.response)
@@ -267,7 +272,7 @@ export function createDynamics(body,model){
       if(!standing)target.addScaledVector(push,1-drag)
       const anchor=ball.clone().sub(c);anchor.y=0
       const axis=anchor.normalize(),lateral=vec().crossVectors(yAxis,axis)
-      const heel=minimum(src,l.heel)
+      const heel=l.heelY
       const toeY=l.pads.map(pad=>minimum(src,pad))
       const pointAngle=brushing?pitch:0
       if(brushing){
@@ -278,13 +283,24 @@ export function createDynamics(body,model){
         }
       }
       const padLoad=toeY.map(x=>(brushing?Math.max(.24,load):load)*(1-smooth((x+floorOffset-compression-.0005)/.012))*clamp(1+s.forward*.007,0,2))
-      const footPoint=c.clone().lerp(ball,clamp(.5+(heel-Math.min(...toeY))*12+s.forward*.004))
+      const rollBias=.5+(heel-Math.min(...toeY))*12
+      const centreWeight=clamp(rollBias+s.forward*.004)
+      const footPoint=c.clone().lerp(ball,centreWeight)
       footPoint.x+=centre
       const prev=history?.feet[side]
       const lock=vec()
       if(strength>0&&continuous&&prev&&prev.load>.1&&load>.1){
         lock.subVectors(prev.at,footPoint);lock.y=0
-        lock.multiplyScalar(drag*(1-smooth((lock.length()-.01)/.035))).clampLength(0,.018)
+        // Subtract only pressure migration, not changes to the forward slider.
+        const drift=l.response&&prev.rollBias!=null&&(follow||prev.follow)?
+          centreWeight-clamp(prev.rollBias+s.forward*.004):0
+        // Blend after release and clamping. Mixing distances first can
+        // re-engage a lock that both endpoints would have released.
+        const legacy=drift&&l.response<1?applyDrag(tmp.copy(lock),drag):null
+        lock.x+=drift*(ball.x-c.x)
+        lock.z+=drift*(ball.z-c.z)
+        applyDrag(lock,drag)
+        if(legacy)lock.lerp(legacy,1-l.response)
         target.add(lock)
       }
       const strain=Math.log1p(load)
@@ -292,7 +308,10 @@ export function createDynamics(body,model){
       const tissue=strain+((prev?.tissue??strain)-strain)*(1-response)
       const previous=continuous?prev?.padLoad??load:load
       const padLoadHistory=l.settings?load+(previous-load)*Math.exp(-dt*(5+.11*l.settings.padRecovery)):load
-      next.feet.push({at:footPoint.add(lock),load,tissue,padLoad:padLoadHistory})
+      footPoint.add(lock)
+      next.feet.push(l.response?
+        {at:footPoint,load,tissue,padLoad:padLoadHistory,rollBias,follow}:
+        {at:footPoint,load,tissue,padLoad:padLoadHistory})
       // Two-link IK with the authored knee pole. Rotate each subtree around
       // its original pivot and transfer the change with the fitted skin weights.
       const upper=a.distanceTo(b),lower=b.distanceTo(c)
