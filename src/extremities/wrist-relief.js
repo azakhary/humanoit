@@ -1,6 +1,11 @@
 import {Quaternion,Vector3} from 'three'
 import {smooth} from '../math/mesh.js'
 
+export function wristSupport(values,side){
+  const amount=values?.[side]?.wristSupport??values?.wristSupport
+  return Number.isFinite(amount)&&amount>0?Math.min(100,amount):0
+}
+
 // The direction back to the elbow in the hand frame measures actual wrist
 // bend, including a base pose or animation. Ignore rigid motion of the arm.
 function frame({joints,rotations},{hand,forearm,cmc,mcp,sign}){
@@ -84,8 +89,8 @@ export function createWristRelief({jointNames}){
     if(!values||!p?.length||p.length!==rest?.positions?.length||p===rest.positions)return out
     if(p.buffer&&p.buffer===rest.positions.buffer)return out
     for(const site of sides){
-      const amount=values[site.side]?.wristSupport??values.wristSupport
-      if(!Number.isFinite(amount)||amount<=0)continue
+      const amount=wristSupport(values,site.side)
+      if(!amount)continue
       const base=frame(rest,site),posed=frame(out,site)
       if(!base||!posed)continue
       // Extension compresses the outer wrist with ulnar deviation. The
@@ -93,7 +98,7 @@ export function createWristRelief({jointNames}){
       const bend=smooth(.21,.425,base.axis.y-posed.axis.y)
       const tilt=smooth(.225,.43,posed.axis.z-base.axis.z)
       const tuck=base.thumb==null||posed.thumb==null?0:smooth(.135,.235,posed.thumb-base.thumb)
-      const gain=bend*Math.min(100,amount)*.01
+      const gain=bend*amount*.01
       if(!gain||(!tilt&&!tuck))continue
       let points=site.cache.get(rest)
       if(!points){

@@ -2,6 +2,7 @@ import {performanceSettings} from '../head/performance.js'
 import {footMotionInputs} from './foot-material.js'
 import {dynamicSoles,usesFootContact} from '../extremities/foot-contact.js'
 import {motionPadInputs} from '../dynamics/plantar.js'
+import {wristSupport} from '../extremities/wrist-relief.js'
 import {motionLegInputs} from '../extremities/lower-leg.js'
 import {motionToeInputs} from '../dynamics/air-toes.js'
 import {surfaceFamily,isPullover} from '../clothing/definitions.js'
@@ -89,7 +90,13 @@ export function previewInput(ctx,template,faceOnly=false){
   }else{
     // Include only active physical controls in the persistent bake key.
     const pads=motionPadInputs(s.digits,motionToeInputs(s.digits,template!=='Take'))
-    const digits=motionLegInputs(s.digits,pads)
+    let digits=motionLegInputs(s.digits,pads)
+    for(const side of ['left','right']){
+      const amount=wristSupport(s.digits,side)
+      if(!amount)continue
+      digits??={left:{},right:{}}
+      digits[side].wristSupport=amount
+    }
     if(digits)state.digits=model.digits=digits
   }
   const fit=root.head.previewState(state.head)

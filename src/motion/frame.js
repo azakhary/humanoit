@@ -14,6 +14,7 @@ import {localNormals} from '../extremities/local-normals.js'
 import {HEAD} from '../head/archive.js'
 import {facePlayer} from './face-player.js'
 import {faceSample,performanceSettings} from '../head/performance.js'
+import {createWristRelief} from '../extremities/wrist-relief.js'
 import {digitControls} from '../extremities/controls.js'
 import {applyLowerLeg,finishKnees} from '../extremities/lower-leg.js'
 import {createRetargeter} from './retarget.js'
@@ -46,6 +47,8 @@ export function animateIdentity(body,model,s,clip,{bodyTrack=true,faceTrack=true
   const shades=new Float32Array(model.positions.length)
   let frame,at,hasFace,faceTopology
   const relax=bodyMoves&&!capture&&!captureLocal&&airToes(body,model,s.digits)
+  // A skeleton export carries only the joint channels, never a surface response.
+  const wrists=bodyMoves&&!captureLocal&&createWristRelief(body)
   const physics=bodyMoves?softBodyMotion(body,model.rest):null
   // Only for callers that always run the body solver. A capture's own
   // contacts and the editor's retained pose must still see a complete leg.
@@ -65,6 +68,7 @@ export function animateIdentity(body,model,s,clip,{bodyTrack=true,faceTrack=true
       const rest=surface?{...model.rest,...surface}:model.rest
       const options={channels:d,clearance:false,ground,captureLocal,correctives:s.correctives,detail:s.custom?s.detail:null}
       const result=capture?capture(keys,rest,d,options):rig(rest,'a',options)
+      if(wrists)wrists(result,s.digits,model.rest)
       physics?.apply(result,time,seek)
       // Optional, normalised contact cues, one per foot, separate from
       // support. Do not retain a cue on a reused poser buffer.
@@ -136,7 +140,10 @@ export function animateIdentity(body,model,s,clip,{bodyTrack=true,faceTrack=true
         if(angles.some(n=>Math.abs(n)>1e-8))project.angles[name]=angles
         if(offset.some(n=>Math.abs(n)>1e-10))project.poseOffsets[name]=offset
       }
-      if(!capture)for(const c of digitControls)if(c.kind==='pose')for(const digits of [project.digits,project.digits.left,project.digits.right])delete digits[c.id]
+      // Wrist support is a surface action, never baked into the saved angles.
+      if(!capture)for(const c of digitControls)if(c.kind==='pose'&&c.id!=='wristSupport'){
+        for(const digits of [project.digits,project.digits.left,project.digits.right])delete digits[c.id]
+      }
       if(frame.airToePose)keepAirToes(project,frame.airToePose)
       project.pose=seated?'sitting':'a';project.amount=100
     }
