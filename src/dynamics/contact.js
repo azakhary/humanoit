@@ -46,24 +46,37 @@ export function handContact(frame,regions,ids,compliance,pressure){
   let count=0,maxOverlap=0
   for(const side of ['l','r']){
     const palm=at(j,ids['hand_'+side])
-    const candidates=[]
-    for(const group of ['torso','arms','legs','hands'])for(const i of regions[group]){
-      if((group==='arms'||group==='hands')&&ids.side[i]===side)continue
-      if(delta.fromArray(p,i*3).distanceToSquared(palm)<.245**2)candidates.push(i)
-    }
-    if(!candidates.length)continue
+    const pads=[],lo=new Vector3(Infinity,Infinity,Infinity),hi=lo.clone().negate()
     for(const name of ['thumb','index','middle','ring','pinky']){
       const pos=at(j,ids[name+'_03_'+side]),prev=at(j,ids[name+'_02_'+side])
       pos.addScaledVector(pos.clone().sub(prev),.42)
       const radius=name==='thumb'?.011:.0085
+      pads.push({pos,radius})
+      lo.min(delta.copy(pos).addScalar(-radius))
+      hi.max(delta.copy(pos).addScalar(radius))
+    }
+    // A point outside all five pads cannot receive a first displacement.
+    // Retain the original order and palm test for the remaining points.
+    const candidates=[]
+    for(const group of ['torso','arms','legs','hands']){
+      const rows=regions[group],paired=group==='arms'||group==='hands'
+      for(let t=0;t<rows.length;t++){
+        const i=rows[t],k=3*i
+        if(p[k]<lo.x||p[k]>hi.x||p[k+1]<lo.y||p[k+1]>hi.y||p[k+2]<lo.z||p[k+2]>hi.z)continue
+        if(paired&&ids.side[i]===side)continue
+        if(delta.fromArray(p,k).distanceToSquared(palm)<.245**2)candidates.push(i)
+      }
+    }
+    if(!candidates.length)continue
+    for(const {pos,radius} of pads){
       let deepest=0
-      for(const i of candidates){
-        const k=i*3
-        delta.fromArray(p,k).sub(pos)
-        const d=delta.length()
+      for(let t=0;t<candidates.length;t++){
+        const i=candidates[t],k=i*3
+        const x=p[k]-pos.x,y=p[k+1]-pos.y,z=p[k+2]-pos.z
+        const d=Math.sqrt(x*x+y*y+z*z)
         if(d>=radius)continue
         const amount=Math.min(.004,(radius-d)*.65*compliance)
-        offset(p,k,delta.normalize(),amount)
+        offset(p,k,delta.set(x,y,z).normalize(),amount)
         pressure[i]=Math.max(pressure[i],amount/.004)
         if(amount>deepest){n.copy(delta);deepest=amount;maxOverlap=Math.max(maxOverlap,radius-d)}
       }
