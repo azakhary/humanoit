@@ -16,6 +16,12 @@ const types={'.js':'text/javascript','.zip':'application/zip','.html':'text/html
   '.jpg':'image/jpeg','.woff':'font/woff','.woff2':'font/woff2','.svg':'image/svg+xml'}
 
 export function webServer(download,coffeeOptions,usageOptions,previous){
+  const neural=download?.neural
+  const neuralEditorHtml=neural?html=>{
+    const memory=new Map([['/editor.html',html]])
+    neural.injectNR(memory)
+    return Buffer.from(memory.get('/editor.html'))
+  }:null
   const coffee=coffeeRoutes(coffeeOptions)
   let usage
   try{usage=usageRoutes(usageOptions)}
@@ -39,6 +45,18 @@ export function webServer(download,coffeeOptions,usageOptions,previous){
       if(!['GET','HEAD'].includes(req.method))return res.writeHead(405,{Allow:'GET, HEAD'}).end()
       const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname)
       const key=path==='/'?'index.html':path==='/editor'?'editor.html':path.slice(1)
+      // Expose only the explicit local adapter; never mount the model or its folder.
+      const localHost=/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host||'')
+      const loopback=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
+      if(key.startsWith('nr/')){
+        if(!neural||!localHost||!loopback)return res.writeHead(404).end()
+        return neural.nrRoute('/'+key,(status,type,body)=>{
+          const bytes=Buffer.from(body)
+          res.writeHead(status,{'Content-Type':type,'Content-Length':bytes.length,
+            'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'})
+          return res.end(req.method==='HEAD'?undefined:bytes)
+        },()=>res.writeHead(404).end())
+      }
       if(key.startsWith('character/')){
         if(!download?.character)return res.writeHead(404).end()
         return await download.character(req,res,()=>res.writeHead(404).end())
@@ -69,20 +87,23 @@ export function webServer(download,coffeeOptions,usageOptions,previous){
         return res.writeHead(404).end()
       const meta=await stat(file)
       if(!meta.isFile())return res.writeHead(404).end()
+      const injected=key==='editor.html'&&neuralEditorHtml&&localHost&&loopback?neuralEditorHtml(await readFile(file)):null
       res.writeHead(200,{
         'Content-Type':types[extname(file)]||'application/octet-stream',
-        'Content-Length':meta.size,
+        'Content-Length':injected?injected.length:meta.size,
         'Cache-Control':key.startsWith('assets/')?'public, max-age=31536000, immutable':'no-cache',
         'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
         'Content-Security-Policy':"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src 'self' data: blob: http://127.0.0.1:5868 ws://127.0.0.1:5867 ws://127.0.0.1:15867 ws://127.0.0.1:25867"
       })
       if(req.method==='HEAD')return res.end()
+      if(injected)return res.end(injected)
       await pipeline(createReadStream(file),res)
     }catch{
       if(!res.headersSent)res.writeHead(404).end()
       else res.destroy()
     }
   })
+  if(neuralEditorHtml)server.neuralEditorHtml=neuralEditorHtml
   if(usage)server.once('close',usage.close)
   return server
 }

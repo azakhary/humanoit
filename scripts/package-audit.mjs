@@ -67,6 +67,7 @@ const resources=new Map([
 // Only these reviewed images belong in the source docs. They are never
 // public/ assets or Companion inputs. A replacement needs a fresh review.
 const guideImages=new Map([
+  ['docs/images/neural-viewport-panel.png','af5afc1a9c20c07f9c16e8e8f338bc5804ffaa1b91960ae540ec6f1fb15cf1d2'],
   ['docs/images/banner.webp','5ebf2fe11dfbc38372884e2fa7ae3d3f6a9d2d4ced8aafbc8df8288c44c06dc4'],
   ['docs/images/clay.webp','ae28888990e70dba42c6f0f5ce4de3a17c478f91d4b3b5b55daf00c6db5327fc'],
   ['docs/images/clothing.webp','c102c311b4794317a716e245e7428008eda9f215897282dc7ba73825435038b9'],

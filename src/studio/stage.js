@@ -295,6 +295,7 @@ export async function createStage(host,body,{panOnDrag=false,safeGraphics=false,
       else quality.draw(scene,lens,orbit,pipeline.look,studioOnly)
     }finally{restoreFibers?.();restore?.();lens.userData.studioViewport=true}
     for(const fn of onRender)fn()
+    if(!studioOnly)host.dispatchEvent(new Event('humanoit-frame'))
   }
   function padding(){
     if(host.classList.contains('canvas-host'))return Math.min(.845,Math.max(.72,1-48/host.clientHeight))
