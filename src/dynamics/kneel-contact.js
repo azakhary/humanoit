@@ -5,26 +5,41 @@ const clamp=t=>Math.min(1,Math.max(0,t))
 const fade=t=>{t=clamp(t);return t*t*(3-2*t)}
 const pitch=.003
 
-function raster(p,faces,field,lower,w,h,sign,z,far){
+function raster(grid,faces,field,lower,w,h,far){
   field.fill(lower?-Infinity:Infinity)
   far?.fill(lower?Infinity:-Infinity)
   for(let k=0;k<faces.length;k+=3){
     const a=faces[k],b=faces[k+1],c=faces[k+2]
-    const x=sign*p[a]/pitch-.5,y=(z-p[a+2])/pitch-.5
-    const u=sign*p[b]/pitch-.5,v=(z-p[b+2])/pitch-.5
-    const r=sign*p[c]/pitch-.5,s=(z-p[c+2])/pitch-.5
-    const x0=Math.max(0,Math.ceil(Math.min(x,u,r))),x1=Math.min(w-1,Math.floor(Math.max(x,u,r)))
-    const y0=Math.max(0,Math.ceil(Math.min(y,v,s))),y1=Math.min(h-1,Math.floor(Math.max(y,v,s)))
-    const det=(u-x)*(s-y)-(r-x)*(v-y)
+    const y=grid[a+2],v=grid[b+2],s=grid[c+2]
+    if(y<0&&v<0&&s<0||y>h-1&&v>h-1&&s>h-1)continue
+    const x=grid[a],u=grid[b],r=grid[c]
+    if(x<0&&u<0&&r<0||x>w-1&&u>w-1&&r>w-1)continue
+    // After clipping, the high limits are nonnegative, so integer
+    // truncation selects the last grid centre on each axis.
+    const x0=Math.ceil(Math.max(0,Math.min(x,u,r)))|0,x1=Math.min(w-1,Math.max(x,u,r))|0
+    const y0=Math.ceil(Math.max(0,Math.min(y,v,s)))|0,y1=Math.min(h-1,Math.max(y,v,s))|0
+    const dx=u-x,dy=v-y,ex=r-x,ey=s-y,det=dx*ey-ex*dy
     if(x0>x1||y0>y1||Math.abs(det)<1e-9)continue
-    for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
-      const l=((i-x)*(s-y)-(j-y)*(r-x))/det
-      const m=((j-y)*(u-x)-(i-x)*(v-y))/det
-      if(l< -1e-6||m< -1e-6||l+m>1.000001)continue
-      const height=p[a+1]+l*(p[b+1]-p[a+1])+m*(p[c+1]-p[a+1])
-      const q=j*w+i
-      if(lower?height>field[q]:height<field[q])field[q]=height
-      if(far&&(lower?height<far[q]:height>far[q]))far[q]=height
+    const heightA=grid[a+1],db=grid[b+1]-heightA,dc=grid[c+1]-heightA
+    // Share two barycentric products down each column. Keep face order
+    // and both divisions unchanged at the coverage threshold.
+    for(let i=x0;i<=x1;i++){
+      const alongY=(i-x)*ey,alongV=(i-x)*dy
+      for(let j=y0;j<=y1;j++){
+        const l=(alongY-(j-y)*ex)/det
+        const m=((j-y)*dx-alongV)/det
+        // One rejection branch for the three independent coverage tests.
+        if((l< -1e-6)|(m< -1e-6)|(l+m>1.000001))continue
+        const height=heightA+l*db+m*dc
+        const q=j*w+i
+        if(lower){
+          if(height>field[q])field[q]=height
+          if(far&&height<far[q])far[q]=height
+        }else{
+          if(height<field[q])field[q]=height
+          if(far&&height>far[q])far[q]=height
+        }
+      }
     }
   }
 }
@@ -125,16 +140,18 @@ function sheet(rows){
 // Suppress heel relief in the last grid pitch before contact. The
 // load-weighted separator can jump when the first row takes weight;
 // sample the facing skin directly and fade to zero at empty cells.
+const relief=d=>d>=pitch?0:d<=0?1:fade(1-d/pitch)
+function reliefRow(upper,w,i,s,y,j){
+  if(j<0||j*w>=upper.length)return 0
+  const q=j*w+i
+  const a=i<0?0:relief(upper[q]-y)
+  const b=i+1>=w?0:relief(upper[q+1]-y)
+  return a+(b-a)*s
+}
+
 function reliefMask(upper,w,x,y,j,t){
   const i=Math.floor(x),s=x-i
-  function row(r){
-    if(r<0||r*w>=upper.length)return 0
-    const q=r*w+i
-    const a=i<0?0:fade(1-(upper[q]-y)/pitch)
-    const b=i+1>=w?0:fade(1-(upper[q+1]-y)/pitch)
-    return a+(b-a)*s
-  }
-  return (1-t)*row(j)+t*row(j+1)
+  return (1-t)*reliefRow(upper,w,i,s,y,j)+t*reliefRow(upper,w,i,s,y,j+1)
 }
 
 function compress(p,vertices,sign,z,patch,seatMask,upper,w){
@@ -148,6 +165,9 @@ function compress(p,vertices,sign,z,patch,seatMask,upper,w){
         const col=sign*p[k]/pitch-.5
         if(col>=-1&&col<w)seatMask[k/3]=reliefMask(upper,w,col,p[k+1],j,t)
       }
+      // A partial boundary row still affects the relief mask above,
+      // but interpolation of the pressure sheet needs two rows.
+      if(j<0||j+1>=line.length)continue
       const a=line[j],b=line[j+1]
       if(!a||!b)continue
       const y=a.y+(b.y-a.y)*t,x=a.x+(b.x-a.x)*t
@@ -177,26 +197,36 @@ export function bindKneel(body,rest,side){
   const joint=name=>3*body.jointNames.indexOf(name+'_'+side)
   const knee=joint('calf'),ankle=joint('foot'),hip=joint('thigh')
   const {anchor,triangles}=body,base=rest.positions
-  const segments=new Int8Array(base.length/3)
-  const faces=[[],[]],vertices=[[],[]]
+  const segments=new Int8Array(base.length/3),ids=new Int32Array(segments.length)
+  const faces=[[],[]],vertices=[[],[]],sites=[]
   for(let k=0;k<base.length;k+=3){
     if(Math.abs(anchor[k])>.25||anchor[k+1]>1.09||sign*base[k]<-.025)continue
     const part=base[k+1]>rest.joints[knee+1]?1:0
     segments[k/3]=1+part
+    ids[k/3]=3*sites.length
+    sites.push(k)
     if(sign*base[k]>0)vertices[part].push(k)
   }
   for(let i=0;i<triangles.length;i+=3){
     const a=triangles[i],b=triangles[i+1],c=triangles[i+2],n=segments[a]
     if(n&&n===segments[b]&&n===segments[c])faces[n-1].push(3*a,3*b,3*c)
   }
+  const grid=new Float64Array(3*sites.length)
+  for(const f of faces)for(let i=0;i<f.length;i++)f[i]=ids[f[i]/3]
   const length=Math.hypot(rest.joints[knee+1]-rest.joints[ankle+1],rest.joints[knee+2]-rest.joints[ankle+2])
   const w=Math.ceil((Math.abs(rest.joints[hip])+length*.55)/pitch),h=Math.ceil(1.28*length/pitch)
   const lower=new Float32Array(w*h),upper=new Float32Array(w*h)
   const shin=new Float32Array(w*h),quad=new Float32Array(w*h)
   return function contact({positions:p,joints,seatMask},compliance=1,apply=false,braced=false,stiffness=1){
     const z=joints[knee+2]
-    raster(p,faces[0],lower,true,w,h,sign,z,apply?shin:null)
-    raster(p,faces[1],upper,false,w,h,sign,z,apply?quad:null)
+    for(let i=0;i<sites.length;i++){
+      const k=sites[i]
+      grid[3*i]=sign*p[k]/pitch-.5
+      grid[3*i+1]=p[k+1]
+      grid[3*i+2]=(z-p[k+2])/pitch-.5
+    }
+    raster(grid,faces[0],lower,true,w,h,apply?shin:null)
+    raster(grid,faces[1],upper,false,w,h,apply?quad:null)
     const patch=kneelPatch(lower,upper,w,h,length,compliance,braced,padding,stiffness)
     if(apply){
       for(const [j,r] of patch.rows.entries())if(r.force){
