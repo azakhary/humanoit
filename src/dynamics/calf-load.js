@@ -36,7 +36,7 @@ function soleArea(body,leg){
       faces.push(tri[i],tri[i+1],tri[i+2])
   }
   function center(p,pressure){
-    let total=0,x=0,z=0
+    let total=0,x=0,y=0,z=0
     for(let i=0;i<faces.length;i+=3){
       const a=faces[i]*3,b=faces[i+1]*3,c=faces[i+2]*3
       if(p[a+1]>.025&&p[b+1]>.025&&p[c+1]>.025)continue
@@ -45,10 +45,10 @@ function soleArea(body,leg){
         const k=3*faces[j]
         if(p[k+1]>.025)continue
         const w=area*(pressure?pressure[faces[j]]??0:smooth(.022,.003,p[k+1]))
-        total+=w;x+=p[k]*w;z+=p[k+2]*w
+        total+=w;x+=p[k]*w;y+=p[k+1]*w;z+=p[k+2]*w
       }
     }
-    if(total>1e-12)return [x/total,0,z/total]
+    if(total>1e-12)return [x/total,y/total,z/total]
   }
   // Estimate contact only if the complete pressure map gave no support.
   return (p,pressure,estimate=false)=>{
@@ -140,9 +140,10 @@ export function bindCalfLoad(body,rest,leg,index){
     const balance=balanceLeg(links,ankle,knee,ball,axis,shin,cop,force,gravity,time,previous?.balance)
     const moment=balance.ankleLoad.moment
     const muscle=solveAnkle(units,{angle,knee:flexion,time,moment},previous?.muscle)
-    // Signed support on the foot's transverse axis, positive towards
-    // the first ray on either foot. The toe fallback has no edge data.
-    const medialArm=patch?(index?1:-1)*((cop[0]-ankle[0])*axis[0]+(cop[2]-ankle[2])*axis[2]):0
+    // This is a material offset toward the first ray, not a moment arm.
+    // Dropping the Y term mixes ankle height into the edge cue on roll.
+    const medialArm=patch?(index?1:-1)*((cop[0]-ankle[0])*axis[0]+
+      (cop[1]-ankle[1])*axis[1]+(cop[2]-ankle[2])*axis[2]):0
     return {balance,muscle,force,arm,medialArm,gravity}
   }
 }
