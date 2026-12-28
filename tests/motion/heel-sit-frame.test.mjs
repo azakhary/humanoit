@@ -12,7 +12,7 @@ registerHooks({load(url,context,next){
   return next(url,context)
 }})
 const {animateIdentity}=await import('../../src/motion/frame.js')
-const {footTests}=await import('../../src/motion/foot-tests.js')
+const {footTests,footTestSolver}=await import('../../src/motion/foot-tests.js')
 const {createPoser}=await import('../../src/posing/index.js')
 const {normals}=await import('../../src/math/mesh.js')
 
@@ -46,4 +46,22 @@ test('the standing foot tests still keep their own root height',()=>{
   const {saved,floor}=keep('FootRaise')
   assert.equal(saved.keepRootHeight,true)
   assert(Math.abs(floor)<.02,'lowest point '+floor)
+})
+
+test('Sit on heels replants when pose correctives change',()=>{
+  const {body,rest}=mannequin()
+  // Bend about local Z and let a synthetic corrective shift the ankle.
+  const ankle=body.jointNames.indexOf('foot_l'),q=Math.SQRT1_2
+  rest.rotations.set([0,q,0,q],4*ankle)
+  const corrective={rows:[9*ankle+2],columns:[1],values:[.012],
+    drivers:[[ankle,Math.PI/2,0,false,2,[0,1],[0,0,0,1,0,0,q,q]]]}
+  function player(){
+    const capture=footTestSolver(body,{rest},{digits:{}},createPoser(body,corrective),footTests.FootKneel)
+    const d=new Float64Array(body.jointNames.length*9)
+    return correctives=>capture({lower:1},rest,d,{clearance:false,correctives}).joints.slice()
+  }
+  const pose=player(),off=pose(false),on=player()(true)
+  assert.notDeepEqual(off,on)
+  assert.deepEqual(pose(),on)
+  assert.deepEqual(pose(false),off)
 })

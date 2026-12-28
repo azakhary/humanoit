@@ -50,7 +50,7 @@ export function heelSitSolver(body,model,s,rig,clip={}){
   // to the standing leg solver or to the preview recorder.
   const footPressure=new Float32Array(body.anchor.length/3)
   const seatMask=new Float32Array(footPressure.length)
-  let shin=90*rad,foot=158*rad,limit,weight,compliance,braced
+  let shin=90*rad,foot=158*rad,limit,weight,compliance,braced,plantedCorrectives
   const stiffness=[1,1]
   const thigh=legs[0][0]
   function pose(angle,rest,d,options){
@@ -71,9 +71,12 @@ export function heelSitSolver(body,model,s,rig,clip={}){
     const {weight:mass=100,gravity=100,softness=100,legs:yieldLegs=100}=s.dynamics??{}
     const load=70*9.81*mass*gravity/10000,soft=Math.max(.05,softness*yieldLegs/10000)
     const left=calfStiffness(s.digits,'left'),right=calfStiffness(s.digits,'right')
-    if(load!==weight||soft!==compliance||braced!==clip.braced||left!==stiffness[0]||right!==stiffness[1]){
+    // Pose correctives change the skin used to plant the knee and instep.
+    const correctives=options?.correctives!==false
+    if(load!==weight||soft!==compliance||braced!==clip.braced||correctives!==plantedCorrectives||
+      left!==stiffness[0]||right!==stiffness[1]){
       stiffness[0]=left;stiffness[1]=right
-      weight=load;compliance=soft;braced=clip.braced
+      weight=load;compliance=soft;braced=clip.braced;plantedCorrectives=correctives
       // Calibrate the shin inclination to this knee and instep. A
       // horizontal bone alone doesn't imply two planted skin contacts.
       shin=90*rad;foot=158*rad
