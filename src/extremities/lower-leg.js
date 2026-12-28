@@ -418,7 +418,11 @@ export function finishKnees(body,rest,frame,digits,loads=frame.dynamics?.loads??
     const leg=lowerLeg(body,rest,i)
     if(!leg)continue
     leg.fold??=kneeFold(body,rest,leg,i)
-    const delta=leg.fold(frame,gain)
+    // Shared by both banks of the crease. Use the symmetric heel-sit
+    // calf reaction at the knee pad's 40 N scale per leg, not body
+    // weight: a planted knee alone must not press the thigh and calf.
+    const pressed=frame.kneel?smooth(0,80*(leg.basis.length/.4)**3,frame.kneel.calf??0):0
+    const delta=leg.fold(frame,gain,pressed)
     if(delta)(corrections??=[]).push(delta)
     if(response){
       if(!loads&&!frame.kneel){
@@ -426,7 +430,7 @@ export function finishKnees(body,rest,frame,digits,loads=frame.dynamics?.loads??
         loads=leg.stance(frame)
       }
       leg.knee??=kneeSurface(body,rest,leg,i)
-      const skin=leg.knee(frame,response,loads,calfStiffness(digits,sides[i]),pressure)
+      const skin=leg.knee(frame,response,loads,calfStiffness(digits,sides[i]),pressure,pressed)
       if(skin)(corrections??=[]).push(skin)
     }
   }

@@ -108,7 +108,22 @@ export function kneeSurface(body,rest,leg,index){
     }
   }
   const tri=Uint32Array.from(faces)
+  // Unnormalised one-ring sums measure oriented area. Opposite
+  // faces cancel when a fold doubles back on itself.
+  function areaVectors(p){
+    for(const t of nodes)t.n.set(0,0,0)
+    outside.set(0,0,0)
+    for(let k=0;k<tri.length;k+=3){
+      v.fromArray(p,tri[k])
+      a.fromArray(p,tri[k+1]).sub(v)
+      b.fromArray(p,tri[k+2]).sub(v)
+      a.cross(b)
+      corners[k].add(a);corners[k+1].add(a);corners[k+2].add(a)
+    }
+  }
+  areaVectors(rest.positions)
   for(const t of nodes){
+    t.restArea=t.n.length()
     const {y,z}=t,x=(t.x-center)/width,l=Math.abs(x)
     const face=smooth(4,35,z)
     t.fade=smooth(.67,.645,anchor[t.i+1])*smooth(-119,-77,y)*smooth(170,108,y)*smooth(-31,-4,z)
@@ -144,7 +159,7 @@ export function kneeSurface(body,rest,leg,index){
   }
   const dir=new Vector3()
   let capture
-  return (frame,gain,loads,stiffness,pressure)=>{
+  return (frame,gain,loads,stiffness,pressure,pressed=0)=>{
     const p=frame.positions,{space,load}=leg.support(frame,loads)
     const {up,front,out,knee}=space,bend=space.flexion-basis.flexion
     const {s,c,crest,outward,length}=patellarGuide(bend,width)
@@ -169,15 +184,7 @@ export function kneeSurface(body,rest,leg,index){
       effort+=(quad/(.7+quad)-effort)*smooth(0,.08,reach/basis.length)*mix
     }
     const folded=smooth(.12,1.8,bend),roll=4.8*smooth(.34,1.7,bend)
-    for(const t of nodes)t.n.set(0,0,0)
-    outside.set(0,0,0)
-    for(let k=0;k<tri.length;k+=3){
-      v.fromArray(p,tri[k])
-      a.fromArray(p,tri[k+1]).sub(v)
-      b.fromArray(p,tri[k+2]).sub(v)
-      a.cross(b)
-      corners[k].add(a);corners[k+1].add(a);corners[k+2].add(a)
-    }
+    areaVectors(p)
     for(const t of nodes){
       const {n}=t
       const area=t.area=n.length()
@@ -214,6 +221,9 @@ export function kneeSurface(body,rest,leg,index){
     let flux=0,capacity=0
     for(const t of nodes){
       t.give=t.fade*t.free*t.clear
+      // A folded flank cannot take up the volume correction. Hand
+      // it to open skin instead, fading to zero at half linear scale.
+      if(pressed&&t.restArea)t.give*=1-pressed*smooth(t.restArea,.25*t.restArea,t.area)
       // Do not deepen an existing intersection, or force a floating
       // knee onto the ground. Round the edge of an actual planted patch.
       const height=scale*p[t.i+1]

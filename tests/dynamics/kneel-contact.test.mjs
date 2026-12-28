@@ -79,6 +79,120 @@ test('both layers yield, bracing transfers deformation, and the rest fit stays u
   assert.deepEqual(rest,copy)
 })
 
+// Opposite tapers keep the initial gap constant. The common axis falls
+// on a raster centre so even a micron of approach is actually sampled.
+function columns(profile=j=>[.14+.03*j,.05-.003*(j-2)],offset=0,sign=1){
+  const anchor=[],positions=[],triangles=[],layers=[[],[]]
+  for(const [part,rings] of layers.entries())for(let j=0;j<5;j++){
+    const [distance,calfRadius,tilt=0,lift=0]=profile(j,part)
+    const r=part ? .115-calfRadius : calfRadius
+    const ring=Array.from({length:32},(_,i)=>positions.length/3+i)
+    rings.push(ring)
+    for(const [i,k] of ring.entries()){
+      const a=2*Math.PI*i/ring.length,x=sign*(.1005+offset*part+r*Math.sin(a))
+      anchor.push(x,part ? .68 : .24,0)
+      const y=part ? .205-r*Math.cos(a) : .09+r*Math.cos(a)
+      positions.push(x,y+tilt*(x-.1005)+lift,-distance)
+      const next=ring[(i+1)%ring.length],n=ring.length
+      if(j)triangles.push(k,next,k-n,next,next-n,k-n)
+    }
+  }
+  const side=sign>0?'l':'r'
+  const body={anchor,triangles,jointNames:['thigh','calf','foot'].map(k=>k+'_'+side)}
+  const rest={positions:anchor,joints:[sign*.1,.9,0,sign*.1,.48,0,sign*.1,.08,0]}
+  const contact=bindKneel(body,rest,side)
+  return overlap=>{
+    const before=positions.slice()
+    for(const ring of layers[1])for(const k of ring)before[3*k+1]-=overlap
+    const frame={positions:before.slice(),joints:[sign*.1,.2,-.38,sign*.1,.05,0,sign*.1,.05,-.4]}
+    const {calf}=contact(frame,1,true)
+    return {layers,before,after:frame.positions,calf,remaining:contact(frame).depth}
+  }
+}
+
+test('round layers meet along a continuous narrow band and release when unloaded',()=>{
+  const solve=columns(),touch=solve(1e-6)
+  assert.ok(touch.calf>0)
+  for(let k=0;k<touch.after.length;k+=3)assert.ok(Math.abs(touch.after[k]-touch.before[k])<1e-5)
+
+  const {layers:[lower,upper],after,calf}=solve(.04)
+  assert.ok(calf>touch.calf)
+  const core=ys=>ys.slice(-2).concat(ys.slice(0,3))
+  for(const [j,ring] of lower.entries()){
+    const lo=ring.map(k=>after[3*k+1]),hi=upper[j].map(k=>after[3*k+1])
+    assert.ok(Math.max(...lo)<=Math.min(...hi),'inverted contact surfaces')
+    // The five facing samples on each arc must fit in a 1 mm slab,
+    // not just the closest pair on the centreline.
+    const gap=Math.max(...core(hi))-Math.min(...core(lo))
+    assert.ok(gap<.001,`open seam at ring ${j}: ${gap*1000} mm`)
+    for(const i of [8,24])assert.ok(hi[i]-lo[i]>.01,'sides should stay apart')
+  }
+  const released=solve(-.003)
+  assert.equal(released.calf,0)
+  assert.deepEqual(released.after,released.before)
+})
+
+test('a deep squeeze keeps each tapered column within 5% of its original volume',()=>{
+  // Uniform axial spacing: trapezoidal integral of polygon areas.
+  // Common factors cancel in the ratio. No prescribed bulge profile.
+  function volume(p,rings){
+    return rings.reduce((sum,ring,j)=>{
+      let area=0
+      for(const [i,k] of ring.entries()){
+        const next=ring[(i+1)%ring.length]
+        area+=p[3*k]*p[3*next+1]-p[3*k+1]*p[3*next]
+      }
+      return sum+Math.abs(area)*(j===0||j===rings.length-1 ? .5 : 1)
+    },0)
+  }
+  const {layers,before,after}=columns()(.04)
+  for(const [part,rings] of layers.entries()){
+    const ratio=volume(after,rings)/volume(before,rings)
+    assert.ok(Math.abs(1-ratio)<.05,`layer ${part} retained volume: ${ratio*100}%`)
+  }
+})
+
+test('staggered rings stay separated where the contact bends behind the knee',()=>{
+  // A broad calf and narrow thigh, with the thigh sampled half a ring
+  // later. Checking vertices alone misses crossings between rings.
+  const solve=columns((j,part)=>{
+    const u=j-2+part/2
+    return [.085+.02*u,.065+.002*u*u]
+  })
+  for(const overlap of [.02,.03,.04]){
+    const {calf,remaining}=solve(overlap)
+    assert.ok(calf>0)
+    assert.equal(remaining,0)
+  }
+})
+
+test('an offset thigh follows the loaded calf without spreading past it',()=>{
+  // The outside of the thigh starts 20 mm inboard of the calf.
+  const solve=sign=>columns(j=>[.14+.018*j,.05],-.035,sign)(.04)
+  const {after,layers:[calf,thigh],remaining}=solve(1),mirror=solve(-1)
+  assert.equal(remaining,0)
+  assert.ok(after.every((x,i)=>Math.abs((i%3?x:-x)-mirror.after[i])<1e-7))
+  const rim=ring=>Math.max(...ring.map(k=>after[3*k]))
+  const gap=rim(calf[2])-rim(thigh[2])
+  assert.ok(gap>0&&gap<.02)
+})
+
+test('a sloping row joins its loaded neighbours smoothly at the knee and heel',()=>{
+  // Step across entry into the guard band and actual touch at a
+  // raster centre. Other rows are already carrying weight.
+  for(const center of [.0795,.3435,.3585]){
+    const solve=columns((j,part)=>{
+      const d=.015*(j-2+part/2)
+      return [center+d,.065,.4,-part*.75*d]
+    })
+    for(const approach of [-.003,0]){
+      const a=solve(approach-1e-6),b=solve(approach+1e-6)
+      assert.ok(a.calf>0&&b.calf>a.calf)
+      assert.ok(a.after.every((x,i)=>Math.abs(x-b.after[i])<.00001))
+    }
+  }
+})
+
 test('settling responds to load and cannot go past the stop to fake contact',()=>{
   const spring=angle=>Math.max(0,(angle-130)*25)
   assert.ok(Math.abs(seatedLimit(375,spring)-145)<.005)

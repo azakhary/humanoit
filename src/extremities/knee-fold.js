@@ -108,7 +108,7 @@ export function kneeFold(body,rest,leg,index){
     nodes.set(i/3,{i,w,t,contact,slide,links:[],next:new Vector3()})
   }
   const patch=oneRings(body,nodes)
-  return (frame,gain)=>{
+  return (frame,gain,pressed=0)=>{
     const n=bisect(frame.joints)
     // The bisector has length 2 cos(bend/2). Fade in before a right
     // angle and use the current leg, not a fixed world-up separator.
@@ -121,7 +121,8 @@ export function kneeFold(body,rest,leg,index){
       delta[4*j]=i
       for(let d=0;d<3;d++)delta[4*j+1+d]=p[i+d]
     }
-    fair(p,patch,6+Math.round(4*(rest.calfPadding?.[index]??0)),.84*amount)
+    // Let the posterior crease settle under load without extra passes.
+    fair(p,patch,6+Math.round(4*(rest.calfPadding?.[index]??0)),(.84+.06*pressed)*amount)
     for(const {i,next,slide} of patch)next.addScaledVector(n,amount*slide).toArray(p,i)
     if(!frame.kneel&&span<1.43)closeFold(p,patch,n,length,amount*smooth(1.43,1.21,span))
     if(delta)for(const [j,{i}] of patch.entries()){
