@@ -13,12 +13,17 @@ function oneRings(body,nodes){
 }
 
 function fair(p,patch,passes,amount){
-  const v=new Vector3()
   for(let step=0;step<passes;step++){
     for(const {i,links,w,next} of patch){
-      next.set(0,0,0)
-      for(const k of links)next.add(v.fromArray(p,k))
-      next.multiplyScalar(1/links.length).lerp(v.fromArray(p,i),1-w*amount)
+      let x=0,y=0,z=0
+      for(let j=0;j<links.length;j++){
+        const k=links[j]
+        x+=p[k];y+=p[k+1];z+=p[k+2]
+      }
+      // Keep the original mean-then-lerp order, including zero-weight rows.
+      const f=1/links.length,a=1-w*amount
+      x*=f;y*=f;z*=f
+      next.set(x+(p[i]-x)*a,y+(p[i+1]-y)*a,z+(p[i+2]-z)*a)
     }
     for(const {i,next} of patch){
       p[i]=next.x;p[i+1]=next.y;p[i+2]=next.z
