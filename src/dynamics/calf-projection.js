@@ -96,7 +96,7 @@ export function projectCalf(cage,surfaceOnly=false){
   if(surfaceOnly)return {n:modes.length,free:fit.free,modes}
   const {mass,free,rest}=fit
   const n=modes.length,matrix=()=>new Float64Array(n*n)
-  const M=matrix(),passive=matrix(),B=new Float64Array(3*n)
+  const M=matrix(),passive=matrix(),B=new Float64Array(12*n)
   const activation=Array.from({length:groups},matrix)
   const loads=Array.from({length:groups},()=>new Float64Array(n*(1+groups)))
   for(let i=0;i<n;i++){
@@ -108,8 +108,19 @@ export function projectCalf(cage,surfaceOnly=false){
         m+=mass[h++]*(a[p]*b[p]+a[p+1]*b[p+1]+a[p+2]*b[p+2])
       M[i*n+j]=M[j*n+i]=m
     }
-    for(let p=0,h=0;p<a.length;p+=3,h++)
-      for(let j=0;j<3;j++)B[3*i+j]+=mass[h]*a[p+j]
+    // The shank's acceleration is affine in rest coordinates. Project
+    // the constant and three linear terms onto each mode once per fit.
+    for(let h=0;h<free.length;h++){
+      const p=free[h]
+      if(p<0)continue
+      for(let j=0;j<3;j++){
+        const w=mass[p/3]*a[p+j],k=12*i+j
+        B[k]+=w
+        B[k+3]+=w*rest[3*h]
+        B[k+6]+=w*rest[3*h+1]
+        B[k+9]+=w*rest[3*h+2]
+      }
+    }
   }
   const terms=modes.map(()=>new Float64Array(6))
   for(const cell of cage.cells){

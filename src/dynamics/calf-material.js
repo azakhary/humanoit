@@ -35,7 +35,16 @@ export function calfMaterial({nodes,cells,node,rows,sides},fit){
   }
   const p=rest.slice(),uv=new Float64Array(2)
   const offsets=new Float64Array(modes[0].length)
+  // Only memoize the projection currently in p. The guard and the
+  // corrector share it but can change q in place between evaluations.
+  const coefficients=new Float64Array(modes.length)
+  let count=-1,reach
   function expand(q){
+    if(count===q.length){
+      let k=0
+      while(k<count&&Object.is(q[k],coefficients[k]))k++
+      if(k===count)return reach
+    }
     // Project contiguous columns into a free-coordinate displacement.
     // Preserve the modal summation order for each coordinate.
     offsets.fill(0)
@@ -51,7 +60,10 @@ export function calfMaterial({nodes,cells,node,rows,sides},fit){
       p[3*i]=rest[3*i]+x;p[3*i+1]=rest[3*i+1]+y;p[3*i+2]=rest[3*i+2]+z
       magnitude=Math.max(magnitude,x*x+y*y+z*z)
     }
-    return Math.sqrt(magnitude)
+    coefficients.set(q)
+    count=q.length
+    reach=Math.sqrt(magnitude)
+    return reach
   }
   function inspect(q,details=false){
     const magnitude=expand(q),volumes=[0,0,0]

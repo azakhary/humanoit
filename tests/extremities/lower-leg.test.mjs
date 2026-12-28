@@ -1153,6 +1153,50 @@ test('the moving solid follows full nonlinear material, transports muscle and ex
   assert.ok(limit.cover.minJ>=.36&&limit.cover.scale<1)
 })
 
+test('braking a twist about a stationary shin carries the calf through the stop',()=>{
+  const {body,rest}=fixture(),leg=lowerLeg(body,rest,0)
+  const {k}=leg.points.find(p=>p.b<-.99&&Math.abs(p.t-.625)<.01)
+  const digits={left:{calfResponse:100}}
+  function stop(speed,inertia=65){
+    // Only the incoming shank rotation changes. The knee and ankle
+    // stay put; every measured frame has the same held pose.
+    const settings={calfVolume:true,gravity:0,inertia}
+    const x=[]
+    let previous
+    for(let i=-1;i<=6;i++){
+      const f=structuredClone(rest)
+      if(i<0)new Quaternion().setFromAxisAngle(leg.basis.up,-speed/60).toArray(f.rotations,4*leg.ids.calf)
+      previous=applyLowerLeg(body,rest,f,digits,[0,0],null,{time:i/60,previous,settings})
+      if(i>0)x.push(f.positions[k]-rest.positions[k])
+    }
+    return x
+  }
+  const a=stop(6),reverse=stop(-6)
+  assert.ok(a[0]<-.0003&&reverse[0]>.0003)
+  assert.ok(Math.abs(a.at(-1))<.0001)
+  assert.ok(Math.abs(stop(6,0)[0])<.00001)
+})
+
+test('a long sample before a short one does not amplify smooth calf acceleration',()=>{
+  const {body,rest}=fixture(),digits={left:{calfResponse:100}}
+  const {k}=lowerLeg(body,rest,0).points.find(p=>p.b<-.99&&Math.abs(p.t-.625)<.01)
+  const settings={calfVolume:true,gravity:0}
+  function travel(pre){
+    let previous,x
+    for(const time of [-pre,0,.016]){
+      // Uniform 6 m/s² translation, with identical final solve duration.
+      const f=structuredClone(rest)
+      for(const a of [f.positions,f.joints])for(let j=0;j<a.length;j+=3)a[j]+=3*time*time
+      const before=f.positions[k]
+      previous=applyLowerLeg(body,rest,f,digits,[0,0],null,{time,previous,settings})
+      x=f.positions[k]-before
+    }
+    return x
+  }
+  const regular=travel(.016)
+  assert.ok(regular<-.0003&&Math.abs(travel(.12)-regular)<.00001)
+})
+
 test('active volume replays on the selected leg, releases, and is removed once before IK',()=>{
   const {body,rest,frame}=fixture()
   const digits={right:{calfResponse:100}},settings={calfVolume:true}

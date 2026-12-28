@@ -16,7 +16,10 @@ function contraction({drive:d,muscle}){
   return {activation,strain:activation.map(x=>.24*x)}
 }
 
-// Acceleration at the shank mass centre, resolved in its current frame.
+const columns=['ankle','out','shaft','front']
+const axes=['out','up','front']
+
+// Apparent acceleration throughout the shank, in material coordinates.
 // Quiet standing already includes gravity. Do not differentiate over a
 // seek or a loop boundary. All history belongs to the frame, not the leg.
 function advance(leg,field,state,space,motion,index,stiffness){
@@ -24,19 +27,37 @@ function advance(leg,field,state,space,motion,index,stiffness){
   const last=motion.previous?.[index]?.volume
   const elapsed=time-last?.time
   const dt=elapsed>0&&elapsed<=.12?elapsed:0
-  const center=space.knee.clone().lerp(space.ankle,.433)
-  const v=dt?center.clone().sub(last.center).multiplyScalar(1/dt):null
-  const a=v&&last.velocityCOM?v.clone().sub(last.velocityCOM).multiplyScalar(2/(dt+last.dt)):null
+  // A point (x,y,z) rides ankle + x*out + y*shaft + z*front.
+  // Differentiate these four columns, not just a point on the axis:
+  // even with a stationary knee and ankle the shank can twist.
+  const {ankle,out,up,front}=space
+  const shaft=up.clone().multiplyScalar(space.length/leg.basis.length)
+  const frame={ankle,out,up,front,shaft}
+  const speeds=dt?new Float64Array(12):null
   const gravity=.0981*(s.gravity??100)
   const inertia=clamp((s.inertia??65)/65,0,1.6)*(s.legs??100)*(s.softness??100)*.0001
-  const acceleration=['out','up','front'].map(key=>{
-    const axis=space[key]
-    return inertia*((a?axis.dot(a):0)+gravity*(axis.y-leg.basis[key].y))
-  })
+  const acceleration=new Float64Array(12)
+  if(dt){
+    // The two secant velocities live at the interval midpoints.
+    // Resolve their difference at the shared key and divide by their
+    // actual separation, not just the most recent interval.
+    const rate=2*inertia/(last.dt+dt),dv=up.clone()
+    for(let i=0;i<columns.length;i++){
+      const key=columns[i],k=3*i
+      dv.subVectors(frame[key],last.frame[key]).multiplyScalar(1/dt).toArray(speeds,k)
+      if(!last.speeds)continue
+      dv.x-=last.speeds[k];dv.y-=last.speeds[k+1];dv.z-=last.speeds[k+2]
+      for(let j=0;j<3;j++)acceleration[k+j]=rate*dv.dot(last.frame[axes[j]])
+    }
+  }
+  for(let j=0;j<3;j++){
+    const key=axes[j]
+    acceleration[j]+=inertia*gravity*(frame[key].y-leg.basis[key].y)
+  }
   const elastic=stiffness*(.5+.005*(s.elasticity??100))
   const drag=8+.2*(s.damping??70)
   const result=field.advance(contraction(state),acceleration,dt,dt?last:null,elastic,drag,s.calfProbe)
-  state.volume={...result,center,velocityCOM:v,dt,time}
+  state.volume={...result,frame,speeds,dt,time}
   Object.assign(state.drive,result.drive)
 }
 

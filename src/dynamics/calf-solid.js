@@ -43,6 +43,7 @@ export function calfSolid(leg,options){
   if(!projection)return
   const {skin,keys,read,displace}=projection
   const {M,B,loads,passive,n}=fit
+  const stride=B.length/n
   const material=calfMaterial(cage,fit)
   const nonlinear=corrector(cage,fit,material)
   const empty=()=>new Float64Array(n)
@@ -61,7 +62,8 @@ export function calfSolid(leg,options){
       }
       const contraction=f*stiffness
       f=0
-      for(let j=0;j<3;j++)f-=B[3*i+j]*acceleration[j]
+      // Uniform acceleration uses only the first three columns.
+      for(let j=0;j<acceleration.length;j++)f-=B[stride*i+j]*acceleration[j]
       for(let j=0;j<n;j++){
         const k=n*i+j
         f+=M[k]*target[j]
