@@ -78,7 +78,9 @@ function prepare(data,side,sign){
       }
     }
   }
-  return {side,sign,foot,ball,rays,sole,baseline:quat(jointRotation,foot).invert()}
+  // Each tip edge is a subset of its shaft. Refill before each pair of rays.
+  const lane=new Float64Array(Math.max(...rays.map(ray=>ray.shaft[0].length)))
+  return {side,sign,foot,ball,rays,sole,lane,baseline:quat(jointRotation,foot).invert()}
 }
 
 // Independent clamps can discard a solved gap by pinning one ray while
@@ -109,13 +111,17 @@ function projectTurn(offsets,gaps,cap){
 // Signed gap along the posed transverse axis. Opposite skin samples only
 // constrain one another when their height and longitudinal positions agree.
 function separation(p,leg,across,gather,turned){
-  const {rays,compliance}=leg
+  const {rays,compliance,lane}=leg
   const edges=turned?'shaft':'edges'
   // Increase the safety margin towards the web clearance only when
   // turning two adjacent tips towards each other loads the chain.
   const turnMargin=turned?.00039*leg.convergence:0
   const gaps=[],offsets=[0,0,0,0,0]
   const {x,y,z}=across
+  // Project outwards: the squared offset can round slightly negative.
+  // Its deficit is bounded by excess axis length squared times |b-a|²,
+  // and |b-a|² <= 2(|a|²+|b|²). Allow for both dot products rounding.
+  const slack=2*110*(Math.max(0,x*x+y*y+z*z-1)+32*Number.EPSILON)
   for(let d=0;d<4;d++){
     const a=rays[d],b=rays[d+1]
     // A fixed separation margin would undo the artist's spacing edits on
@@ -123,15 +129,30 @@ function separation(p,leg,across,gather,turned){
     const margin=.00046*Math.max(.5,gapFactor(leg.shape,d))
     const shell=margin+turnMargin
     let gap=-.01,nearest=-.014
-    for(const i of a[edges][1])for(const j of b[edges][0]){
-      const dx=p[j]-p[i],dy=p[j+1]-p[i+1],dz=p[j+2]-p[i+2]
-      const along=x*dx+y*dy+z*dz
-      if(along>=(gather?.01446:.01045))continue
-      const offset=dx*dx+dy*dy+dz*dz-along*along
-      const clearance=margin-along-110*offset
-      if(offset<.005**2)gap=Math.max(gap,shell-along-110*offset)
-      // Avoid a sudden tug as a curling tip passes the contact radius.
-      if(gather)nearest=Math.max(nearest,clearance)
+    const far=b[edges][0]
+    let first=Infinity
+    for(let m=0;m<far.length;m++){
+      const j=far[m],u=p[j],v=p[j+1],w=p[j+2]
+      lane[m]=x*u+y*v+z*w-slack*(1+u*u+v*v+w*w)
+      first=Math.min(first,lane[m])
+    }
+    for(const i of a[edges][1]){
+      const u=p[i],v=p[i+1],w=p[i+2]
+      // Beyond this transverse distance neither maximum can rise.
+      const reach=gather?Math.max(shell-gap,margin-nearest):shell-gap
+      const limit=x*u+y*v+z*w+slack*(1+u*u+v*v+w*w)+reach
+      if(first>limit)continue
+      for(let m=0;m<far.length;m++){
+        if(lane[m]>limit)continue
+        const j=far[m]
+        const dx=p[j]-u,dy=p[j+1]-v,dz=p[j+2]-w
+        const along=x*dx+y*dy+z*dz
+        if(along>=(gather?.01446:.01045))continue
+        const offset=dx*dx+dy*dy+dz*dz-along*along
+        if(offset<.005**2)gap=Math.max(gap,shell-along-110*offset)
+        // Avoid a sudden tug as a curling tip passes the contact radius.
+        if(gather)nearest=Math.max(nearest,margin-along-110*offset)
+      }
     }
     gaps.push(gap)
     if(gather){
