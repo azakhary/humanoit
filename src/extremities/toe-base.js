@@ -60,7 +60,7 @@ function native(data,site){
   const ankle=site.root,ball=site.bone('ball')
   const {sin,cos,length}=residualFrame(j,ankle,ball)
   const n=digitNormals(data),records=[],scale=121/(length*.01)
-  for(const {k,parts} of site.vertices){
+  for(const {k,parts,fold=0} of site.vertices){
     if(p[k+1]>.045||data.nailMask?.[k/3])continue
     const dx=p[k]-j[3*ankle]*.01,dz=p[k+2]-j[3*ankle+2]*.01
     const x=site.sign*(dx*cos-dz*sin)*scale,z=(dx*sin+dz*cos)*scale
@@ -69,7 +69,10 @@ function native(data,site){
     for(const [d,w] of parts)if(w>share){digit=d;share=w}
     const id=ray(x,nx,digit)
     if(id<0)continue
-    const delta=toeBaseSample(x,p[k+1]*scale,z,nx,nz,id,tips[id],smooth(.35,.9,share),0)
+    // Opposing normals point into the same fold. Yield on inner flanks
+    // only; the exposed outer contour and the joint roll remain free.
+    const room=smooth(.35,.9,share)*(1-fold)
+    const delta=toeBaseSample(x,p[k+1]*scale,z,nx,nz,id,tips[id],room,0)
     if(delta)records.push({k,...delta})
   }
   return {records,span:121}

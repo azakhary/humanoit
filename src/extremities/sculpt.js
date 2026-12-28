@@ -6,7 +6,7 @@ import {clamp,smooth,topology,normals} from '../math/mesh.js'
 import {fingerProportions,fingerSections,thumbWeb} from './finger-shape.js'
 import {footProportions,footPadding} from './foot-shape.js'
 import {shapeCalves} from './lower-leg.js'
-import {applyToeGaps} from './foot-shape-gaps.js'
+import {applyToeGaps,toeFold,toeWebWeight} from './foot-shape-gaps.js'
 import {applyFootResidual,fittedFootCage} from './foot-residual.js'
 import {applyToeBase} from './toe-base.js'
 import {toeSections} from './toe-sections.js'
@@ -58,18 +58,28 @@ function domain(data,hand,sign){
   const web=[]
   if(!hand){
     const near=vertices.filter(({k})=>anchor[k+1]<.035&&Math.abs(anchor[k])>.171&&anchor[k+2]>.092)
-    for(const {k:i} of near){
+    // Give firmly attached skin more say in the shared displacement
+    // than stationary tissue, without excluding the latter.
+    for(const v of near){
+      let share=0
+      for(const [d,w] of v.parts)if(w>share){v.ray=d;share=w}
+      v.attachment=1+2*share
+    }
+    for(const v of near){
+      const i=v.k
       const weight=band(Math.abs(anchor[i]),.181,.194,.207,.223)*band(anchor[i+2],.113,.127,.142,.157)*smooth(.028,.016,anchor[i+1])
       if(!weight)continue
       const ids=[],weights=[]
-      let sum=0
-      for(const {k:j} of near){
-        const d=((anchor[i]-anchor[j])**2+(anchor[i+1]-anchor[j+1])**2+(anchor[i+2]-anchor[j+2])**2)/.011**2
-        if(d>=1)continue
-        ids.push(j);weights.push((1-d)**3);sum+=weights.at(-1)
+      let sum=0,opposing=0
+      for(const {k:j,ray} of near){
+        const w=toeWebWeight((anchor[i]-anchor[j])**2+(anchor[i+1]-anchor[j+1])**2+(anchor[i+2]-anchor[j+2])**2)
+        if(!w)continue
+        if(v.ray!==undefined&&ray!==undefined&&ray!==v.ray)opposing=Math.max(opposing,w)
+        ids.push(j);weights.push(w);sum+=w
       }
       const ridge=bell(Math.abs(anchor[i]),.197,.005)*bell(anchor[i+2],.133,.006)*bell(anchor[i+1],.012,.007)
-      web.push({i,weight,ridge,ids:Uint32Array.from(ids),weights:Float32Array.from(weights,v=>v/sum)})
+      v.fold=toeFold(v.parts,weight,opposing)
+      web.push({i,weight,fold:v.fold,ridge,ids:Uint32Array.from(ids),weights:Float32Array.from(weights,v=>v/sum)})
     }
   }
   const controls=digitControls.filter(c=>c.kind==='shape'&&c.group!=='Lower leg'&&c.area===(hand?'Hands':'Feet')).map(c=>c.id)
@@ -489,7 +499,7 @@ export function createDigitSculpt(data){
         const fitted=c.footResidual&&applyFootResidual(data,site.sign,c.footResidual,positions,joints,rest)
         if(c.toeBaseFullness||c.littleToeCurve)
           applyToeBase(data,site,c,positions,rest.joints,fitted?fittedFootCage():undefined)
-        applyToeGaps(site,c,positions,joints,frame.across,data.triangles,fitted)
+        applyToeGaps(site,c,positions,joints,frame.across,data.triangles,fitted,temp)
       }
     }
     return {...rest,positions,joints,rotations,normals:normals(positions,data.triangles)}

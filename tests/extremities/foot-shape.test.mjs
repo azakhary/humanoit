@@ -4,7 +4,7 @@ import {Vector3} from 'three'
 import {controlsFor,toes} from '../../src/extremities/controls.js'
 import {footPadding,footProportions} from '../../src/extremities/foot-shape.js'
 import {gapPatch,skinGap} from '../../src/extremities/foot-shape-distance.js'
-import {applyToeGaps} from '../../src/extremities/foot-shape-gaps.js'
+import {applyToeGaps,toeFold,toeWebWeight} from '../../src/extremities/foot-shape-gaps.js'
 import {captureFeet,validateFeet,applyFeet} from '../../src/extremities/foot-presets.js'
 
 const close=(actual,expected,tol=.000002)=>assert.ok(Math.abs(actual-expected)<tol,actual+' vs '+expected)
@@ -103,4 +103,40 @@ test('regional padding leaves the floor height and proximal shin alone',()=>{
   assert.equal(sample({heelPadding:100},.2,.9).length(),0)
   assert.ok(sample({ballPadding:100},.2,.9).x>0)
   assert.ok(sample({anklePadding:-50},1.1,0).x<0)
+})
+
+test('fold relief eases to zero at the rigid flank',()=>{
+  const relief=w=>toeFold([[3,.01],[4,w]],1)
+  assert.ok(relief(.75)>relief(.82)&&relief(.82)>0)
+  assert.ok(relief(.8499)<.0001)
+  assert.equal(relief(.85),0)
+  assert.equal(relief(.86),0)
+  const facing=(w,d)=>toeFold([[3,1-w],[4,w]],1,toeWebWeight(d*d))
+  // In a narrow crease a 1 mm differential must not consume 0.2 mm of skin gap.
+  assert.ok((1-facing(.82,.0002))*.001<.0002)
+  close(facing(.82,.004),relief(.82))
+  assert.equal(facing(.85,.0002),0)
+  assert.equal(facing(.85,0),0)
+})
+
+test('adjacent closing and opening share only the compression in a fold',()=>{
+  const p=[],vertices=[],web=[]
+  for(const d of [0,1,2])for(const [y,z] of [[0,0],[.01,0],[0,.01]]){
+    vertices.push({k:p.length,parts:[[d,1]]})
+    p.push(.002*d,y,z)
+  }
+  for(const d of [0,1]){
+    const i=p.length,x=.002*d+.001
+    vertices.push({k:i,parts:[[d,.6],[d+1,.25]]},{k:i+3,parts:[[d,.25],[d+1,.6]]})
+    for(const k of [i,i+3])web.push({i:k,ids:[i,i+3],weights:[.5,.5],fold:1})
+    p.push(x,0,0,x+.0001,0,0)
+  }
+  web.push({...web[0],i:0,fold:0}) // The mask also covers a rigid flank.
+  const site={names:toes,vertices,joints:[],web}
+  const c=controlsFor({toeGap12:-75,toeGap23:50},'left','shape')
+  applyToeGaps(site,c,p,[],new Vector3(1,0,0),[0,1,2,3,4,5,6,7,8],false,p.slice())
+  close(p[9]-p[0],.0005)
+  close(p[18]-p[9],.003)
+  close(p[30]-p[27],.0001)
+  close(p[36]-p[33],.0001+.001*(.6-.25)/.85)
 })

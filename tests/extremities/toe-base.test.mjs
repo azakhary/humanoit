@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {toeBaseSample} from '../../src/extremities/toe-base.js'
-import {controlsFor} from '../../src/extremities/controls.js'
+import {createDigitSculpt} from '../../src/extremities/sculpt.js'
+import {controlsFor,toes} from '../../src/extremities/controls.js'
 import {captureFeet,applyFeet} from '../../src/extremities/foot-presets.js'
 
 test('fullness follows the individual roots and protects contact, sole and nail',()=>{
@@ -36,4 +37,49 @@ test('toe root edits round trip as shape settings with side overrides, without p
   assert.equal(side('left').littleToeCurve,100)
   assert.equal(side('right').littleToeCurve,0)
   assert.equal(controlsFor({},'left','shape'),null)
+})
+
+test('closing the fourth web or filling both roots does not invert the crease',()=>{
+  const jointNames=['root'],joints=[0,0,0],rotations=[0,0,0,1]
+  const positions=[],triangles=[],jointIds=[],weights=[],offsets=[0]
+  function joint(name,x,z){
+    joints.push(x,.012,z)
+    rotations.push(0,-Math.SQRT1_2,0,Math.SQRT1_2)
+    return jointNames.push(name+'_l')-1
+  }
+  joint('foot',.162,.006)
+  joint('ball',.162,.127)
+  const rays=toes.map((id,i)=>{
+    const x=.15+.014*i,ray=joint(id+'_01',x,.122)
+    joint(id+'_02',x,.137)
+    return ray
+  })
+  // Two opposing strips. A 0.2 mm shared fold opens into a 2 mm free gap.
+  for(const side of [-1,1]){
+    const d=side<0?3:4
+    for(const [half,z] of [[.0001,.128],[.0001,.131],[.001,.14],[.001,.146]]){
+      const blend=half<.001
+      const i=positions.length/3
+      for(const y of [.009,.015]){
+        positions.push(.199+side*half,y,z)
+        jointIds.push(rays[d]);weights.push(blend?.82:1)
+        if(blend){jointIds.push(rays[7-d]);weights.push(.18)}
+        offsets.push(weights.length)
+      }
+      if(z>.128){
+        const faces=[i-2,i-1,i,i,i-1,i+1]
+        triangles.push(...(side<0?faces:faces.reverse()))
+      }
+    }
+  }
+  const anchor=Float32Array.from(positions)
+  const sculpt=createDigitSculpt({jointNames,jointBase:joints.map(x=>x*100),anchor,triangles,jointIds,weights,offsets})
+  const rest={positions:anchor,joints:Float32Array.from(joints),rotations:Float32Array.from(rotations)}
+  for(const left of [{toeGap45:-75},{toeBaseFullness:100}]){
+    const p=sculpt(rest,{left}).positions
+    for(let k=0;k<12;k+=3)assert.ok(p[k+24]>p[k])
+    const free=p[36]-p[12]
+    if(left.toeGap45)assert.ok(Math.abs(free-.0005)<1e-6)
+    else assert.ok(free<.002&&free>0)
+  }
 })
