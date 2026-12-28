@@ -1,4 +1,5 @@
 import {Quaternion,Vector3,Matrix4} from 'three'
+import {bindDeform} from '../posing/deform.js'
 import {normals} from '../math/mesh.js'
 import {localNormals} from '../extremities/local-normals.js'
 import {at,clamp,smooth,zone,handContact} from './contact.js'
@@ -35,11 +36,12 @@ const matrix=(q,p,t)=>new Matrix4().makeRotationFromQuaternion(q).setPosition(t.
  * Outputs last until the next step. Authored arrays are never overwritten.
  */
 export function createDynamics(body,model){
+  const {skin}=model
   const pads=motionPadInputs(model.digits)
-  const dynamics=pads&&dynamicSoles(body,model.skin)
+  const dynamics=pads&&dynamicSoles(body,skin)
   if(pads)requireFootContact(body,undefined,{dynamics,rest:model.plantarRest})
   const {jointNames:names,parents,anchor,triangles}=body
-  const {offsets,jointIds,weights}=model.skin
+  const {offsets,jointIds}=skin
   const ids=Object.fromEntries(names.map((n,i)=>[n,i]))
   const regions={legs:[],arms:[],torso:[],feet:[],hands:[]}
   const size=anchor.length,pressure=new Float32Array(size/3)
@@ -79,6 +81,7 @@ export function createDynamics(body,model){
   }
   const solvePressure=createPressure(body,ids,regions,model)
   const matrices=names.map(()=>new Matrix4()),turns=names.map(()=>new Quaternion())
+  const deform=bindDeform(matrices)
   const joints=out.joints,p=out.positions,tmp=vec(),v=vec(),q=new Quaternion()
   // Corner-case arm/torso proximity is fairly common on a relaxed stance.
   // Select heel witnesses once in material coordinates, never in world Z.
@@ -341,17 +344,7 @@ export function createDynamics(body,model){
     const spreadActive=legSoftness&&(next.feet[0].tissue||next.feet[1].tissue)
     const inputNormals=spreadActive&&(inputPositions===p||!source.normals)?
       spreadNormals(inputPositions):source.normals
-    for(let i=0,k=0;k<size;i++,k+=3){
-      const x=inputPositions[k],y=inputPositions[k+1],z=inputPositions[k+2]
-      let u=0,v=0,w=0
-      for(let a=offsets[i];a<offsets[i+1];a++){
-        const m=matrices[jointIds[a]].elements,wgt=weights[a]
-        u+=wgt*(m[0]*x+m[4]*y+m[8]*z+m[12])
-        v+=wgt*(m[1]*x+m[5]*y+m[9]*z+m[13])
-        w+=wgt*(m[2]*x+m[6]*y+m[10]*z+m[14])
-      }
-      p[k]=u;p[k+1]=v;p[k+2]=w
-    }
+    deform(skin,inputPositions,p)
     const resolved=s.calfVolume&&(calfMask??=movingCalfMask(body,model.rest,model.digits)??false)
     for(const region of ['legs','torso','arms','hands']){
       const coeff=softness(region)
