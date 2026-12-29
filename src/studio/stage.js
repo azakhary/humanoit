@@ -74,14 +74,14 @@ export function syncComparisonPipeline(reference,appearance,pipeline){
   }
 }
 
-export async function createStage(host,body,{panOnDrag=false,safeGraphics=false,onGraphics}={}){
+export async function createStage(host,body,{panOnDrag=false,safeGraphics=false,onGraphics,syntheticComparison=false}={}){
   const scene=new T.Scene()
   let camera=new T.PerspectiveCamera(20,1,.012,80)
   const renderer=new T.WebGLRenderer({antialias:!safeGraphics,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:true})
   renderer.setPixelRatio(safeGraphics?1:Math.min(devicePixelRatio,2))
-  let quality,safeMaterial,ready=false
+  let quality,safeMaterial,ready=false,comparison
   const graphics=onGraphics&&graphicsRecovery(renderer,{
-    safe:safeGraphics,report:onGraphics,cancel:()=>quality?.cancel(),redraw:render
+    safe:safeGraphics,report:onGraphics,cancel:()=>{quality?.cancel();comparison?.stop()},redraw:render
   })
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate=false
@@ -92,7 +92,7 @@ export async function createStage(host,body,{panOnDrag=false,safeGraphics=false,
     ribbons.restore()
     materials.restore()
   }
-  quality=qualityPipeline(renderer,restorePass)
+  quality=qualityPipeline(renderer,restorePass,syntheticComparison?()=>comparison?.invalidate():undefined)
   const detail=previewGeometry(()=>render())
   quality.stats.geometry=detail.stats
   host.appendChild(renderer.domElement)
@@ -318,7 +318,7 @@ export async function createStage(host,body,{panOnDrag=false,safeGraphics=false,
       else quality.draw(scene,lens,orbit,pipeline.look,studioOnly)
     }finally{restoreFibers?.();restore?.();lens.userData.studioViewport=true}
     for(const fn of onRender)fn()
-    if(!studioOnly)host.dispatchEvent(new Event('humanoit-frame'))
+    if(!studioOnly)comparison?.invalidate()
   }
   function padding(){
     if(host.classList.contains('canvas-host'))return Math.min(.845,Math.max(.72,1-48/host.clientHeight))
@@ -493,13 +493,17 @@ export async function createStage(host,body,{panOnDrag=false,safeGraphics=false,
     preview=draw
     if(cropGate)layoutGate()
   }
+  if(syntheticComparison){
+    const {mountSyntheticComparison}=await import('./synthetic-comparison.js')
+    comparison=mountSyntheticComparison(host,renderer.domElement)
+  }
   return {renderer,quality,setPreview,get camera(){return camera},setProjection,setLens,setOptics,padding,orbit,scene,frame,render,update,previewSurface,onRender,onUpdate,light,floor,figure,compare,clearComparison,
     get lensNear(){return lensNear},setCropDepth,get cropDepth(){return cropDepth},get cropGate(){return cropGate},
     get floors(){return reference?[floor.floor,reference.floor.floor]:[floor.floor]},
     get pipeline(){return pipeline},previewPipeline,previewBackdrop,
     get baseDistance(){return baseDistance},get model(){return state},get look(){return appearance},get reference(){return reference},
     dispose(){
-      graphics?.dispose();safeMaterial?.dispose()
+      comparison?.dispose();graphics?.dispose();safeMaterial?.dispose()
       viewport?.classList.remove('camera-gate');host.style.removeProperty('--gate')
       materials.dispose();seat.dispose();cancelAnimationFrame(orbitFrame);detail.dispose();quality.dispose();clearComparison();wire.dispose();observer.disconnect();orbit.dispose();figure.dispose();floor.destroy();light.dispose();renderer.dispose();renderer.domElement.remove()}}
 }

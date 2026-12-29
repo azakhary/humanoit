@@ -32,8 +32,7 @@ export async function serveEditor(port,{server=webServer(),request=fetch,read=re
     // A second launch refreshes the existing static editor. Do not mistake
     // an unrelated app or a Vite backend for the same site.
     for(const file of ['editor.html','pack-worker.js']){
-      const original=await read('output/web/'+file)
-      const expected=file==='editor.html'&&server.neuralEditorHtml?server.neuralEditorHtml(original):original
+      const expected=await read('output/web/'+file)
       const response=await request(url+file,{redirect:'error',signal:AbortSignal.timeout(2500)}).catch(()=>null)
       if(!response?.ok||response.headers.get('content-length')!==String(expected.length)||
          !expected.equals(new Uint8Array(await response.arrayBuffer())))
@@ -47,10 +46,7 @@ export async function localEditor(){
   const home=process.env.HUMANOIT_HOME||loadEnv('web',root,'HUMANOIT_PREVIEW_HOME').HUMANOIT_PREVIEW_HOME
   if(!home)throw Error('Set HUMANOIT_HOME to the prepared private preview directory.')
   const {api}=await localModelOnly(home,true)
-  const model=process.env.HUMANOIT_NR_MODEL||loadEnv('web',root,'HUMANOIT_NR_MODEL').HUMANOIT_NR_MODEL
-  const synthetic=process.env.HUMANOIT_NR_SYNTHETIC==='1'
-  const neural=synthetic||model?(await import('../integrations/neural-viewport/routes.mjs')).createNeuralRoutes(model?resolve(model):null,{synthetic}):undefined
-  return webServer({...api,library:localObjects(home),motion:promptedMotion(),neural})
+  return webServer({...api,library:localObjects(home),motion:promptedMotion()})
 }
 
 async function main(){

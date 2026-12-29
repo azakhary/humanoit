@@ -354,7 +354,8 @@ const ctx={
       ctx.joint=ctx.boneEnd=null
       ctx.eyes.set('off')
       ctx.view?.dispose();ctx.guides?.dispose();ctx.stage?.dispose()
-      ctx.stage=await createStage(ctx.dom.host,ctx.runtime.root,{panOnDrag:true,safeGraphics,onGraphics})
+      ctx.stage=await createStage(ctx.dom.host,ctx.runtime.root,{panOnDrag:true,safeGraphics,onGraphics,
+        syntheticComparison:new URL(location.href).searchParams.get('syntheticComparison')==='1'})
       ctx.dom.diagnostics.attach()
       ctx.dom.references.attach()
       ctx.view=cameraTools(ctx.stage,ctx.dom.host)
