@@ -176,6 +176,8 @@ After leaving References and pausing playback and turntable, capture with `{"ang
 
 For editable bodies search `proportion.` and `contour.`. New fits separate the hands from the hips. An older fit keeps its original behavior until the user chooses **Body → Params → Proportions → Separate hands and hips**. For face placement use `neckFit.length` (mm) and `neckFit.width` (%). The `smoothing.` controls affect regional smoothing independently of local strokes and paint.
 
+To edit one arm use a side ID such as `proportion.left.arm` (percent), `proportion.right.upper` (percent) or `contour.left.forearmLength` (millimetres). The shared ID `proportion.arm` reads the average and sets both arms. For a guarded edit when the arms differ, send each side with its own `expected` value. Keep shared and side IDs for the same slider in separate requests.
+
 The `digits.left.fingerPlates` and `digits.left.toePlates` switches and their right-side equivalents take 0 or 100. An edit to a disabled plate is rejected unless the same batch enables it. Turning a plate off retains the settings.
 
 For `humanoit_fit_mesh`, see [scan registration](../skills/humanoit-tripo/SKILL.md) for optional inline landmarks, units and the sampled reverse distance. For an isolated portrait use [Face Precision](../skills/humanoit-face/SKILL.md). Its report tracks regional changes in mean and 90th percentile, plus counts within 0.5, 1 and 2 mm on reserved samples.

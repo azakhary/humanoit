@@ -65,9 +65,14 @@ export async function exportGame(ctx,name,onGarments,options){
   const support=rigSupport(ctx.runtime.root,ctx.model,'game')
   if(support.status!=='available')throw Error(support.reason)
   const project=ctx.snapshot(),state=neutralState(project),step=progress(ctx)
-  const mix=animationOptions(project).poseMix
+  const mix=!options?.vrm&&animationOptions(project).poseMix
   try{
     await step('Preparing the game skeleton…')
+    if(options?.vrm){
+      const {vrmAngles}=await import('./vrm.js')
+      state.pose='t'
+      state.angles=vrmAngles(ctx.runtime.root,ctx.fitIdentity(false,state))
+    }
     const m=ctx.fitIdentity(false,state)
     const shapes=await transientShapes(ctx.runtime.root.head,performanceSettings(state),
       (i,n)=>step('Fitting expressions · '+i+' / '+n))

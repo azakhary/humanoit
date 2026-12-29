@@ -235,9 +235,9 @@ export function bindDialogs(ctx){
       main.append(row)
     }
     let textures='embedded',hair='',cards=''
-    const send=kind=>()=>ctx.task('Preparing export…',async()=>{
+    const send=(kind,options)=>()=>ctx.task('Preparing export…',async()=>{
       const {exportAsset}=await import('./export.js')
-      await exportAsset(ctx,kind,undefined,{textures:textures!=='none',hair:hair||undefined,cards:cards||undefined})
+      await exportAsset(ctx,kind,undefined,{textures:textures!=='none',hair:hair||undefined,cards:cards||undefined,...options})
     })
     const size=button(ctx.resolution+' px',()=>{
       ctx.preferences('textures').addEventListener('settings-saved',updateSize)
@@ -264,6 +264,24 @@ export function bindDialogs(ctx){
     save('Rigged model','GLB with current pose and visible wardrobe','PersonStanding',send('glb'),posed)
     if(!posedOnly){
       save('Game-ready GLB','Neutral A-pose · 52 bones · 51 facial shapes','Waypoints',send('game'),game)
+      save('VRM avatar','T-pose · 52 bones · Facial expressions','PersonStanding',()=>{
+        const {main,close}=modal('VRM avatar')
+        let version='1.0'
+        const author=attr(h('input','pg-field-input'),{type:'text','aria-label':'Author',maxlength:80,required:true})
+        const submit=button('Download VRM',()=>{
+          close()
+          send('vrm',{version,author:author.value.trim()})()
+        },'Download','primary')
+        submit.disabled=true
+        author.oninput=()=>submit.disabled=!author.value.trim()
+        author.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)submit.click()}
+        main.append(div('stack',
+          titleRow('VRM version'),select('VRM version',{'1.0':'VRM 1.0','0.0':'VRM 0.0'},version,id=>version=id),
+          titleRow('Author'),author,
+          info('Your author name is included in the file. Only the author may use this avatar, for noncommercial purposes. Source asset terms still apply.')),
+          div('modal-bottom',button('Cancel',close,'','secondary'),submit))
+        author.focus()
+      },game)
       if(animationReady)save('Animation rig',body.assemble?'Neutral GLB with the character skeleton':'Neutral GLB with the clips selected in Pose → Rigging','Bone',send('animation'),animation)
       else save('Build animation rig','Join the body and face in Pose → Rigging','Bone',()=>ctx.switchTab('Pose',true,'Rigging'),animation)
     }

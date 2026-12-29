@@ -313,6 +313,7 @@ const ctx={
     ctx.footCloseUp=null
     ctx.gazeGoal=null
     if(newProject){
+      ctx.armSide='both'
       ctx.resumeDynamic=null
       if(ctx.assistant.enabled&&!ctx.assistant.openingProject(assistantSignal))ctx.assistant.leaveProject()
     }

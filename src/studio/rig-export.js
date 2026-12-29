@@ -361,12 +361,17 @@ export async function glb(stage,title,resolution,rig,{state=rig?.state,onGarment
         writeFiberMorphs(writer,mesh,definition)
       }
     }))
-    scaleExport(out,state)
+    const vrm=rig?.game?.vrm
+    const avatar=vrm&&(await import('../rig/vrm.js')).prepareVrm(out,assembly,{
+      ...vrm,name:state.name?.trim()||title,scale:globalScale(state)
+    })
+    if(!avatar)scaleExport(out,state)
     const bytes=new Uint8Array(await exporter.parseAsync(out,{binary:true,onlyVisible:true,trs:true,animations}))
     const orderTextures=stage.look?.faceFidelity===true
     if(!rig&&!orderTextures)return bytes
     const {compactGlb}=await import('../rig/sparse.js')
-    return compactGlb(bytes,{orderTextures,posed:!rig})
+    const file=compactGlb(bytes,{orderTextures,posed:!rig})
+    return avatar?avatar(file):file
   }finally{dispose()}
 }
 export async function obj(stage,title,state){
