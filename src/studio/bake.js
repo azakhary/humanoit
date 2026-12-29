@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {fabricGLSL} from './fabric.js'
+import {animeLightingGLSL} from './anime-lighting.js'
 import {groomVisibility} from './fiber-occlusion.js'
 import {bakeFaceGroom,compositeGroom} from './fiber-maps.js'
 
@@ -61,7 +62,16 @@ function materialMap(pixels,w,h,name,srgb=false){
   tex.generateMipmaps=true;tex.needsUpdate=true
   return tex
 }
-export function bakeOutfit(stage,geometry,resolution=2048,{tile=null,onGroom,projection,preview=false,expressionAtlas}={}){
+// The atlas and the final (possibly subdivided) mesh use the same portrait cut.
+export function bodyTriangles(indices,weld,removed){
+  const keep=[]
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i],b=indices[i+1],c=indices[i+2]
+    if(!removed[weld[a]]&&!removed[weld[b]]&&!removed[weld[c]])keep.push(a,b,c)
+  }
+  return keep
+}
+export function bakeOutfit(stage,geometry,resolution=2048,{tile=null,onGroom,projection,preview=false,expressionAtlas,animeBody=false}={}){
   const {figure,renderer}=stage,{surface,body}=figure
   if(surface.overrides?.pending)throw Error('Skin maps are still loading. Retry the export when the preview is ready.')
   const motion=!preview&&tile===0&&stage.look.faceFidelity&&surface.motion?.active
@@ -71,13 +81,16 @@ export function bakeOutfit(stage,geometry,resolution=2048,{tile=null,onGroom,pro
   const aperture=stage.look.faceFidelity===true&&body.engine==='epic'&&mode==='studio'
     &&stage.look.renderStyle!=='anime'&&(!single||preview&&tile===0)
   const h=Math.min(resolution,Math.floor(renderer.capabilities.maxTextureSize/tiles)),w=single?h:h*tiles
-  const visibility=mode==='studio'&&tile!==1&&body.engine==='epic'&&groomVisibility(figure,geometry,stage.look,!single)
+  const visibility=!animeBody&&mode==='studio'&&tile!==1&&body.engine==='epic'&&groomVisibility(figure,geometry,stage.look,!single)
   const uvMesh=geometry.clone()
+  if(animeBody)uvMesh.setIndex(bodyTriangles(geometry.index.array,body.baseIndex,figure.animeRig.removed))
   if(visibility)uvMesh.setAttribute('fiberAccess',new T.BufferAttribute(visibility,1))
   if(body.tileUV)uvMesh.setAttribute('paintUV',new T.BufferAttribute(body.tileUV,2))
   for(const [key,attr] of Object.entries(surface.attributes))uvMesh.setAttribute(key,expandAttribute(attr,body.baseIndex))
   if(body.lining)for(let i=0;i<body.lining.length;i++)uvMesh.attributes.optics.setZ(i,body.lining[i])
   const uniforms={...surface.uniforms,bakeOutput:{value:0},separateMaps:{value:single},bakeTile:{value:new T.Vector2(single?tiles:1,tile??0)},clayMode:{value:mode==='clay'?1:0}}
+  // A view-dependent glint would become a permanent patch on the clothing.
+  if(animeBody)uniforms.animeHighlight={value:0}
   uniforms.bakeAperture={value:aperture}
   uniforms.faceTile={value:tile===0&&stage.look.faceFidelity===true}
   uniforms.groomPreview={value:preview}
@@ -87,20 +100,31 @@ export function bakeOutfit(stage,geometry,resolution=2048,{tile=null,onGroom,pro
     uniforms.lashShadow={value:0}
   }
   const mat=new T.ShaderMaterial({
+    defines:animeBody?{ANIME_BODY:1}:{},
     uniforms,depthTest:false,depthWrite:false,side:T.DoubleSide,
     vertexShader:(visibility?'attribute float fiberAccess;\n':'')+(body.tileUV?'attribute vec2 paintUV;\n':'')+surface.attrs+`
       uniform vec2 bakeTile;
       varying vec3 surfaceP;
       varying vec3 surfaceN;
       varying float vFiberAccess;
+      #ifdef ANIME_BODY
+        attribute vec4 animeGuide;
+        varying vec4 vAnimeGuide;
+      #endif
       void main(){
         `+(body.tileUV?surface.assign.replace('vTileUV=uv;','vTileUV=paintUV;'):surface.assign)+`
         surfaceP=position;
         surfaceN=normal;
+        #ifdef ANIME_BODY
+          vAnimeGuide=vec4(normal+animeGuide.xyz,animeGuide.w);
+        #endif
         vFiberAccess=`+(visibility?'fiberAccess':'1.')+`;
         gl_Position=vec4(2.*vec2(uv.x*bakeTile.x-bakeTile.y,uv.y)-1.,0.,1.);
       }`,
-    fragmentShader:'#include <common>\n'+fabricGLSL+`
+    fragmentShader:'#include <common>\n'+(animeBody?animeLightingGLSL:'')+fabricGLSL+`
+      #ifdef ANIME_BODY
+        varying vec4 vAnimeGuide;
+      #endif
       varying vec3 surfaceP;
       varying vec3 surfaceN;
       varying float vFiberAccess;
@@ -115,8 +139,22 @@ export function bakeOutfit(stage,geometry,resolution=2048,{tile=null,onGroom,pro
         SurfaceInfo s=surfaceAt(.82,nose);
         float access=nasalAccess(s.occlusion);
         if(bakeOutput==0||bakeOutput==6){
+          #ifdef ANIME_BODY
+          // Keep the studio fabric cuts and lighting, without camera-space ink.
+          float cloth=max(s.cloth,s.stocking);
+          vec3 base=mix(skinColor,s.baseColor,mix(.045,1.,cloth));
+          float fill=s.cloth*(1.-smoothstep(.80,1.055,vCut.y))*mix(.7,1.,smoothstep(-.07,.04,vForm.z));
+          float dorsum=smoothstep(-.013,.055,-vForm.z)*(1.-smoothstep(.124,.224,abs(vForm.x)))*
+            smoothstep(.83,1.035,vForm.y)*(1.-smoothstep(1.39,1.465,vForm.y));
+          float collar=(1.-cloth)*smoothstep(1.392,1.45,vForm.y)*(1.-smoothstep(1.477,1.50,vForm.y))*
+            (1.-smoothstep(.074,.133,abs(vForm.x)));
+          vec3 color=animeLight(normalize(vAnimeGuide.xyz),vec3(0.,0.,1.),base,cloth,s.occlusion,
+            fill,dorsum,animeBackRelief(vForm,vAnimeGuide.w,dorsum));
+          color=mix(color,animeThroat(base,dot(normalize(surfaceN),animeKey()),.115),collar);
+          #else
           vec3 color=separateMaps?s.baseColor:s.albedo;
           color*=mix(1.,nasalAperture(access),nose);
+          #endif
           gl_FragColor=sRGBTransferOETF(vec4(max(color,vec3(0.)),1.));
           if(bakeOutput==6)gl_FragColor.a=(1.+254.*smoothstep(-.005,.005,vForm.x))/255.;
         }else if(bakeOutput==1){
@@ -166,7 +204,7 @@ export function bakeOutfit(stage,geometry,resolution=2048,{tile=null,onGroom,pro
   try{
     renderer.setRenderTarget(target)
     renderer.setClearColor(0,0)
-    for(let k=0;k<(motion?6:single&&!preview?4:3);k++){
+    for(let k=0;k<(animeBody?1:motion?6:single&&!preview?4:3);k++){
       uniforms.bakeOutput.value=k;mat.uniformsNeedUpdate=true
       renderer.render(mesh,camera)
       const pixels=new Uint8Array(w*h*4)
@@ -183,6 +221,10 @@ export function bakeOutfit(stage,geometry,resolution=2048,{tile=null,onGroom,pro
     uvMesh.dispose();mat.dispose();target.dispose()
   }
   const padding=Math.ceil(h/185)
+  if(animeBody){
+    dilate(maps,w,h,padding)
+    return new T.MeshBasicMaterial({name:'Anime skin',map:materialMap(maps[0],w,h,'Anime surface',true)})
+  }
   const groom=tile===1?null:bakeFaceGroom(stage,geometry,h,!single,preview?projection:undefined)
   let composite
   if(groom){

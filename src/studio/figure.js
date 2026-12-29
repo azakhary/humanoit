@@ -332,5 +332,6 @@ export async function createFigure(body) {
       if(anime?.group.visible)return eyewear(garmentMeshes(group,current.preview,'eyes'),current.restPositions)
     },
     get animeFaceActive(){return anime?.group.visible===true},
+    get animeRig(){return anime?.group.visible?anime:null},
     update,previewSurface,updatePolish,updateRealisticShading,updateAnimeShading,updateClayShading,exportNormals,withSourcePortrait,animateEyes,dispose}
 }

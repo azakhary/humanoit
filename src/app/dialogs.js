@@ -220,18 +220,25 @@ export function bindDialogs(ctx){
     const {main,close}=modal('Export '+ctx.s.name,{cls:'export-window'})
     const save=(name,description,ico,fn)=>main.append(action(name,description,ico,()=>{close();fn()}))
     let textures='embedded',hair='',cards=''
-    const send=kind=>()=>ctx.task('Preparing export…',async()=>{
+    const send=(kind,anime=false)=>()=>ctx.task('Preparing export…',async()=>{
       const {exportAsset}=await import('./export.js')
-      await exportAsset(ctx,kind,undefined,{textures:textures!=='none',hair:hair||undefined,cards:cards||undefined})
+      await exportAsset(ctx,kind,undefined,{textures:textures!=='none',hair:hair||undefined,cards:cards||undefined,anime})
     })
     const size=button(ctx.resolution+' px',()=>{
       ctx.preferences('textures').addEventListener('settings-saved',updateSize)
     },'Settings','secondary')
     const updateSize=()=>size.lastChild.textContent=ctx.resolution+' px'
     size.setAttribute('aria-label','Texture settings')
+    const anime=action('Anime GLB','','PersonStanding',()=>{close();send('glb',true)()})
+    function updateAnime(){
+      const reason=!ctx.stage.figure.animeFaceActive?'Enable Anime face rig in the Anime style':
+        textures==='none'?'Set GLB textures to Embedded':''
+      anime.disabled=!!reason
+      anime.querySelector('.action-text span').textContent=reason||'Illustrated face, current pose and wardrobe · blinks and brow raise'
+    }
     main.append(div('line atlas',span('','Texture size per tile'),size),
       div('line atlas game-bones',span('','GLB textures'),
-        select('GLB textures',{embedded:'Embedded',none:'None · Geometry only'},textures,v=>textures=v)))
+        select('GLB textures',{embedded:'Embedded',none:'None · Geometry only'},textures,v=>{textures=v;updateAnime()})))
     if(ctx.s.engine==='epic')main.append(div('line atlas game-bones',span('','Game bone names'),
       select('Game bone names',Object.fromEntries(Object.entries(boneNames).map(([id,{label}])=>[id,label])),
         preference('boneNames'),id=>setPref('boneNames',id))),
@@ -248,6 +255,8 @@ export function bindDialogs(ctx){
     })
     save('Rigged model','GLB with current pose and visible wardrobe','PersonStanding',send('glb'))
     if(ctx.s.engine==='epic'){
+      updateAnime()
+      main.append(anime)
       save('Game-ready GLB','Neutral A-pose · 52 bones · 51 facial shapes','Waypoints',send('game'))
       if(isRigged(ctx.s))save('Animation rig','Neutral GLB with the clips selected in Pose → Rigging','Bone',send('animation'))
       else save('Build animation rig','Join the body and face in Pose → Rigging','Bone',()=>ctx.switchTab('Pose',true,'Rigging'))

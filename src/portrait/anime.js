@@ -216,12 +216,13 @@ export function createAnimeRig(){
   })
   const eyes=createAnimeEyes(surface.depth),mouth=createAnimeMouth(surface.depth)
   group.add(surface.group,eyes.group,mouth.group)
-  let key,style={}
+  let key,style={},pose
   function update(channels,color,appearance){
     if(appearance)style=appearance
     if(color)skin.uniforms.skin.value.set(color)
     const next=JSON.stringify([channels,style])
     if(key===next)return
+    pose=channels
     skin.uniforms.jawOpen.value=T.MathUtils.clamp(channels.jawOpen??0,0,1)
     surface.update(channels);eyes.update(channels,style);mouth.update(channels)
     key=next
@@ -241,6 +242,7 @@ export function createAnimeRig(){
   update({})
   const bridge=eyes.level+.02
   return {group,head:surface.head,update,dispose,projectChin,shading:look=>updateAnimeUniforms(skin.uniforms,look),
+    eyePose:()=>({group:eyes.group,depth:surface.depth,channels:pose,style}),
     eyeSeat:new T.Vector3(0,bridge,surface.depth(0,bridge))}
 }
 
@@ -280,6 +282,6 @@ export function animeAttachment(body){
     neck.update(m)
     return {positions:m.positions,normals:m.normals,triangles:neck.triangles}
   }
-  return {...rig,restMatrix,gaze,surface,update,removed:neck.removed,triangles:neck.triangles,
+  return {...rig,restMatrix,gaze,surface,update,removed:neck.removed,collar:neck.collar,triangles:neck.triangles,
     dispose(){neck.dispose();rig.dispose()}}
 }

@@ -61,7 +61,11 @@ The editor applies a preset’s recommended fill when you choose it. Change it a
 
 For an exaggerated head, open **Face → Shape → Head parameters** and turn off **Limit head scale**. Drag **Head scale** or type a value from 0.5× to 2.5×. Enter `2` for double size. Turning the limit back on restores the 0.8× to 1.3× editing range and leaves the character unchanged.
 
-Use **Anime face rig** in the viewport settings to switch between the illustrated and standard head within Anime. The illustrated head and grouped hair are preview effects. **Export → Viewport image** captures the visible style. Mesh exports use the underlying character geometry and native head.
+Use **Anime face rig** in the viewport settings to switch between the illustrated and standard head within Anime. **Export → Viewport image** captures the visible style.
+
+Choose **Full** and embedded textures, then use **Export → Anime GLB** to keep the illustrated head, grouped Hair Studio locks and wardrobe in the current pose. The body rig uses this pose as its bind pose. The sleeveless Handkerchief dress takes its weights from the torso side of the armhole, including the shoulder transition. Other mesh exports keep the native head.
+
+In a viewer or animation tool, set matching morph targets together across meshes. Use `eyeBlinkLeft`, `eyeBlinkRight`, `browRaise`, `smile`, `jawOpen` and `pucker` from 0 to 1. Zero preserves the exported expression. Start with a neutral face for the full range. The locks follow the head. Drive `hairSwayX` and `hairSwayZ` on both the hair and its outline from −1 to 1 for side-to-side and front-to-back movement. The file contains no animation clips or live hair or cloth simulation. Shading is baked on the head, hair and body, so highlights and outlines can differ as you rotate the model.
 
 ### Keep a gaze point while posing
 

@@ -60,7 +60,7 @@ function prepare(stage,...args){
   const collect=()=>prepareSource(stage,...args)
   return stage.figure.withSourcePortrait?stage.figure.withSourcePortrait(collect):collect()
 }
-function prepareSource(stage,title,resolution,rigged,assembly,shapes,items=[],textures=true,gameHair){
+function prepareSource(stage,title,resolution,rigged,assembly,shapes,items=[],textures=true,gameHair,portrait){
   const figure=stage.figure,b=figure.body,m=stage.model
   const out=new T.Group()
   out.name=title
@@ -69,13 +69,14 @@ function prepareSource(stage,title,resolution,rigged,assembly,shapes,items=[],te
   const g=exportGeometry(figure)
   // Without a skin image there is nothing to project hair onto. Keep the strands.
   const look=textures||!['bake','both','hybrid'].includes(stage.look?.fiberOutput)?stage.look:{...stage.look,fiberOutput:'strands'}
-  const fibers=facialHairExport(look,b,g,rigged?skeleton:null,assembly?'neutral':'posed',assembly?.fiberFit)
+  const fibers=!portrait&&facialHairExport(look,b,g,rigged?skeleton:null,assembly?'neutral':'posed',assembly?.fiberFit)
   if(fibers){
     out.userData.faceHair=fibers.manifest
     if(!textures)fibers.manifest.shading='Plain material without vertex color or opacity.'
   }
   const atlas=assembly&&textures&&expressionAtlas(stage,resolution)
   const material=rigged&&textures?bakeOutfit(stage,g,resolution,{
+    animeBody:!!portrait,
     expressionAtlas:atlas,
     onGroom:atlas=>{if(fibers)fibers.manifest.atlas=atlas}
   }):new T.MeshStandardMaterial({name:'Body'})
@@ -108,7 +109,7 @@ function prepareSource(stage,title,resolution,rigged,assembly,shapes,items=[],te
   const origin=figure.group,local=new T.Matrix4(),owners=[]
   const head=bones[b.jointNames.indexOf('head')]
   const geometries=[g],baked=[],fabrics=garmentMaterials()
-  let bindCloth,bindImport,cuticle
+  let bindCloth,bindDress,bindImport,cuticle
   function addGarment(geometry,mat,owner,name,inactiveMarks=0){
     const mesh=bind(geometry,mat,name,true)
     const {id,type}=owner
@@ -126,6 +127,8 @@ function prepareSource(stage,title,resolution,rigged,assembly,shapes,items=[],te
   function accessory(obj){
     if(collectHair?.(obj))return
     if(!obj.isMesh||obj===figure.mesh||obj.userData.eyePreview)return
+    // The portrait pass exports the illustrated face and hair in their fitted frames.
+    if(portrait&&(figure.animeRig.group.getObjectById(obj.id)||figure.studio?.root.getObjectById(obj.id)))return
     if(obj.userData.faceFibers){
       // Peach fuzz is almost clear. As a solid mesh it would cover the face.
       if(!textures&&obj.userData.faceFibers.layer==='vellus')return
@@ -166,6 +169,9 @@ function prepareSource(stage,title,resolution,rigged,assembly,shapes,items=[],te
         if(obj.fitSamples){
           bindImport??=importBinder(b,g)
           bindImport(geometry,obj.fitSamples)
+        }else if(portrait&&garment.type==='plaidDress'){
+          bindDress??=garmentBinder(portrait.sleevelessSurface(g,bones))
+          bindDress(geometry)
         }else{
           bindCloth??=garmentBinder(g)
           bindCloth(geometry)
@@ -176,7 +182,14 @@ function prepareSource(stage,title,resolution,rigged,assembly,shapes,items=[],te
         }else{
           garmentCoverage(geometry,mat)
           mat=fabrics.portable(mat,geometry)
-          if([].concat(mat).some(m=>m.normalMap))portableTangents(geometry)
+          if([].concat(mat).some(m=>m.normalMap)){
+            // Match GLTFExporter's unit normal for collapsed faces before deriving tangents.
+            if(portrait){
+              const n=geometry.attributes.normal
+              for(let i=0;i<n.count;i++)if(n.getX(i)===0&&n.getY(i)===0&&n.getZ(i)===0)n.setXYZ(i,1,0,0)
+            }
+            portableTangents(geometry)
+          }
         }
       }
       addGarment(geometry,mat,garment,name)
@@ -227,6 +240,7 @@ function prepareSource(stage,title,resolution,rigged,assembly,shapes,items=[],te
     origin.updateMatrixWorld(true)
     local.copy(origin.matrixWorld).invert()
     origin.traverseVisible(accessory)
+    if(portrait)portrait.addAnimePortrait(stage,{g,map:material.map,head,skeleton,local,bind,geometries,baked})
     if(assembly){
       let bindStocking
       neutralStockings(b,m,items,(item,obj,shell,inactiveMarks)=>{
@@ -254,7 +268,9 @@ function scaleExport(out,state){
   out.updateMatrixWorld(true)
 }
 
-export async function glb(stage,title,resolution,rig,{state=rig?.state,onGarments,textures=true}={}){
+export async function glb(stage,title,resolution,rig,{state=rig?.state,onGarments,textures=true,anime=false}={}){
+  if(anime&&(rig||!textures||!stage.figure.animeFaceActive))
+    throw Error('Anime GLB requires the active Anime face rig, current pose and embedded textures.')
   await stage.figure.surface.library.ready()
   const {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js')
   let assembly,stats
@@ -289,7 +305,9 @@ export async function glb(stage,title,resolution,rig,{state=rig?.state,onGarment
   const hairOptions=rig?.game
   const gameHair=hairOptions?.hair||hairOptions?.cards?
     (await import('./game-hair.js')).gameHair.bind(null,hairOptions):null
-  const {out,garments,dispose}=await withTearPixels(items,()=>prepare(stage,title,resolution,true,assembly,rig?.shapes,items,textures,gameHair))
+  const portrait=anime?await import('./anime-export.js'):null
+  const collect=anime?prepareSource:prepare
+  const {out,garments,dispose}=await withTearPixels(items,()=>collect(stage,title,resolution,true,assembly,rig?.shapes,items,textures,gameHair,portrait))
   try{
     const animations=[]
     if(rig){
@@ -356,7 +374,15 @@ export async function glb(stage,title,resolution,rig,{state=rig?.state,onGarment
       }
     }))
     scaleExport(out,state)
-    const bytes=new Uint8Array(await exporter.parseAsync(out,{binary:true,onlyVisible:true,trs:true,animations}))
+    let scene=out
+    if(anime){
+      // Skinning follows the scaled skeleton. glTF expects skinned nodes at scene level.
+      scene=new T.Scene()
+      scene.add(out)
+      for(const child of out.children.slice())if(child.isSkinnedMesh)scene.add(child)
+    }
+    const bytes=new Uint8Array(await exporter.parseAsync(scene,{binary:true,onlyVisible:true,trs:true,animations}))
+    if(anime)return bytes
     const orderTextures=stage.look?.faceFidelity===true
     if(!rig&&!orderTextures)return bytes
     const {compactGlb}=await import('../rig/sparse.js')

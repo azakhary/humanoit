@@ -44,7 +44,8 @@ export function placeAssemblyProject(files,project){
   else Object.assign(files,project)
 }
 
-export async function exportAsset(ctx,kind,save=download,{names=preference('boneNames'),textures=true,hair,cards}={}){
+export async function exportAsset(ctx,kind,save=download,{names=preference('boneNames'),textures=true,hair,cards,anime=false}={}){
+  if(anime&&kind!=='glb')throw Error('Anime face export requires a posed GLB.')
   if(!isCharacterFile(kind)&&!['glb','obj','assembly','animation','game','csv','maps','faceMaps','faceCurves'].includes(kind))
     throw Error('Unsupported export format.')
   const notice=characterNotice(ctx.runtime?.root,ctx.s,kind)
@@ -54,7 +55,8 @@ export async function exportAsset(ctx,kind,save=download,{names=preference('bone
   // Pass the decision through to the downloader. A .zip or .glb suffix
   // alone cannot identify which character resources the exporter used.
   const deliver=(bytes,name,type)=>save(bytes,name,type,{covered:!!notice,kind:notice})
-  const run=()=>ctx.eyes ? ctx.eyes.still(()=>exportStill(ctx,kind,deliver,names,textures,hair,cards)) : exportStill(ctx,kind,deliver,names,textures,hair,cards)
+  const write=()=>exportStill(ctx,kind,deliver,names,textures,hair,cards,anime)
+  const run=()=>ctx.eyes?ctx.eyes.still(write):write()
   const inspecting=ctx.model?.head?.inspectTeeth||ctx.drawnDentalPose
   const restoreGroom=ctx.groomInspection?.suspend()
   try{
@@ -65,7 +67,7 @@ export async function exportAsset(ctx,kind,save=download,{names=preference('bone
     if(inspecting){ctx.suspendDental=false;ctx.draw();ctx.repaint()}
   }
 }
-async function exportStill(ctx,kind,download,names,textures,hair,cards){
+async function exportStill(ctx,kind,download,names,textures,hair,cards,anime){
   const options=exportOptions(ctx)
   const {s,name,clothing,posedOptions,animationReport,reports}=options
   if(kind==='animation'||kind==='game'){
@@ -93,8 +95,7 @@ async function exportStill(ctx,kind,download,names,textures,hair,cards){
     return download(zip,name+(kind==='faceMaps'?'-face-maps':'-materials')+'.zip','application/zip')
   }
   const {glb,obj}=await import('../studio/rig-export.js')
-  const {withBakedHair}=await import('../hair-studio/bake.js')
-  return withBakedHair(ctx,async()=>{
+  const write=async()=>{
     if(kind==='obj')return download(await obj(ctx.stage,name,s),name+'.obj','text/plain')
     if(kind==='assembly'){
       const {archive,hasProject,nested}=await packAssembly(ctx,options)
@@ -104,10 +105,13 @@ async function exportStill(ctx,kind,download,names,textures,hair,cards){
       else if(saved&&!hasProject)ctx.notify('Assembly exported. Save the editable project separately to keep imported sources.')
       return saved
     }
-    const bytes=await glb(ctx.stage,name,ctx.resolution,null,{...posedOptions,textures})
+    const bytes=await glb(ctx.stage,name,ctx.resolution,null,{...posedOptions,textures,anime})
     if(clothing)ctx.notify(wardrobeNote(reports.posed)+' Posed bind. Live cloth and skin response stay in Humanoit.')
-    return download(bytes,name+'.glb','model/gltf-binary')
-  })
+    return download(bytes,name+(anime?'-anime.glb':'.glb'),'model/gltf-binary')
+  }
+  if(anime)return write()
+  const {withBakedHair}=await import('../hair-studio/bake.js')
+  return withBakedHair(ctx,write)
 }
 
 function exportOptions(ctx){

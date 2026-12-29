@@ -380,7 +380,7 @@ export function animeNeck(body,rig){
     geo.attributes.normal.needsUpdate=true
     geo.computeBoundingSphere()
   }
-  return {prepare,update,removed,triangles:cut.triangles,dispose:()=>geo.dispose()}
+  return {prepare,update,removed,collar:bottom.ids,triangles:cut.triangles,dispose:()=>geo.dispose()}
 }
 
 // The material may expand UV seams or refine toe contact. Share its live
