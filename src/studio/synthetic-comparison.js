@@ -22,7 +22,7 @@ export function syntheticPixels(bytes,intensity=.65){
 export function mountSyntheticComparison(host,source){
   const holder=document.createElement('aside')
   holder.dataset.syntheticComparison=''
-  holder.style.cssText='position:absolute;bottom:14px;right:15px;z-index:20;pointer-events:auto'
+  holder.style.cssText='position:absolute;inset:0;box-sizing:border-box;padding:14px 15px;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:6px;z-index:20;pointer-events:none'
   host.append(holder)
   const root=holder.attachShadow({mode:'open'})
   root.innerHTML=`<style>
@@ -30,11 +30,13 @@ export function mountSyntheticComparison(host,source){
     button{font:inherit;color:inherit;border:1px solid #645047;background:#312824;border-radius:6px;padding:6px 10px;cursor:pointer}
     button:hover{background:#59423a}button:disabled{opacity:.55;cursor:default}
     button:focus-visible,input:focus-visible{outline:2px solid #ffb585}
-    #panel{position:absolute;bottom:36px;right:0;width:min(290px,72vw);padding:12px;border:1px solid #655049;border-radius:10px;background:#211d1cf7}
+    #panel{pointer-events:auto;box-sizing:border-box;width:min(290px,100%);min-height:0;overflow:auto;padding:12px;border:1px solid #655049;border-radius:10px;background:#211d1cf7}
     p{margin:6px 0 9px;color:#ccbcb2}label{display:flex;align-items:center;gap:7px;margin:9px 0}
     input[type=range]{flex:1;min-width:50px;accent-color:#f0ac8a}output{display:block;margin-top:8px;color:#f5c79f;overflow-wrap:anywhere}
-    #splitRow{position:absolute;right:100%;bottom:0;white-space:nowrap;background:#211d1ce8;border-radius:6px;padding:4px 10px;margin:0}
-    #splitRow input{width:100px}[hidden]{display:none!important}
+    #toolbar{pointer-events:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;max-width:100%;flex:none}
+    #toolbar>*{pointer-events:auto;box-sizing:border-box;max-width:100%}
+    #splitRow{white-space:nowrap;background:#211d1ce8;border-radius:6px;padding:4px 10px;margin:0;min-width:0}
+    #splitRow input{width:100px;min-width:0}[hidden]{display:none!important}
   </style>
   <section id="panel" hidden aria-label="Synthetic comparison controls">
     <strong>Synthetic comparison</strong><p>Deterministic color treatment of the current viewport only. Project and export are unchanged.</p>
@@ -43,15 +45,33 @@ export function mountSyntheticComparison(host,source){
     <button id="run">Compare</button> <button id="reset">Original</button>
     <button id="hide">Minimize</button><output id="report" aria-live="polite">Ready</output>
   </section>
-  <label id="splitRow" hidden>Original <input id="split" aria-label="Original and comparison split" type="range" min="0" max="100" value="50"> Treated</label>
-  <button id="open" aria-expanded="false">Synthetic comparison</button>`
+  <div id="toolbar"><label id="splitRow" hidden>Original <input id="split" aria-label="Original and comparison split" type="range" min="0" max="100" value="50"> Treated</label>
+  <button id="open" aria-expanded="false">Synthetic comparison</button></div>`
   const $=name=>root.getElementById(name),gate=frameGate(),events=new AbortController()
   const listen=(target,name,handler,options={})=>target.addEventListener(name,handler,{...options,signal:events.signal})
-  let overlay=null,enabled=false,disposed=false,timer=0,pending=0
+  let overlay=null,original=null,treated=null,sourceOpacity=null,enabled=false,disposed=false,timer=0,pending=0
   const message=value=>{$('report').textContent=value}
-  const split=()=>{if(overlay)overlay.style.clipPath='inset(0 0 0 '+$('split').value+'%)'}
+  const split=()=>{
+    if(!overlay||!original||!treated)return
+    const context=overlay.getContext('2d')
+    const edge=Math.round(overlay.width*Number($('split').value)/100)
+    context.clearRect(0,0,overlay.width,overlay.height)
+    context.drawImage(original,0,0)
+    // Replace the treated rectangle, including alpha, at a single integer
+    // boundary. Separate CSS clip paths can overlap on a fractional pixel.
+    if(edge<overlay.width)context.putImageData(treated,0,0,edge,0,overlay.width-edge,overlay.height)
+  }
   function removeOverlay(){
-    if(overlay){overlay.remove();overlay.width=overlay.height=0;overlay=null}
+    // Opacity keeps the real canvas in layout and hit testing. Restore its
+    // exact inline value and priority on every exit, even after a failed draw.
+    if(sourceOpacity){
+      const {value,priority}=sourceOpacity
+      if(value)source.style.setProperty('opacity',value,priority)
+      else source.style.removeProperty('opacity')
+      sourceOpacity=null
+    }
+    for(const canvas of [overlay,original])if(canvas){canvas.remove();canvas.width=canvas.height=0}
+    overlay=original=treated=null
     $('splitRow').hidden=true
   }
   function clearPending(){
@@ -82,30 +102,40 @@ export function mountSyntheticComparison(host,source){
     pending=requestAnimationFrame(()=>{
       pending=0
       if(!gate.current(id)||disposed||!enabled||document.hidden||!source.isConnected){$('run').disabled=false;return}
-      let out
+      let out,before
       try{
         if(source.width<1||source.height<1)throw Error('Wait for the viewport to finish loading.')
         // Keep the display-only work bounded even on very large monitors.
         const factor=Math.min(1,2048/Math.max(source.width,source.height),Math.sqrt(2e6/(source.width*source.height)))
-        out=document.createElement('canvas')
-        out.width=Math.max(1,Math.round(source.width*factor));out.height=Math.max(1,Math.round(source.height*factor))
+        out=document.createElement('canvas');before=document.createElement('canvas')
+        out.width=before.width=Math.max(1,Math.round(source.width*factor))
+        out.height=before.height=Math.max(1,Math.round(source.height*factor))
+        const beforeContext=before.getContext('2d')
+        if(!beforeContext)throw Error('Original display canvas is unavailable.')
+        beforeContext.drawImage(source,0,0,before.width,before.height)
         const context=out.getContext('2d',{willReadFrequently:true})
         if(!context)throw Error('Comparison canvas is unavailable.')
-        context.drawImage(source,0,0,out.width,out.height)
+        context.drawImage(before,0,0,out.width,out.height)
         const pixels=context.getImageData(0,0,out.width,out.height)
         pixels.data.set(syntheticPixels(pixels.data,Number($('strength').value)/100))
-        context.putImageData(pixels,0,0)
         if(!gate.current(id)||!enabled||disposed)return
         const rect=source.getBoundingClientRect(),box=host.getBoundingClientRect()
         out.dataset.syntheticFrame=''
         out.setAttribute('aria-label','Synthetic comparison result')
-        out.style.cssText='position:absolute;inset:auto;z-index:5;pointer-events:none;left:'+(rect.x-box.x)+'px;top:'+(rect.y-box.y)+'px;width:'+rect.width+'px;height:'+rect.height+'px;display:block'
-        host.append(out);overlay=out;split();$('splitRow').hidden=false
+        const displayStyle='position:absolute;inset:auto;z-index:5;pointer-events:none;left:'+(rect.x-box.x)+'px;top:'+(rect.y-box.y)+'px;width:'+rect.width+'px;height:'+rect.height+'px;display:block;opacity:'+getComputedStyle(source).opacity
+        out.style.cssText=displayStyle
+        overlay=out;original=before;treated=pixels;split()
+        // A single combined display canvas replaces the visible source, so
+        // translucent pixels are composited exactly once against the host.
+        sourceOpacity={value:source.style.getPropertyValue('opacity'),priority:source.style.getPropertyPriority('opacity')}
+        source.style.setProperty('opacity','0','important')
+        host.append(out);$('splitRow').hidden=false
         message('Comparison '+out.width+' × '+out.height+' · synthetic treatment')
       }catch(error){
         enabled=false;gate.close();removeOverlay();message(error.message||'Comparison unavailable.')
       }finally{
         if(out&&out!==overlay)out.width=out.height=0
+        if(before&&before!==original)before.width=before.height=0
         $('run').disabled=false
       }
     })
