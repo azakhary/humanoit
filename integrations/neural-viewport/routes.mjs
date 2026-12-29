@@ -12,12 +12,12 @@ for(const [file,expected] of Object.entries(pin)){
  if(sha(bytes)!==expected)throw Error('Reconcile the browser renderer module '+file)
  files.set('/nr/'+file,bytes)
 }
-export function createNeuralRoutes(modelFile){
- if(!modelFile)throw Error('Configure a local, authorized NR model file')
+export function createNeuralRoutes(modelFile,{synthetic=false}={}){
+ if(!modelFile&&!synthetic)throw Error('Configure a local, authorized NR model file')
  let weights,timer
  const nrRoute=(path,send,missing)=>{
  if(files.has(path))return send(200,path.endsWith('.js')?'text/javascript; charset=utf-8':'text/plain; charset=utf-8',files.get(path))
- if(path==='/nr/weights/manifest.json'||path.startsWith('/nr/weights/model/stages/')){
+ if(!synthetic&&(path==='/nr/weights/manifest.json'||path.startsWith('/nr/weights/model/stages/'))){
    try{
     weights??=loadWeights(modelFile)
     clearTimeout(timer)
@@ -30,10 +30,10 @@ export function createNeuralRoutes(modelFile){
  }
  return missing()
  }
- return {nrRoute,injectNR}
+ return {nrRoute,injectNR:memory=>injectNR(memory,synthetic)}
 }
-export function injectNR(memory){
+export function injectNR(memory,synthetic=false){
  const key='/editor.html',html=Buffer.from(memory.get(key)).toString()
  if(!html.includes('</body>'))throw Error('Unrecognized editor shell')
- memory.set(key,html.replace('</body>','<script type="module" src="/nr/view.js"></script></body>'))
+ memory.set(key,html.replace('</body>','<script type="module" src="/nr/view.js'+(synthetic?'?synthetic=1':'')+'"></script></body>'))
 }

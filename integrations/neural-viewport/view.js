@@ -1,3 +1,5 @@
+import {frameGate,syntheticFrame} from './frame-gate.js'
+const synthetic=new URL(import.meta.url).searchParams.has('synthetic')
 // Only the WebGL scene is sampled. No editor chrome or files enter the network.
 // Add the network's RGB residual at viewport resolution. Upscale both
 // low-resolution frames with identical filtering so the lean path keeps
@@ -36,15 +38,17 @@ function attach(){
  '<div class="row"><button id="run">Render NR</button><button id="reset">Original</button><button id="hide">Minimize</button></div><output aria-live="polite" id="report">Ready · each pass uses the local signed model</output></div>'+
  '<div id="compare" hidden>Original <input type="range" value="50" aria-label="Original and neural split" id="split" min="0" max="100"> NR</div><button id="start" aria-expanded="false"><b>◈</b> DLSS 5 NR</button>'
  const $=name=>doc.getElementById(name)
+ if(synthetic){$('start').textContent='Synthetic comparison';$('pop').querySelector('strong').textContent='Synthetic comparison';$('run').textContent='Compare';$('report').textContent='No model, weights or neural inference.'; $('style').disabled=true}
  let eviction
  function releaseLater(){clearTimeout(eviction);eviction=setTimeout(()=>{if(!running&&(!$('auto').checked||document.hidden))engine?.disposeNR?.()},document.hidden?800:30000)}
  const msg=v=>{$('report').textContent=String(v).slice(0,300)}
- let overlay=null,revision=0,running=false,frameCount=0,timer,engine,dirty=false,last=0,enabled=false
+ const gate=frameGate()
+ let overlay=null,running=false,frameCount=0,timer,engine,dirty=false,last=0,enabled=false
  const canvas=()=>view.querySelector('canvas:not([data-nr])')
  const split=()=>{if(overlay)overlay.style.clipPath='inset(0 0 0 '+$('split').value+'%)'}
  function hideImage(keepControl=false){overlay?.remove();overlay=null;$('compare').hidden=!keepControl;$('split').disabled=keepControl}
  function stop(){
-  enabled=false;revision++;hideImage();clearTimeout(eviction);clearTimeout(timer);timer=undefined;dirty=false
+  enabled=false;gate.close();hideImage();clearTimeout(eviction);clearTimeout(timer);timer=undefined;dirty=false
   if(!running)engine?.disposeNR?.()
   $('auto').checked=false;msg('Original viewport · model released')
  }
@@ -60,7 +64,7 @@ function attach(){
  const queue=(duration=360)=>{clearTimeout(timer);if(enabled&&$('auto').checked&&!document.hidden)timer=setTimeout(()=>{timer=undefined;draw()},duration)}
  // Never keep a stale result over a camera drag, a file change or a new pose.
  function invalidate(){
-  revision++;hideImage(frameCount>0);dirty=true
+  gate.invalidate();hideImage(frameCount>0);dirty=true
   queue()
  }
  view.addEventListener('pointerdown',e=>{if(!e.composedPath().includes(holder))invalidate()},true)
@@ -70,9 +74,11 @@ function attach(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(!doc.getElementById('pop').hidden||overlay)){stop();menu(false)}})
  window.addEventListener('resize',invalidate)
  window.addEventListener('pagehide',stop)
- document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseLater();else if($('auto').checked)queue(250)})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){gate.invalidate();hideImage(frameCount>0);releaseLater()}else if($('auto').checked)queue(250)})
  view.addEventListener('humanoit-frame',()=>{
-  if(!enabled||!$('auto').checked){if(overlay)hideImage(frameCount>0);return}
+  gate.invalidate()
+  if(overlay)hideImage(frameCount>0)
+  if(!enabled||!$('auto').checked)return
   dirty=true
   if(!running&&timer===undefined)queue(160)
  })
@@ -80,7 +86,7 @@ function attach(){
   if(running||!view.isConnected||document.hidden&&$('auto').checked)return
   const src=canvas()
   if(!src||src.width<50||src.height<50){msg('Wait for the project to finish loading');return}
-  clearTimeout(eviction);running=true;dirty=false;$('run').disabled=true;last=performance.now();const id=++revision
+  clearTimeout(eviction);running=true;dirty=false;$('run').disabled=true;last=performance.now();const id=gate.begin()
   try{
    const size=Number($('size').value),scale=Math.min(1,size/Math.min(src.width,src.height),size*1.82/Math.max(src.width,src.height))
    const f=document.createElement('canvas')
@@ -91,9 +97,10 @@ function attach(){
    original.fillStyle='#211d20';original.fillRect(0,0,native.width,native.height);original.drawImage(src,0,0)
    const px=f.getContext('2d',{alpha:false,willReadFrequently:true})
    px.fillStyle='#211d20';px.fillRect(0,0,f.width,f.height);px.imageSmoothingQuality='high';px.drawImage(native,0,0,f.width,f.height)
-   msg('Starting WebGPU…');engine??=await import('./engine.js')
-   const result=await engine.renderNR(f,{style:Number($('style').value),intensity:Number($('amount').value)/100,onProgress:t=>{if(id===revision)msg(t)}})
-   if(id!==revision||src!==canvas()||!enabled)return
+   msg(synthetic?'Starting synthetic comparison.':'Starting WebGPU.');if(!synthetic)engine??=await import('./engine.js')
+   if(!gate.current(id)||!enabled)return
+   const result=await (synthetic?syntheticFrame:engine.renderNR)(f,{style:Number($('style').value),intensity:Number($('amount').value)/100,onProgress:t=>{if(gate.current(id))msg(t)}})
+   if(!gate.current(id)||src!==canvas()||!enabled)return
    if(!result?.canvas||!result.canvas.width)throw Error('Missing processed frame')
    const out=$('detail').checked?resolveDetails(result.canvas,f,native):result.canvas,rect=src.getBoundingClientRect(),box=view.getBoundingClientRect()
    hideImage();overlay=out;$('split').disabled=false;out.dataset.nr='1';out.setAttribute('aria-label','Neural rendering comparison')
@@ -102,8 +109,8 @@ function attach(){
    const ms=Math.round(performance.now()-last)
    const details='Blocks '+result.blocks+' · Dispatches '+result.dispatches+' · Tensors '+result.tensors+' · Changed pixels '+result.changedPixels+' · '+(result.reused?'Warm':'Cold')+' · '+result.device+' · '+(out===native?'Native detail':'Direct')+' · '+Math.round(performance.now()-last)+' ms total'
    msg('Pass '+(++frameCount)+' · '+result.width+' × '+result.height+' · '+Math.round(result.ms??ms)+' ms · '+details)
-  }catch(err){$('auto').checked=false;hideImage();msg('NR stopped · '+err.message);engine?.disposeNR?.()}
-  finally{running=false;releaseLater();$('run').disabled=false;if(id!==revision&&!$('auto').checked)engine?.disposeNR?.();if(dirty)queue(175)}
+  }catch(err){if(!gate.current(id))return;$('auto').checked=false;hideImage();msg('NR stopped · '+err.message);engine?.disposeNR?.()}
+  finally{running=false;releaseLater();$('run').disabled=false;gate.finish(id,()=>engine?.disposeNR?.());if(!gate.current(id)&&enabled&&!$('auto').checked)engine?.disposeNR?.();if(dirty)queue(175)}
  }
 }
 hostReady.observe(document.documentElement,{childList:true,subtree:true});attach()

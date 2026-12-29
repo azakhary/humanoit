@@ -52,5 +52,6 @@
   "upstream/src/window/unrolled.js": "27b5f59605e72bc827fb568a285e2c7632a34e422b3df52aa6474b2fc61fdf63",
   "upstream/src/window/variants.js": "992d22ba7a9bb359878cadbb79227b6bc264ce4b0255c73a6fd9474e54706009",
   "upstream/src/window/vector-loads.js": "74579f8ce7e1717cc3393648ec9a44e13f1d65c41eb6767a29b775e408cbadee",
-  "view.js": "6201005650fc1598a21002215c630c466931694da2c2d0e4c08c81efefcc8650"
+  "view.js": "4676ecef501f8fcce715abce590831cdb8db77e798b26613ef4b7a9407385aab",
+  "frame-gate.js": "f4c1d227b5850d25624608b2f07aa30fcc5fb6dfdeb10d13c274ffe5e3fde51f"
 }

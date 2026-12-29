@@ -48,7 +48,8 @@ export async function localEditor(){
   if(!home)throw Error('Set HUMANOIT_HOME to the prepared private preview directory.')
   const {api}=await localModelOnly(home,true)
   const model=process.env.HUMANOIT_NR_MODEL||loadEnv('web',root,'HUMANOIT_NR_MODEL').HUMANOIT_NR_MODEL
-  const neural=model?(await import('../integrations/neural-viewport/routes.mjs')).createNeuralRoutes(resolve(model)):undefined
+  const synthetic=process.env.HUMANOIT_NR_SYNTHETIC==='1'
+  const neural=synthetic||model?(await import('../integrations/neural-viewport/routes.mjs')).createNeuralRoutes(model?resolve(model):null,{synthetic}):undefined
   return webServer({...api,library:localObjects(home),motion:promptedMotion(),neural})
 }
 

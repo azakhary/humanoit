@@ -4,6 +4,10 @@ This is a local-only experimental OpenDLSS-NR WebGPU viewport post-process, not 
 
 ![Live panel on Humanoit 1.4.0, showing a completed WebGPU pass and comparison slider](../../docs/images/neural-viewport-panel.png)
 
+## Independent synthetic comparison
+
+Set HUMANOIT_NR_SYNTHETIC=1 before starting the local editor to test the comparison UI without any model or weights. The deterministic pixel transform is explicitly labeled synthetic, not neural inference. Camera and pose render revisions invalidate pending results. The model path is not ready for upstream acceptance: applicable publisher authorization and Companion package setup are separate unresolved requirements.
+
 ## Run
 
 1. Complete Humanoit local setup as usual. Use a WebGPU-capable browser/GPU supporting shader-f16 and the required buffer/workgroup limits.

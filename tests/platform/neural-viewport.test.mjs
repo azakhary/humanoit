@@ -83,6 +83,43 @@ test('frame lifecycle keeps the split control while invalidating stale imagery',
   assert.match(panel,/id="auto" checked/)
   assert.match(panel,/enabled=false/)
   assert.match(panel,/hideImage\(frameCount>0\)/)
-  assert.match(panel,/if\(id!==revision\|\|src!==canvas\(\)\|\|!enabled\)return/)
+  assert.match(panel,/if\(!gate.current\(id\)\|\|src!==canvas\(\)\|\|!enabled\)return/)
   assert.match(stage,/if\(!studioOnly\)host.dispatchEvent\(new Event\('humanoit-frame'\)\)/)
+})
+
+test('synthetic frame results cannot publish once camera or pose changes',async()=>{
+ const {frameGate,syntheticPixels}=await import('../../integrations/neural-viewport/frame-gate.js')
+ const gate=frameGate(),frame=new Uint8ClampedArray([10,20,30,255])
+ let complete
+ const id=gate.begin(),pending=new Promise(r=>complete=r)
+ const result=pending.then(()=>gate.current(id)?syntheticPixels(frame):null)
+ gate.invalidate()
+ complete()
+ assert.equal(await result,null)
+ const next=gate.begin()
+ assert.equal(gate.current(next),true)
+ assert.notDeepEqual(syntheticPixels(frame),frame)
+ assert.deepEqual(frame,new Uint8ClampedArray([10,20,30,255]))
+ gate.invalidate()
+ assert.equal(gate.current(next),false)
+})
+test('synthetic mode exposes no weight routes',()=>{
+ const adapter=createNeuralRoutes(null,{synthetic:true})
+ const memory=new Map([['/editor.html','<body>editor</body>']])
+ adapter.injectNR(memory)
+ assert.match(memory.get('/editor.html'),/synthetic=1/)
+ assert.equal(adapter.nrRoute('/nr/weights/manifest.json',(status)=>status,()=>404),404)
+})
+
+test('closing during pending work rejects the result and releases resources exactly once',async()=>{
+ const {frameGate}=await import('../../integrations/neural-viewport/frame-gate.js')
+ const gate=frameGate()
+ let done,release=0,presented=0
+ const id=gate.begin(),pass=new Promise(r=>done=r).then(()=>{if(gate.current(id))presented++}).finally(()=>gate.finish(id,()=>release++))
+ gate.close();done();await pass
+ assert.equal(presented,0);assert.equal(release,1)
+ const first=gate.begin(),latest=gate.begin()
+ assert.equal(gate.current(first),false);assert.equal(gate.current(latest),true)
+ gate.finish(first,()=>release++)
+ assert.equal(release,1)
 })
