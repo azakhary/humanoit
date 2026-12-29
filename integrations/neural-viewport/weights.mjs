@@ -113,7 +113,7 @@ const PIN='2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f'
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 function readLocal(modelFile){
  const dll=readFileSync(modelFile)
- if(dll.length!==266424944 || sha(dll)!==PIN)throw Error('Expected the pinned signed NVIDIA NR resource. Local bytes do not match.')
+ if(dll.length!==266424944 || sha(dll)!==PIN)throw Error('Expected the pinned NVIDIA NR resource. Local bytes do not match.')
  const resource=weightResource(dll)
  const records=parseWeights(resource)
  return {resource,records}

@@ -15,7 +15,7 @@ Set HUMANOIT_NR_SYNTHETIC=1 before starting the local editor to test the compari
 3. Run `npm run dev` or `npm run preview:web` on a supported **loopback** port. Open the editor, select **DLSS 5 NR**, and choose **Render NR**; follow-viewport is selected by default but does not start computation until requested.
 4. Adjust Original/NR split, size, strength, detail preservation, or treatment. Use Original to stop and release model resources. Zoom or orbit with follow enabled; the previous output is invalidated and the comparison becomes available when the new frame completes. GPU limitations and missing model files are reported, leaving the ordinary renderer available.
 
-The integration only serves hash-pinned code and the verified local model through same-origin, no-store routes. It is disabled by default and is not enabled or included in normal hosted deployments. Do not share the model directory or publish converted weights.
+The historic model route checks a locally pinned DLL hash, not a publisher signature or authorization. The screenshot above is evidence from the original pre-follow-up head, not a new GPU or publisher-authorization test. The integration only serves hash-pinned code and the hash-matched local model through same-origin, no-store routes. It is disabled by default and is not enabled or included in normal hosted deployments. Do not share the model directory or publish converted weights.
 
 ## Credits
 

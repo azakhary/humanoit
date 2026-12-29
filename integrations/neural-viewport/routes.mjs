@@ -26,7 +26,7 @@ export function createNeuralRoutes(modelFile,{synthetic=false}={}){
     const b=weights.stages.get(path.slice('/nr/weights/model/'.length))
     if(!b)return missing()
     return send(200,'application/octet-stream',b)
-   }catch{return send(503,'application/json','{"error":"The signed local NR model did not verify."}')}
+   }catch{return send(503,'application/json','{"error":"The pinned local NR model did not verify."}')}
  }
  return missing()
  }
