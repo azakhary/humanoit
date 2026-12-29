@@ -144,7 +144,7 @@ function param(ctx,c){
       ['preset','prior','sourceRaw','targets','layers','blend'].every(key=>JSON.stringify(s[key])===JSON.stringify(base[key]))
     s.solved=same?base.solved?.slice()??null:null
   },'commit',{range:true})
-  const pin=epic&&!c.diagnostic?tool('Pin','Pin '+c.label,()=>pinSet(ctx,[k],!locked()),'pin'):null
+  const pin=c.pinnable&&!c.diagnostic?tool('Pin','Pin '+c.label,()=>pinSet(ctx,[k],!locked()),'pin'):null
   const value=()=>ctx.model.values[k]
   const measured=()=>(ctx.model.creatorValues||ctx.model.values)[k]
   const title=()=>{
@@ -201,7 +201,7 @@ function sizeControl(ctx){
   const control=slider(ctx,globalSize,read,set,{saved:globalScale,ends:ctx.showEnds})
   const height=info('')
   ctx.watch(()=>{
-    const raw=fittedHeight(ctx.model),unit=ctx.units
+    const raw=fittedHeight(ctx.body,ctx.model),unit=ctx.units
     const format=v=>round(v*unitFactor[unit],2)+' '+unit
     const scale=read()
     const original=scale===1?'':' ('+format(raw)+' before scaling)'
@@ -257,8 +257,8 @@ export function bodyParams(ctx){
       div('pad',button('Fit parametric body',()=>ctx.convertFixed(),'UserRound','secondary fill')))
   }
   for(const [group,controls] of Object.entries(groupBy(ctx.body.controls))){
-    const ids=controls.filter(c=>!c.diagnostic).map(c=>c.id)
-    const pin=epic&&ids.length&&!ctx.fixed?tool('Pin','Pin '+group+' group',e=>{
+    const ids=controls.filter(c=>c.pinnable&&!c.diagnostic).map(c=>c.id)
+    const pin=ids.length&&!ctx.fixed?tool('Pin','Pin '+group+' group',e=>{
       e.preventDefault();e.stopPropagation()
       pinSet(ctx,ids,!ids.every(k=>pinned(ctx.s,k)))
     },'pin group-pin'):null

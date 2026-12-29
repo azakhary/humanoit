@@ -106,6 +106,12 @@ The tab generates a five-minute random code in memory. Copying starts connection
 
 [Shared schemas](../src/automation/protocol.js) define the allowed commands. The [editor dispatcher](../src/automation/editor.js) enforces the session scope, refuses control during dialogs or an active edit, and uses the same panel and undo operations as the UI. The bridge permits one request at a time and drops the connection on an uncertain timeout. It never retries an edit. `HUMANOIT_MCP_DEBUG=1` prints tool names only to stderr. The local client and its process still need to be trusted with the user's OS privileges.
 
+Before designing hair, call `humanoit_inspect`. Even a proposal needs `access: "control"` and `files: true`. The artist can enable **Allow editor control** and **Allow project files** in AI assistant settings. Inspect again after a permission or folder change. Viewport captures require separate approval.
+
+If an embedded browser has no folder picker, [serve a dedicated Projects folder from Companion](companion.md#serve-a-projects-folder). Look for `projects.source` set to `companion` and `projects.writable` set to `true` before saving. A writable folder alone does not grant MCP file access.
+
+For Anime, **Export → Viewport image** captures the illustrated preview. GLB uses the native head. To check its shape before exporting, turn off **Anime face rig** in the viewport settings.
+
 | Tool | Scope |
 | --- | --- |
 | humanoit_pair | Bind one enabled tab |
