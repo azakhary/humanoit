@@ -82,6 +82,16 @@ if(process.env.SYNTHETIC_COMPARISON_BROWSER==='1')test('browser comparison follo
   await page.locator('[data-synthetic-frame]').waitFor()
   assert.deepEqual(await page.evaluate(()=>pixel(frame(),63)),[41,44,50,255])
 
+  // Escape must also stop a minimized comparison between settled frames.
+  await page.evaluate(()=>{
+    control('hide').click();comparison.invalidate()
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))
+  })
+  await page.waitForTimeout(220)
+  assert.equal(await page.locator('[data-synthetic-frame]').count(),0)
+  assert.equal(await page.evaluate(()=>control('follow').checked),false)
+  await page.evaluate(()=>control('open').click())
+
   // Manual pass invalidated before its animation-frame callback cannot publish.
   await page.evaluate(()=>{
     control('follow').checked=false;control('follow').dispatchEvent(new Event('change'))

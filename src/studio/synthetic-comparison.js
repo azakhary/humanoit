@@ -151,7 +151,7 @@ export function mountSyntheticComparison(host,source){
   listen(host,'wheel',event=>{if(!event.composedPath().includes(holder))invalidate()},{passive:true,capture:true})
   listen(document,'input',event=>{if(!event.composedPath().includes(holder))invalidate()},{capture:true})
   listen(document,'click',event=>{if(!event.composedPath().includes(holder)&&!host.contains(event.target))invalidate()},{capture:true})
-  listen(document,'keydown',event=>{if(event.key==='Escape'&&(!$('panel').hidden||overlay)){stop();menu(false)}})
+  listen(document,'keydown',event=>{if(event.key==='Escape'&&(!$('panel').hidden||enabled)){stop();menu(false)}})
   listen(window,'resize',invalidate)
   listen(window,'pagehide',stop)
   listen(document,'visibilitychange',()=>{if(document.hidden)invalidate();else queue()})
