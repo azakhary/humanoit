@@ -54,7 +54,8 @@ import {rememberTabWorkspace,tabSavedProject,workspaceFileTarget} from './worksp
 import {bindDialogs} from './dialogs.js'
 import {h,span,button,$,readFile,slug} from './ui.js'
 import {preference} from './preferences.js'
-import {capture,thumbnail} from './photo.js'
+import {capture,projectThumbnail} from './photo.js'
+import {steps,startupProgress,projectSteps,saveSteps,stepText,paintStep} from './loading-steps.js'
 import {workshop} from '../accessories/workshop.js'
 import {freeze,sameValue} from './snapshots.js'
 
@@ -62,6 +63,17 @@ const clone=structuredClone
 let frozen
 const query=new URLSearchParams(location.search)
 let safeGraphics=query.get('graphics')==='safe'
+const skinLabels=['Compiling skin materials…','Compiling hand skin…','Compiling foot skin…','Compiling hand and foot skin…']
+function onSkinProgress(details,current,total){
+  const {skinStatus}=ctx.dom
+  const label=current===2?'Applying skin materials…':skinLabels[details]
+  ctx.skinLabel=label
+  skinStatus.hidden=!label
+  skinStatus.textContent=label?stepText(current,total,label):''
+  // Loading a project or saving its thumbnail owns the foreground counter.
+  const step=ctx.progress?.current
+  if(step==='render'||step==='snapshot'||step==='preview')ctx.progress(step,label)
+}
 function onGraphics(state){
   safeGraphics=true
   const viewport=ctx.dom.host.parentElement
@@ -120,7 +132,7 @@ const ctx={
     return ctx.files.remember()
   },
   async recoverDraft(){
-    return ctx.task('Opening prior draft…',async()=>{
+    return ctx.task(projectSteps('Opening prior draft…'),async()=>{
       const draft=legacyDraft()
       delete draft.resetPoint
       const state=normalizeProject(draft,(await engineFor(savedEngine(draft))).library)
@@ -140,14 +152,22 @@ const ctx={
   async task(label,fn,assistantSignal){
     if(ctx.loading)return
     ctx.loading=true
-    const {busy,root}=ctx.dom
-    const wasInert=root.inert
-    busy.textContent=label;busy.hidden=false;root.inert=true
-    try{return await fn()}catch(e){
+    const {root}=ctx.dom
+    const staged=typeof label!=='string'
+    const busy=staged&&$('dialog[open] > .pg-project-progress')||ctx.dom.busy
+    const wasInert=root.inert,previous=ctx.progress
+    ctx.progress=staged?steps(busy,label):null
+    if(!staged)busy.textContent=stepText(1,1,label)
+    busy.classList.toggle('staged',staged)
+    busy.hidden=false;root.inert=true
+    try{
+      if(staged)await paintStep()
+      return await fn()
+    }catch(e){
       ctx.error(e)
       if(assistantSignal&&e instanceof UnsupportedEngine)throw e
     }
-    finally{root.inert=wasInert;ctx.loading=false;busy.hidden=true}
+    finally{root.inert=wasInert;ctx.loading=false;busy.hidden=true;ctx.progress=previous}
   },
   draw(fit=false,follow=false,ranges=false,bodyEditing=false,blendPreview){
     const pose=ctx.previewDentalPose()
@@ -315,6 +335,8 @@ const ctx={
     ctx.error(err)
   },
   async setup(state,{fit=true,restore=false,id,origin,tab,sub,keep=false,newProject=false,fresh=false,assistantSignal}={}){
+    const progress=ctx.progress
+    if(progress)await progress('identity')
     ctx.supports?.clear()
     ctx.bodyPreview=null;ctx.measurements.cancel()
     ctx.footLift.cancel(false)
@@ -359,11 +381,12 @@ const ctx={
       startPrecision(ctx,params.get('precision'))
       params.delete('precision')
     }
+    if(progress)await progress('viewport')
     if(changeEngine){
       ctx.joint=ctx.boneEnd=null
       ctx.eyes.set('off')
       ctx.view?.dispose();ctx.guides?.dispose();ctx.stage?.dispose()
-      ctx.stage=await createStage(ctx.dom.host,ctx.runtime.root,{panOnDrag:true,safeGraphics,onGraphics,
+      ctx.stage=await createStage(ctx.dom.host,ctx.runtime.root,{panOnDrag:true,asyncSkin:true,safeGraphics,onGraphics,onSkinProgress,
         syntheticComparison:new URL(location.href).searchParams.get('syntheticComparison')==='1',
         onReflectionStatus:status=>{
           const badge=ctx.dom.reflections,text=reflectionStatusLabel(status)
@@ -385,6 +408,7 @@ const ctx={
     ctx.stage.setOptics(state.camera)
     ctx.stage.setProjection(!!state.camera?.ortho)
     if(!keep&&!restore||tab&&tab!=='Style'||sub&&sub!=='Textures')ctx.leaveTextureInspection(true)
+    if(progress)await progress('materials')
     await ctx.restoreAssets()
     ctx.origin=origin??resetPoint(state,ctx.saved.find(row=>row.id===id))
     if(importedCopy)ctx.origin.migration={}
@@ -406,8 +430,12 @@ const ctx={
       else ctx.side=viewpoint.side
     }
     ctx.guides.hover(null,false)
+    if(progress)await progress('render')
     ctx.draw(fit||changeEngine,false,true)
     await ctx.workshop.ready()
+    // A late material update can replace the job submitted by the first draw.
+    while(ctx.stage.skinReady)await ctx.stage.skinReady
+    if(progress)await progress('finish')
     if(isLab(ctx.tab))ctx.dynamics.enter()
     ctx.dom.tabsUI();ctx.dom.library();ctx.panel(keep||restore);ctx.repaint()
     if(viewpoint){
@@ -470,7 +498,7 @@ const ctx={
   async loadCard(id,saved){
     if(saved)return ctx.files.open({id,name:saved.state.name})
     if(isRigged(ctx.s))return ctx.notify(lockMessage)
-    return ctx.task('Opening '+labelOf(id)+'…',async()=>{
+    return ctx.task(projectSteps(['Opening project…',labelOf(id)]),async()=>{
       const s=await openPreset(id,ctx.s.engine,ctx.library,{previous:ctx.s,onWarning:message=>ctx.notify(message,true)})
       if(hasClothing(ctx.s))s.look.clothing=ctx.s.look.clothing
       // Keep the editor's range options without revealing the preset's fit tapes.
@@ -487,7 +515,7 @@ const ctx={
   },
   save(asNew=false){
     if(ctx.hairPreview)return ctx.notify('Apply or leave the hairstyle preview before saving the project.')
-    return ctx.task('Saving locally…',async()=>{
+    return ctx.task(saveSteps(),async()=>{
       const scope=ctx.s.hairHistoryId
       const id=asNew?undefined:ctx.saveId
       // An imported project can open detached from an existing saved project.
@@ -496,7 +524,8 @@ const ctx={
       // Only settled drapes have rest snapshots. Keep the cache for hidden
       // garments too, before the temporary publication layers replace them.
       const cloth=ctx.clothing.previewSnapshot()
-      const thumb=await ctx.motion.still(()=>thumbnail(ctx))
+      const thumb=await projectThumbnail(ctx)
+      await ctx.progress('save')
       const edited=ctx.files.dirty()
       const savedId=await saveProject(snapshot,thumb,id,fork,cloth)
       if(!id||edited)work(id?'saved':edited?'createdEdited':'created','',savedId)
@@ -546,10 +575,14 @@ const ctx={
     const state=other??ctx.snapshot(true)
     if(!await confirmHairExport(state.look?.groom,undefined,state.attachments?.groom?.id).catch(e=>{ctx.error(e);return false}))return false
     const notice=characterNotice(ctx.runtime.root,state,'project')
-    return ctx.task('Packing project…',async()=>downloadOutput(other?null:ctx,'project',await bundle(state),projectFilename(state),'application/zip',{covered:!!notice,kind:notice}))
+    return ctx.task({pack:'Packing project…',save:'Saving file…'},async()=>{
+      const bytes=await bundle(state)
+      await ctx.progress('save')
+      return downloadOutput(other?null:ctx,'project',bytes,projectFilename(state),'application/zip',{covered:!!notice,kind:notice})
+    })
   },
   async importDocument(file){
-    return ctx.task('Importing '+file.name+'…',async()=>{
+    return ctx.task(projectSteps(['Importing project…',file.name]),async()=>{
       const bytes=new Uint8Array(await file.arrayBuffer())
       const kind=stateType(bytes)
       if(kind){
@@ -888,12 +921,7 @@ export async function start(choice,previousEntry=history.state){
   const restoreWizard=!choice&&!query.size&&history.state?.wizardOpen
   const recover=!choice&&!requestedFile&&!query.has('preset')&&!query.has('engine')&&!query.has('source')&&history.state?.assistantRecovery
   const loading=$('#loading')
-  const progress=$('progress',loading)
-  const hint=$('[role="status"]',loading)
-  function advance(value,message){
-    progress.value=value
-    if(hint.textContent!==message)hint.textContent=message
-  }
+  const advance=ctx.progress=startupProgress(loading)
   try{
     ctx.saved=await listProjects().catch(()=>[])
     const workspace=choice||(requestedFile?{file:requestedFile}:previousWorkspace())
@@ -905,9 +933,8 @@ export async function start(choice,previousEntry=history.state){
     const key=params.get('source')==='creator'?'neutral':params.get('preset')||choice?.preset||preview?.key
     const asked=params.get('engine')||choice?.engine||preview?.engine||(!key&&(workspace?.engine||prev?.engine))
     const engine=knownEngine({engine:asked})??'epic'
-    // Engine progress ends before the project, materials and viewport are ready.
-    const data=await engineFor(engine,f=>advance(Math.round(5+70*f),f>.59?'Preparing face and rig…':'Reading body model…'))
-    advance(80,'Opening project…')
+    const data=await engineFor(engine,undefined,()=>advance('rig',engine==='epic'?undefined:'Preparing body sources…'))
+    await advance('open')
     const restoreWorkspace=!key&&!params.has('engine')
     let draft=restoreWorkspace&&workspace?.draft?workspace:null
     let warning,presetWarning
@@ -1000,7 +1027,6 @@ export async function start(choice,previousEntry=history.state){
     }
     params.delete('expression');params.delete('wm')
     ctx.s=state
-    advance(85,'Preparing viewport…')
     // Keep the loader mounted outside the shell while it replaces the preview.
     document.body.append(loading)
     ctx.newHuman=()=>import('../wizard/Wizard.jsx').then(({showWizard})=>showWizard(ctx))
@@ -1042,7 +1068,6 @@ export async function start(choice,previousEntry=history.state){
     }
     if(footStudy&&!warning)ctx.origin.study='footsie'
     if(portraitStudy&&!warning)ctx.origin.study='face-fidelity'
-    advance(95,'Finishing setup…')
     if(params.has('view'))ctx.view.orient(params.get('view'),false)
     const compare=params.get('compare')
     if(compare&&ctx.presetChoices().some(a=>a[0]===compare))await ctx.compare(compare)
@@ -1118,5 +1143,5 @@ export async function start(choice,previousEntry=history.state){
   }catch(err){
     console.error(err)
     loading.replaceChildren(h('h2','','The studio could not open'),span('',err.message),button('Retry',()=>location.reload(),'RefreshCw','primary'))
-  }
+  }finally{ctx.progress=null}
 }

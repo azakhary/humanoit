@@ -1,6 +1,7 @@
 import {editorName} from '../../app/nixie/brand.js'
 import {attr,button,div,h,icon,span} from '../../app/ui.js'
 import {editorFrame,sections} from '../../app/frame.js'
+import {startupProgress} from '../../app/loading-steps.js'
 import {bodyGroups} from '../../epic/ranges.js'
 import '../../app/editor.css'
 import '../../app/companion-access.css'
@@ -27,7 +28,10 @@ function showFrame(entry){
   retry.hidden=true
   loading.append(retry)
   return {
-    status(text){message.textContent=text},
+    status(text){
+      if(entry==='editor')startupProgress(loading,text)
+      else message.textContent=text
+    },
     wait(text,label){
       retry.lastElementChild.textContent=label
       message.textContent=text

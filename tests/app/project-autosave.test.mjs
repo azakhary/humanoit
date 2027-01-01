@@ -18,7 +18,7 @@ const result=await build({
       storage:'export let bundle=(...args)=>globalThis.pack(...args),forkProjectHistory=()=>{},readProject,needsPrivateCopy,listProjects,rememberSavedProject,normalizeProject,saveOutfit=(...args)=>globalThis.saveTestOutfit(...args)',
       runtime:'export let engineFor,openPreset',
       reset:'export let resetPoint',
-      photo:'export const thumbnail=()=>"thumb"',
+      photo:'export const projectThumbnail=async()=>"thumb"',
       export:'export let exportAsset'
     }
     build.onResolve({filter:/\.js$/},({path})=>{

@@ -10,7 +10,7 @@
   gap:14px;align-items:center;justify-content:center;text-align:center;padding:24px;
   background:var(--pg-app);color:var(--pg-text-2)
 }
-#loading [role=status]{max-width:36ch;line-height:1.55}
+#loading [role=status]{max-width:44ch;line-height:1.55;font-variant-numeric:tabular-nums;text-wrap:balance}
 #loading .primary{min-height:32px}
 #loading progress{accent-color:var(--pg-accent);height:4px;width:min(220px,80%);border:none;border-radius:4px;overflow:hidden}
 #loading progress::-webkit-progress-value{background:var(--pg-accent);transition:width .22s}

@@ -5,6 +5,8 @@ import {createSurface,studioLook} from '../studio/fabric.js'
 import {makeLight} from '../studio/rig-light.js'
 import {createToeRefinement} from '../extremities/toe-refinement.js'
 import {contactSurface} from '../studio/contact-surface.js'
+import {setSkinDetails} from '../studio/skin-programs.js'
+import {stepText,paintStep} from './loading-steps.js'
 
 const width=224,height=168
 const cache=new Map()
@@ -63,12 +65,14 @@ async function makeStudio(body){
     for(let j=0;j<height;j++)image.data.set(pixels.subarray(j*row,(j+1)*row),(height-1-j)*row)
     return image
   }
-  function draw(renderer,identity,side,recipe){
+  const warmed=new Set()
+  async function draw(stage,identity,side,recipe,current,status){
     const {digits,look}=recipe.apply({digits:{left:{},right:{}},look:{...studioLook}},identity,side,{pose:true})
     const rest=limbs.sculpt(neutral,digits)
     const posed=pose(rest,'a',{clearance:false,angles:limbs.angles(digits,null,'a')})
     const m=limbs.finish(posed,digits,{rest})
     const settings=look[recipe.part+'Detail']
+    setSkinDetails(surface.material,look.footDetail,look.handDetail)
     const detail=settings&&recipe.detail({body,mesh,rest:rest.positions,settings,digits})
     try{
       detail?.update({positions:m.positions,digits,time:0,pressure:m.footPressure})
@@ -95,7 +99,20 @@ async function makeStudio(body){
       geometry.computeBoundingBox()
       geometry.computeBoundingSphere()
       if(patch)mesh.geometry=contact.update(geometry,patch)
-      return capture(renderer,recipe.frame(body,m.positions,side,mesh,light))
+      const camera=recipe.frame(body,m.positions,side,mesh,light)
+      const variant=settings?recipe.part:'plain'
+      // Do not hold the live renderer's target or shadow state across an
+      // await. A different panel or character may be active by completion.
+      if(stage.primeDigitCard&&!stage.safeGraphics&&!warmed.has(variant)){
+        status.textContent=stepText(1,2,'Preparing the preview…')
+        await stage.primeDigitCard(mesh,camera,scene)
+        if(!current()||stage.safeGraphics||stage.renderer.getContext().isContextLost())return
+        warmed.add(variant)
+      }
+      status.textContent=stepText(2,2,'Rendering preview…')
+      await paintStep()
+      if(!current()||stage.renderer.getContext().isContextLost())return
+      return capture(stage.renderer,camera)
     }finally{
       detail?.dispose()
       mesh.geometry=geometry
@@ -123,7 +140,7 @@ function schedule(){
   idle(async()=>{
     const first=visible.entries().next().value
     if(!first){running=false;return}
-    const [canvas,{ctx,identity,side,key,observer,recipe}]=first
+    const [canvas,{ctx,identity,side,key,observer,recipe,status}]=first
     observer.disconnect()
     visible.delete(canvas)
     clearTimeout(release)
@@ -137,14 +154,18 @@ function schedule(){
           studio=null
           studio=await makeStudio(body)
         }
-        if(!canvas.isConnected||stage!==ctx.stage||body!==ctx.body)return
-        cache.set(key,studio.draw(stage.renderer,identity,side,recipe))
+        const current=()=>canvas.isConnected&&stage===ctx.stage&&body===ctx.body
+        if(!current())return
+        const image=await studio.draw(stage,identity,side,recipe,current,status)
+        if(!image)return
+        cache.set(key,image)
         if(cache.size>32)cache.delete(cache.keys().next().value)
       }
       canvas.getContext('2d').putImageData(cache.get(key),0,0)
     }catch(error){
       canvas.replaceWith(Object.assign(document.createElement('span'),{textContent:'Preview unavailable',title:error.message}))
     }finally{
+      status.remove()
       running=false
       if(visible.size)schedule()
       release=setTimeout(()=>{studio?.dispose();studio=null},3000)
@@ -159,13 +180,18 @@ export function digitThumbnail(ctx,item,recipe){
   const key=JSON.stringify([recipe.part,side,identity[side]])
   if(cache.has(key))canvas.getContext('2d').putImageData(cache.get(key),0,0)
   else{
+    const status=document.createElement('span')
+    status.className='digit-preview-status'
+    status.textContent=stepText(1,2,'Waiting for preview…')
     const observer=new IntersectionObserver(([entry])=>{
       if(!entry.isIntersecting){
         visible.delete(canvas)
+        status.remove()
         if(!canvas.isConnected)observer.disconnect()
         return
       }
-      visible.set(canvas,{ctx,identity,side,key,observer,recipe})
+      canvas.after(status)
+      visible.set(canvas,{ctx,identity,side,key,observer,recipe,status})
       schedule()
     })
     observer.observe(canvas)

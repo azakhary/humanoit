@@ -4,7 +4,8 @@ import {bundle,readProject,needsPrivateCopy,listProjects,rememberSavedProject,no
 import {savedEngine} from './studio-presets.js'
 import {engineFor,openPreset} from './runtime.js'
 import {resetPoint} from './reset.js'
-import {thumbnail} from './photo.js'
+import {projectThumbnail} from './photo.js'
+import {projectSteps,saveSteps} from './loading-steps.js'
 import {projectStore,recordVisit} from './project-catalog.js'
 import {projectAutosave} from './project-autosave.js'
 import {assistantRecovery} from './assistant-recovery.js'
@@ -105,7 +106,7 @@ export function projectWorkspace(ctx){
     // The inert editor and modal protect the snapshot through the disk write.
     const folder=projectStore.folder,origin=ctx.origin
     let error
-    const ok=await ctx.task('Saving project…',async()=>{
+    const ok=await ctx.task(saveSteps(true),async()=>{
       try{
         const edited=dirty()
         if(!checkpoint)autosave.cancel()
@@ -115,8 +116,10 @@ export function projectWorkspace(ctx){
         const copying=original&&!version&&(ctx.origin.file||ctx.saveId||ctx.saved.some(row=>row.state.hairHistoryId===original))
         if(copying)snapshot.hairHistoryId=crypto.randomUUID()
         if(name)snapshot.name=name
-        const thumb=await ctx.motion.still(()=>thumbnail(ctx))
+        const thumb=await projectThumbnail(ctx)
+        await ctx.progress?.('pack')
         const bytes=await bundle(snapshot,thumb)
+        await ctx.progress?.('save')
         signal?.throwIfAborted()
         if(ctx.origin!==origin||folderId!==projectStore.id)throw Error('Project changed during save.')
         const saved=await projectStore.save(file,bytes,version,folderId,signal)
@@ -287,14 +290,14 @@ export function projectWorkspace(ctx){
   function switchTo(session,assistantSignal){
     if(session===active)return true
     if(!sessions.includes(session))return false
-    return ctx.task('Switching project…',()=>switchSession(session,false,assistantSignal),assistantSignal)
+    return ctx.task(projectSteps('Switching project…'),()=>switchSession(session,false,assistantSignal),assistantSignal)
   }
   function open(row,assistantSignal){
     const {fresh,file,id,preset,external,community,folderId=projectStore.id}=row
     const match=projects().find(p=>file&&p.file===file&&p.folderId===folderId||id&&p.id===id)
     if(match)return switchTo(match.session,assistantSignal)
     if(external)return ctx.importAny(external)
-    return ctx.task(fresh?'Creating project…':'Opening '+(file||row.name)+'…',async()=>{
+    return ctx.task(projectSteps(fresh?'Creating project…':['Opening project…',file||row.name]),async()=>{
       if(file){
         const parked=await readWorkspaceProject(file,(await engineFor('epic')).library,folderId)
         return switchSession({parked},false,assistantSignal)
@@ -345,7 +348,7 @@ export function projectWorkspace(ctx){
     if(!await guard())return
     const index=sessions.indexOf(active)
     const neighbor=sessions[index+1]||sessions[index-1]
-    if(neighbor)return ctx.task('Closing project…',()=>switchSession(neighbor,true))
+    if(neighbor)return ctx.task(projectSteps('Closing project…'),()=>switchSession(neighbor,true))
     ctx.motion.stop()
     recovery.discard(ctx.origin)
     select({closed:true})

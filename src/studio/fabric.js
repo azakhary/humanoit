@@ -160,10 +160,14 @@ SurfaceInfo surfaceAt(float facing,float nasal) {
  lipstickFinish(tissue,paint,p);
  paint.specular+=(mapped.specular.x-.5)*mapped.specular.y*(1.-paint.coverage);
  materialInstance(tissue,paint);
- float footRecess;
+ float footRecess=0.;
+ #ifndef SKIP_FOOT_DETAIL
  footSkin(tissue,p,paint.specular,footRecess);
+ #endif
  vec2 calf=calfSkin(tissue,p);
+ #ifndef SKIP_HAND_DETAIL
  handSkin(tissue,p);
+ #endif
  if(shinDefinition>0.)tissue.relief.slope+=shinSlope(p);
  // The face map here carries no cheek pigment. Carry a warm tissue
  // colour into the separate albedo, with its own ambient visibility.

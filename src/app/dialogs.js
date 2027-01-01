@@ -1,5 +1,6 @@
 import {downloadOutput} from './download.js'
 import {assetTerms} from './asset-terms.js'
+import {exportSteps,projectSteps} from './loading-steps.js'
 import {showAbout} from './about.js'
 import {settingsDialog} from './settings/dialog.js'
 import {legacyDraft,assemblyIncludesProject,projectTypes} from './storage.js'
@@ -175,7 +176,7 @@ export function bindDialogs(ctx){
     const {main,close}=modal('Choose a body engine')
     for(const [key,name] of Object.entries(engines))main.append(action(name,key==='epic'?'MetaHuman body, face, rig and wardrobe':'Momentum parametric body and pose preview',key==='epic'?'UserRound':'PersonStanding',async()=>{
       close()
-      if(key!==ctx.s.engine)ctx.task('Preparing model…',()=>ctx.replace(stateFor(undefined,key),{newProject:true,tab:'Body',sub:'Params'}))
+      if(key!==ctx.s.engine)ctx.task(projectSteps('Preparing model…'),()=>ctx.replace(stateFor(undefined,key),{newProject:true,tab:'Body',sub:'Params'}))
     }))
     main.append(info('Changing engines opens a new project. Select this project’s tab to return.'))
   }
@@ -241,7 +242,7 @@ export function bindDialogs(ctx){
       main.append(row)
     }
     let textures='embedded',hair='',cards=''
-    const send=(kind,options)=>()=>ctx.task('Preparing export…',async()=>{
+    const send=(kind,options)=>()=>ctx.task(exportSteps(kind),async()=>{
       const {exportAsset}=await import('./export.js')
       await exportAsset(ctx,kind,undefined,{textures:textures!=='none',hair:hair||undefined,cards:cards||undefined,...options})
     })

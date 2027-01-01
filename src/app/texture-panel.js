@@ -1,4 +1,5 @@
 import {channels,tiles,textureSlots,bitmap} from '../studio/overrides.js'
+import {exportSteps} from './loading-steps.js'
 import {faceChromaSlot,faceChromaControl,validateFaceChromaPNG} from '../skin/face-chroma.js'
 import {chestKeys,fabricKeys} from '../skin/texture-layers.js'
 import {saveAsset} from './storage.js'
@@ -93,7 +94,7 @@ export function texturePanel(ctx){
       span('line-label','Chest · 1001'),...fabricKeys.slice(0,2).map(k=>field(ctx,'ChestUnderwear',k))
     ])
   )
-  box.append(div('pad stack',button('Export material maps',()=>ctx.task('Baking textures…',async()=>{
+  box.append(div('pad stack',button('Export material maps',()=>ctx.task(exportSteps('maps'),async()=>{
     const {exportAsset}=await import('./export.js')
     await exportAsset(ctx,'maps')
   }),'Download','secondary fill'),info('The export includes the integrated outfit and uses OpenGL normals. Maps remain editable in the project.')))

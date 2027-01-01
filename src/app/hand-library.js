@@ -5,6 +5,7 @@ import {deleteHands,listHands,renameHands,saveHands} from '../platform/hand-libr
 import {communityHands} from './community.js'
 import {digitLibrary} from './digit-library.js'
 import {handThumbnail} from './hand-thumbnail.js'
+import {projectSteps} from './loading-steps.js'
 import {stateFor} from './runtime.js'
 import {button} from './ui.js'
 
@@ -15,7 +16,7 @@ export function handLibrary(ctx){
   })
   // The web editor holds the character pack in one browser tab. Park the
   // current project with its undo stack and reuse the same live workspace.
-  const open=()=>ctx.task('Opening crossed hands…',()=>{
+  const open=()=>ctx.task(projectSteps('Opening crossed hands…'),()=>{
     const state=crossedHands(stateFor('asian','epic',ctx.library))
     return ctx.replace(state,{newProject:true,tab:'Hands',sub:'Shape'})
   })

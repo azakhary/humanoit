@@ -59,7 +59,10 @@ export async function exportAsset(ctx,kind,save=download,{names=preference('bone
   if(!await confirmHairExport(exportGroom(ctx.s.look,studio,kind),studio?.asset,studio?.assetId))return false
   // Pass the decision through to the downloader. A .zip or .glb suffix
   // alone cannot identify which character resources the exporter used.
-  const deliver=(bytes,name,type)=>save(bytes,name,type,{covered:!!notice,kind:notice})
+  const deliver=async(bytes,name,type)=>{
+    if(ctx.progress)await ctx.progress('save')
+    return save(bytes,name,type,{covered:!!notice,kind:notice})
+  }
   const write=()=>exportStill(ctx,kind,deliver,names,textures,hair,cards,vrm)
   const run=()=>ctx.eyes?ctx.eyes.still(write):write()
   const inspecting=ctx.model?.head?.inspectTeeth||ctx.drawnDentalPose
@@ -82,6 +85,7 @@ export async function exportAsset(ctx,kind,save=download,{names=preference('bone
   }
 }
 async function exportStill(ctx,kind,download,names,textures,hair,cards,vrm){
+  if(kind!=='maps'&&kind!=='faceMaps'&&ctx.progress)await ctx.progress('build')
   const options=exportOptions(ctx)
   const {s,name,clothing,posedOptions,animationReport,reports}=options
   if(kind==='animation'||kind==='game'||vrm){
@@ -106,7 +110,7 @@ async function exportStill(ctx,kind,download,names,textures,hair,cards,vrm){
   if(kind==='maps'||kind==='faceMaps'){
     const {textureBundle}=await import('../studio/material-export.js')
     const zip=await textureBundle(ctx.stage,ctx.resolution||2048,{state:s,faceOnly:kind==='faceMaps',
-      progress:label=>ctx.dom.busy.textContent=label})
+      progress:(label,step)=>ctx.progress?.(step,label)})
     return download(zip,name+(kind==='faceMaps'?'-face-maps':'-materials')+'.zip','application/zip')
   }
   const {glb,obj}=await import('../studio/rig-export.js')

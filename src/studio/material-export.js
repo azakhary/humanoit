@@ -55,8 +55,8 @@ export async function textureBundle(stage,size,{state,faceOnly=false,progress=()
   try{
     for(const tile of faceOnly?[0]:[0,1]){
       const region=stage.figure.body.uvTiles[tile],id=1001+tile
-      progress('Baking '+region.toLowerCase()+' textures…')
-      await new Promise(r=>requestAnimationFrame(r))
+      const step=tile?'body':'face'
+      await progress('Baking '+region.toLowerCase()+' textures…',step)
       const {maps:images,w,h,groom,composite,motion}=bakeOutfit(stage,geometry,size,{tile})
       const item={region,id,width:w,height:h,maps:{}}
       descriptor.tiles.push(item)
@@ -77,7 +77,7 @@ export async function textureBundle(stage,size,{state,faceOnly=false,progress=()
         if(!tile&&name==='GarmentMask')continue
         const filename=region+'/'+name+'.'+id+'.png'
         item.maps[name]={filename,colorSpace}
-        progress('Encoding '+region.toLowerCase()+' · '+name)
+        progress('Encoding '+region.toLowerCase()+' · '+name,step)
         files[filename]=await encode(canvas,tilePixels(images[index],w,h,name,component),w,h)
       }
       if(groom){
@@ -86,7 +86,7 @@ export async function textureBundle(stage,size,{state,faceOnly=false,progress=()
           const filename=region+'/'+name+'.'+id+'.png'
           item.maps[name]={filename,colorSpace:'linear',width:size,height:size,bits,usage}
           files[filename]=png
-          progress('Encoding face · '+name)
+          progress('Encoding face · '+name,step)
           await new Promise(r=>requestAnimationFrame(r))
         }
       }
@@ -131,6 +131,7 @@ export async function textureBundle(stage,size,{state,faceOnly=false,progress=()
       ]:[]),
       ...(!state||usesCharacterPackage(stage.figure.body,state,faceOnly?'faceMaps':'maps')?epicExportNotice:[])
     ].join('\n'))
+    await progress('Packing textures…','pack')
     return zipSync(files,{level:0})
   }finally{canvas.width=canvas.height=1;geometry.dispose();stage.render()}
 }

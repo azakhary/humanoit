@@ -99,15 +99,23 @@ const templates=()=>Object.keys(engines).flatMap(engine=>presetsFor(engine).map(
   engine,preset,name:names[preset],thumb:presetThumbnail(preset,engine),
   path:engines[engine]+(engine==='epic'?' · Full character':' · Body and pose')
 })))
-export async function catalog(source='recent'){
-  if(source==='templates')return [...templates(),...(await communityCharacters()).map(({id,name,author,thumb})=>(
-    {community:id,name,thumb,path:'Community · by '+author}))]
+export async function catalog(source='recent',progress){
+  if(source==='templates'){
+    progress?.(1,1,'Loading templates…')
+    return [...templates(),...(await communityCharacters()).map(({id,name,author,thumb})=>(
+      {community:id,name,thumb,path:'Community · by '+author}))]
+  }
   const browser=async()=>(await listProjects()).map(({state,id,thumb,updated})=>({
     id,name:state.name,thumb,updated,path:'Saved in this browser'
   }))
-  if(source==='browser'||import.meta.env?.MODE==='petite')return browser()
+  if(source==='browser'||import.meta.env?.MODE==='petite'){
+    progress?.(1,1,'Reading browser saves…')
+    return browser()
+  }
   const {id:folderId,folder}=projectStore
+  progress?.(1,2,'Reading local projects…')
   const rows=(await projectStore.list()).map(row=>({...row,folderId,path:folder+row.file}))
+  progress?.(2,2,'Reading browser saves…')
   rows.push(...await browser().catch(()=>[]))
   const recent=visits()
   const last=row=>Math.max(recent[keyOf(row)]||0,row.updated)

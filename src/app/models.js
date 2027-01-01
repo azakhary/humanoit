@@ -29,11 +29,12 @@ export function project(key,engine='epic'){
 }
 
 const cache={}
-export function getEngine(key,onProgress){
+export function getEngine(key,onProgress,onBodyReady){
   if(!cache[key])cache[key]=Promise.resolve().then(async()=>{
     if(key==='epic'){
       const b=await loadEpic({native:false,onProgress:f=>onProgress?.(f*.59)})
       if(typeof window!=='undefined'){
+        if(onBodyReady)await onBodyReady()
         await Promise.all([b.enableReference(),!location.pathname.endsWith('/lab.html')&&b.enableHead({onProgress:f=>onProgress?.(.59+f*.39)})])
       }
       onProgress?.(1)
@@ -41,6 +42,7 @@ export function getEngine(key,onProgress){
     }
     const {loadBody,controls,defaults,presets,poses}=await import('../body/index.js')
     const data=await loadBody({onProgress})
+    if(onBodyReady)await onBodyReady()
     return {...data,engine:'momentum',controls:controls.map(c=>({...c,group:c.group==='Body'?'Global':c.group})),defaults,presets,poses,
       triangles:data.indices}
   }).catch(e=>{delete cache[key];throw e})

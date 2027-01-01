@@ -1,6 +1,7 @@
 import {directLibrary} from '../platform/library-cache.js'
 import {attr,button,div,h,icon,info,pressed,span,title,titleRow,toggle,tool} from './ui.js'
 import {sharePreset} from './community-share.js'
+import {stepText} from './loading-steps.js'
 import './digit-library.css'
 import {projectStore} from './project-catalog.js'
 
@@ -35,6 +36,7 @@ export function digitLibrary(ctx,part,{items,optional,current,capture,same,apply
     reload()
   },'RefreshCw','link')
   const error=div('split',problem,retry)
+  const reading=attr(info(stepText(1,1,'Reading saved presets…')),{role:'status'})
   error.hidden=true
   function refresh(){
     if(ctx.pending)return
@@ -61,6 +63,7 @@ export function digitLibrary(ctx,part,{items,optional,current,capture,same,apply
   async function reload(){
     const version=++revision
     error.hidden=true
+    reading.hidden=false
     function show(entries){
       custom.length=0
       own.replaceChildren(...entries.map(item=>tile(item,true)))
@@ -82,6 +85,8 @@ export function digitLibrary(ctx,part,{items,optional,current,capture,same,apply
       else saved.hidden=true
       problem.textContent=e.message||'Could not load your presets.'
       error.hidden=false
+    }finally{
+      if(version===revision)reading.hidden=true
     }
   }
   panels.set(part,()=>{if(grid.isConnected)reload()})
@@ -173,13 +178,14 @@ export function digitLibrary(ctx,part,{items,optional,current,capture,same,apply
     if(directLibrary){
       const ready=current?.()
       if(ready){grid.append(tile(ready,false));continue}
-      const pick=attr(h('button',cls('-pick'),
-        span(cls('-thumb')+' library-foot-icon',icon('Footprints',32)),
+      const thumb=span(cls('-thumb')+' library-foot-icon',icon('Footprints',32))
+      const pick=attr(h('button',cls('-pick'),thumb,
         span(cls('-name'),entry.name)),{'aria-label':'Apply '+entry.name+' to '+target})
       const card=div(cls('-card'),pick)
       pick.onclick=async()=>{
         const state=ctx.s
         pick.disabled=true
+        thumb.replaceChildren(span('digit-preview-status',stepText(1,1,'Loading foot details…')))
         try{
           const item=await optional()
           if(!card.isConnected||state!==ctx.s)return
@@ -187,17 +193,18 @@ export function digitLibrary(ctx,part,{items,optional,current,capture,same,apply
           if(!same(state,item.identity,side,pose()))ctx.edit(s=>apply(s,item.identity,side,pose()))
           refresh()
         }catch(error){ctx.error(error)}
-        finally{pick.disabled=false}
+        finally{pick.disabled=false;thumb.replaceChildren(icon('Footprints',32))}
       }
       grid.append(card)
       continue
     }
-    const note=info('Checking local files…')
+    const note=info('')
     const retry=button('Retry',()=>load(),'RefreshCw','link')
     const status=div(cls('-card')+' digit-library-setup',span('',entry.name),note,retry)
     grid.append(status)
     async function load(){
       retry.hidden=true
+      note.textContent=stepText(1,1,'Checking local files…')
       try{
         const item=await optional()
         if(!status.isConnected)return
@@ -212,6 +219,6 @@ export function digitLibrary(ctx,part,{items,optional,current,capture,same,apply
   }
   ctx.watch(refresh)
   reload()
-  return attr(div(cls()+' stack',titleRow(label+' identity',add),grid,saved,error,include),
+  return attr(div(cls()+' stack',titleRow(label+' identity',add),grid,reading,saved,error,include),
     {role:'group','aria-label':label+' identity presets'})
 }

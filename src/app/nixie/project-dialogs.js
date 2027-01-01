@@ -1,12 +1,15 @@
 // Adapted from NixieFX src/editor/projects/ProjectWorkspace.tsx.
 // Keep the launcher, project rows and forms native to Humanoit's dialog stack.
 import {catalog,chooseFolder,projectStore} from '../project-catalog.js'
+import {stepText} from '../loading-steps.js'
 import {h,span,div,icon,tool,button,attr,readFile} from '../ui.js'
 import {versionLabel} from './brand.js'
 import {showAbout} from '../about.js'
 import './projects.css'
 
 const colors=['#cc785c','#d8965a','#bf6a4a','#c9a263','#a8794e','#8aa86b','#d2855f','#b5654a']
+// Stay inside the modal but outside the form/panel made inert during IO.
+const projectProgress=()=>attr(div('pg-project-progress'),{role:'status','aria-atomic':'true',hidden:''})
 function projectIcon({name,thumb}){
   const words=name.trim().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
   const initials=(words.length>1?words[0][0]+words[1][0]:name.slice(0,2)).toUpperCase()
@@ -96,7 +99,7 @@ export function saveAs(name,submit,message=''){
   const folder=folderControls(dialog,error,field.oninput)
   if(folder)form.append(folder)
   form.append(h('label','pg-project-field',span('','File name'),field),path,error,div('pg-project-form-actions',cancel,save))
-  dialog.append(form)
+  dialog.append(form,projectProgress())
   form.onsubmit=async event=>{
     event.preventDefault()
     if(save.disabled)return
@@ -137,6 +140,7 @@ export function launcher({closed=false,open,graphicsOption}){
   let source='recent',projects=[],request=0
   const error=attr(div('pg-project-error'),{role:'alert'})
   const status=span('','Local workspace')
+  const listing=projectProgress()
   const panel=div('pg-welcome-panel')
   const close=()=>{if(!closed&&!panel.inert)dialog.close()}
   async function run(action){
@@ -192,8 +196,8 @@ export function launcher({closed=false,open,graphicsOption}){
     refresh('recent')
   })
   panel.append(aside,div('pg-welcome-main',div('pg-welcome-main-head',title,search,
-    tool('RefreshCw','Refresh projects',()=>refresh(source)),!closed&&tool('X','Close dialog',close)),folder,error,body))
-  dialog.append(panel)
+    tool('RefreshCw','Refresh projects',()=>refresh(source)),!closed&&tool('X','Close dialog',close)),folder,error,listing,body))
+  dialog.append(panel,projectProgress())
   document.body.append(dialog)
   dialog.oncancel=e=>{if(closed||panel.inert)e.preventDefault()}
   dialog.onclose=()=>dialog.remove()
@@ -238,9 +242,15 @@ export function launcher({closed=false,open,graphicsOption}){
   }
   async function refresh(next){
     const ticket=++request
+    function progress(current,total,label){
+      if(ticket!==request)return
+      listing.textContent=stepText(current,total,label)
+      listing.hidden=false
+    }
     error.textContent=''
     try{
-      const rows=next==='folder'?await chooseFolder():await catalog(next)
+      if(next==='folder')progress(1,1,'Reading folder…')
+      const rows=next==='folder'?await chooseFolder():await catalog(next,progress)
       if(ticket!==request||!rows)return
       source=next
       projects=rows
@@ -255,6 +265,8 @@ export function launcher({closed=false,open,graphicsOption}){
       if(!input.disabled&&!matchMedia('(pointer: coarse)').matches)input.focus()
     }catch(e){
       if(ticket===request&&e.name!=='AbortError')error.textContent=e.message
+    }finally{
+      if(ticket===request)listing.hidden=true
     }
   }
   dialog.showModal()

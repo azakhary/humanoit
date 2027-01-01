@@ -1,5 +1,6 @@
 import {work} from '../platform/web/productivity.js'
 import {rigTypes,isRigged,rigSlots} from '../rig/schema.js'
+import {exportSteps} from './loading-steps.js'
 import {mappedPoses,loadRigShapes,requiresRefit} from '../rig/morphs.js'
 import {combinedChannels,compareRigPoses,buildPoseGrid} from '../rig/pose-review.js'
 import {performanceSettings} from '../head/performance.js'
@@ -147,7 +148,7 @@ function animationOptions(ctx,shapes){
         download(source,'pose-grid.js','text/javascript')
       }),'FileDown','secondary fill'))
   }
-  content.append(button('Export animation rig',()=>ctx.task('Preparing animation rig…',async()=>{
+  content.append(button('Export animation rig',()=>ctx.task(exportSteps('animation'),async()=>{
     const {exportAsset}=await import('./export.js')
     await exportAsset(ctx,'animation')
   }),'Download','primary fill'))

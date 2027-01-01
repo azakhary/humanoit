@@ -29,9 +29,9 @@ const creatorSource=(file,s)=>s.engine==='epic'&&(file?.kind==='preset'||file?.k
 const adapt=(body,file)=>file?{...body,evaluate:file.evaluate}:body
 const missingAthletic=import.meta.env?.HUMANOIT_PROFILE_ONLY?'This project uses the Athletic body source. Open it in its original editor to keep those edits.':'This project needs Athletic shape. Restore your licensed Athletic.body file in ~/Humanoit/PrivateAssets/Epic/BodySources/ and reload the editor.'
 const engineData={}
-export async function engineFor(key,progress){
+export async function engineFor(key,progress,onBodyReady){
   if(!engineData[key])engineData[key]=(async()=>{
-    const root=await getEngine(key,progress)
+    const root=await getEngine(key,progress,onBodyReady)
     const [library,athletic]=key==='epic'
       ?await Promise.all([loadEpicPresets(root),loadAthleticBody(root)]):[null,null]
     return {root,library,athletic}
