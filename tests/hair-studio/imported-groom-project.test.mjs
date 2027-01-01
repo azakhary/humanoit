@@ -73,7 +73,7 @@ test('Hair reset goes back to the saved strands, and Style reset keeps them',()=
 const libraryModules={
   'preferences.js':names('preference'),
   'export-terms.js':names('researchHair'),
-  'storage.js':names('listHairstyles saveHairstyle removeHairstyle saveAsset listRecentHairstyles removeRecentHairstyle saveRecentHairstyle'),
+  'storage.js':names('listHairstyles saveHairstyle removeHairstyle saveAsset getAsset listRecentHairstyles removeRecentHairstyle saveRecentHairstyle'),
   'ui.js':names('select attr h div span info button tool titleRow pressed icon'),
   'platform/hairstyles.js':names('validHairstyle hairstyleLimit'),
   'mannequin.js':names('hairThumbnail'),

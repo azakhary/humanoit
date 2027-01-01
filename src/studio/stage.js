@@ -537,9 +537,14 @@ export async function createStage(host,body,{panOnDrag=false,safeGraphics=false,
     if(!sceneTrace())return updateStage(m,look,fit,contactOnly)
     return sceneSpan('Stage update',()=>updateStage(m,look,fit,contactOnly))
   }
-  function updateStage(m,look,fit,contactOnly){
+  // Change the look of the figure as it stands. The displayed body already
+  // carries the pressure of its outfit, so do not run the wearables again.
+  function restyle(changes){
+    sceneSpan('Stage restyle',()=>updateStage(state,{...appearance,...changes},false,false,false))
+  }
+  function updateStage(m,look,fit,contactOnly,wearables=true){
     // Update wearable geometry in the same frame as body edits and motion playback.
-    sceneSpan('Wearable update layers',()=>{for(const updateLayer of onUpdate)look=updateLayer(m,look)??look})
+    if(wearables)sceneSpan('Wearable update layers',()=>{for(const updateLayer of onUpdate)look=updateLayer(m,look)??look})
     state=m;appearance=look;shadowDirty=true
     if(!contactOnly||!ready||fit||reference)
       sceneSpan('Apply background/environment',()=>background.apply(look.sceneBackground,look.environmentResolution,
@@ -614,7 +619,7 @@ export async function createStage(host,body,{panOnDrag=false,safeGraphics=false,
     comparison=mountSyntheticComparison(host,renderer.domElement)
   }
   const releaseShadowStats=registerSceneShadowStats(quality.stats)
-  return {renderer,quality,background,get safeGraphics(){return !!graphics?.safe},setPreview,get camera(){return camera},setProjection,setLens,setOptics,padding,orbit,scene,frame,render,update,previewSurface,previewSkin,onRender,onUpdate,light,floor,figure,compare,clearComparison,
+  return {renderer,quality,background,get safeGraphics(){return !!graphics?.safe},setPreview,get camera(){return camera},setProjection,setLens,setOptics,padding,orbit,scene,frame,render,update,restyle,previewSurface,previewSkin,onRender,onUpdate,light,floor,figure,compare,clearComparison,
     get lensNear(){return lensNear},setCropDepth,get cropDepth(){return cropDepth},get cropGate(){return cropGate},
     get floors(){return reference?[floor.floor,reference.floor.floor]:[floor.floor]},
     get pipeline(){return pipeline},previewPipeline,previewBackdrop,

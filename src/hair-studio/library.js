@@ -1,7 +1,8 @@
 import {translate} from '../app/i18n/engine.js'
 import {preference} from '../app/preferences.js'
 import {researchHair} from './export-terms.js'
-import {listHairstyles,saveHairstyle,removeHairstyle,saveAsset,listRecentHairstyles,removeRecentHairstyle,saveRecentHairstyle} from '../app/storage.js'
+import {swapHair} from './swap.js'
+import {listHairstyles,saveHairstyle,removeHairstyle,saveAsset,getAsset,listRecentHairstyles,removeRecentHairstyle,saveRecentHairstyle} from '../app/storage.js'
 import {select,attr,h,div,span,info,button,tool,titleRow,pressed,icon} from '../app/ui.js'
 import {validHairstyle,hairstyleLimit} from '../platform/hairstyles.js'
 import {cuts,settings,retiredCut,validateGroom} from './curves.js'
@@ -50,8 +51,8 @@ export function rememberPreview(ctx,draft){
   return saveRecentHairstyle(ctx.s.hairHistoryId,{...draft,thumb})
 }
 
-// Restoring attachments through setup keeps undo/redo, the fitted source
-// mesh and the current project's other assets in sync.
+// Swap only the hair when nothing else changes. Otherwise restoring through
+// setup keeps undo/redo, the fitted source mesh and other assets in sync.
 export function applyStyle(ctx,entry){
   return ctx.task('Applying hairstyle…',async()=>{
     // Large workspace archives are opened only on demand. Read through the
@@ -61,7 +62,7 @@ export function applyStyle(ctx,entry){
     if(!style||state!==ctx.s)return
     const next=ctx.snapshot()
     setHairStyle(next,style)
-    await ctx.replace(next,{fit:false,id:ctx.saveId})
+    if(!await swapHair(ctx,next,getAsset))await ctx.replace(next,{fit:false,id:ctx.saveId})
     ctx.focus('head')
   })
 }
