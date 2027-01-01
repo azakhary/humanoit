@@ -7,7 +7,7 @@ Read [the current package guide](../../../docs/packages.md#humanoit-content-libr
 | Content | Where it belongs |
 | --- | --- |
 | Small first-party garment preset, including Sand | Ship the recipe in `src/content/starter.js` and the implementation in the editor. Packages lists Starter as **Included**. Companion supplies the character separately. |
-| Saved outfit | Browser storage via `src/clothing/library.js`. Saving an outfit does not distribute a library card. |
+| Saved outfit | The Projects folder if one is connected, otherwise browser storage. See [Saved outfits](../../../docs/library.md#saved-outfits). Saving an outfit does not distribute a library card. |
 | Finger, toe or ankle bands and paths | Use `src/content/accessories.js` and `silver-jewelry.json`. Browser-local collections use `.accessories.json`. For catalog review, `npm run library:accessories -- /path/to/collection.accessories.json` prints pins and metadata for `services/pack-files.json` and `services/accessory-catalog.json`. Preserve the exact input bytes. |
 | Optional first-party fabric maps or garment collection | Use verified Content Library data with an editor reader. Check supported kinds before promising a download. |
 | External inputs | Follow the publisher review, authorized download or local import process in AGENTS.md. Use `services/package-catalog.mjs`, the verified downloader and private package store. Exclude unclear inputs and restricted derivatives, including previews. |

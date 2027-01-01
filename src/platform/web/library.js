@@ -1,9 +1,9 @@
 import {libraryFolder,removedFolder,recordLimit,validKind,validId,recordName,recordId,encodeRecord,parseRecord,
   changeable,renamed,samePreset,invalidEntry,unavailable,unsafeFolder,diskFull,tooLarge,takenEntry,removedEntry,
-  missingEntry,conflictingCopy,unchanged} from '../library-file.js'
+  missingEntry,conflictingCopy,unchanged,dataLimit,hasData,dataName,missingData} from '../library-file.js'
 
 // The same operations over HTTP, for the local server and for Companion.
-// send(query,bytes) answers a response or throws an error with its status.
+// send(query,bytes,binary) answers a response or throws an error with its status.
 export function httpLibrary(send){
   const query=(kind,id,action,expected)=>'?kind='+encodeURIComponent(kind)+
     (id?'&id='+encodeURIComponent(id):'')+(action?'&'+action+'=1':'')+
@@ -12,7 +12,9 @@ export function httpLibrary(send){
     async list(kind){return (await (await send(query(kind))).json()).records},
     async create(kind,record){await send(query(kind,record.id),encodeRecord(record))},
     async rename(kind,id,name,expected){await send(query(kind,id,'rename',expected),new TextEncoder().encode(JSON.stringify({name})))},
-    async remove(kind,id,expected){await send(query(kind,id,'remove',expected),new Uint8Array())}
+    async remove(kind,id,expected){await send(query(kind,id,'remove',expected),new Uint8Array())},
+    async read(kind,id){return new Uint8Array(await (await send(query(kind,id,'data'),undefined,true)).arrayBuffer())},
+    async write(kind,id,bytes){await send(query(kind,id,'data'),bytes)}
   }
 }
 
@@ -77,14 +79,14 @@ export function browserLibrary(root){
     return dir
   }
   const entry=(dir,name)=>dir.getFileHandle(name).catch(absent)
-  async function bytesOf(handle){
+  async function bytesOf(handle,limit=recordLimit){
     const file=await handle.getFile()
-    if(file.size>recordLimit)throw tooLarge()
+    if(file.size>limit)throw tooLarge()
     return new Uint8Array(await file.arrayBuffer())
   }
-  async function read(dir,name){
+  async function read(dir,name,limit){
     const handle=dir&&await entry(dir,name)
-    return handle?bytesOf(handle):undefined
+    return handle?bytesOf(handle,limit):undefined
   }
   async function fill(handle,bytes,expected){
     const stream=await handle.createWritable({mode:'exclusive'})
@@ -116,6 +118,11 @@ export function browserLibrary(root){
     return record?samePreset(await bytesOf(handle),record):(await handle.getFile()).size>0
   }
 
+  // A folder under this name is no copy, and hides no other record.
+  const gone=(kind,record)=>deleted(kind,recordName(record.id),record).catch(e=>{
+    if(e.name!=='TypeMismatchError'&&e.status!==413)throw e
+  })
+
   async function list(kind){
     check(validKind(kind))
     const dir=await folder([libraryFolder,kind]),records=[]
@@ -132,13 +139,7 @@ export function browserLibrary(root){
       }
     }
     const found=[]
-    for(const record of records){
-      // A folder under this name is no copy, and hides no other record.
-      const gone=await deleted(kind,recordName(record.id),record).catch(e=>{
-        if(e.name!=='TypeMismatchError'&&e.status!==413)throw e
-      })
-      if(!gone)found.push(record)
-    }
+    for(const record of records)if(!await gone(kind,record))found.push(record)
     // A disk pulled during the list must not look like an empty library.
     if(!found.length&&!await folder([libraryFolder,kind]))throw unavailable()
     return found
@@ -149,6 +150,13 @@ export function browserLibrary(root){
     const name=recordName(record.id)
     if(await deleted(kind,name))throw removedEntry()
     const dir=await folder([libraryFolder,kind],true)
+    if(hasData(kind)){
+      const data=await entry(dir,dataName(record.id))
+      if(!data||!(await data.getFile()).size){
+        await standing()
+        throw missingData()
+      }
+    }
     const old=await read(dir,name)
     if(old){
       if(!samePreset(old,record))throw takenEntry()
@@ -191,6 +199,34 @@ export function browserLibrary(root){
     await dir.removeEntry(name)
   }
 
+  async function load(kind,id){
+    check(hasData(kind)&&validId(id))
+    const dir=await folder([libraryFolder,kind])
+    const bytes=await read(dir,dataName(id),dataLimit)
+    if(!bytes?.length){
+      await standing()
+      throw missingData()
+    }
+    // A delete keeps the data, which must not be served after it.
+    const record=await read(dir,recordName(id))
+    if(!record){
+      await standing()
+      throw missingEntry(kind)
+    }
+    if(await gone(kind,changeable(record,kind,id)))throw missingEntry(kind)
+    return bytes
+  }
+  // The data comes before its record, and never changes.
+  async function write(kind,id,bytes){
+    check(hasData(kind)&&validId(id))
+    if(bytes.byteLength>dataLimit)throw tooLarge()
+    if(await deleted(kind,recordName(id)))throw removedEntry()
+    const dir=await folder([libraryFolder,kind],true)
+    const old=await read(dir,dataName(id),dataLimit)
+    if(old)unchanged(old,bytes,takenEntry)
+    else await add(dir,dataName(id),bytes)
+  }
+
   const guard=run=>async(...args)=>{
     try{return await run(...args)}
     catch(e){
@@ -201,5 +237,6 @@ export function browserLibrary(root){
       throw e
     }
   }
-  return {list:guard(list),create:guard(create),rename:guard(rename),remove:guard(remove)}
+  return {list:guard(list),create:guard(create),rename:guard(rename),remove:guard(remove),
+    read:guard(load),write:guard(write)}
 }

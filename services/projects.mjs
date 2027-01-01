@@ -196,7 +196,12 @@ export function projectMiddleware(dir=humanoitPaths().projects){
         return res.end(result)
       }
       // It answers its own errors: a missing disk must not read as a missing project.
-      if(url.pathname==='/library')return json(await library(req,url.searchParams))
+      if(url.pathname==='/library'){
+        const result=await library(req,url.searchParams)
+        if(!(result instanceof Uint8Array))return json(result)
+        res.setHeader('Content-Type','application/octet-stream')
+        return res.end(result)
+      }
       if(url.pathname!=='/')throw problem(404,'Unknown project request.')
       const listing=req.method==='GET'&&file===null&&!preview
       const exporting=req.method==='POST'&&file?.toLowerCase().endsWith('.glb')&&validAsset(file)

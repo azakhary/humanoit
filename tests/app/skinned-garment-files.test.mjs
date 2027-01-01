@@ -1,6 +1,7 @@
 // What may leave a project which holds a garment with its own skin. Synthetic.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {createHash} from 'node:crypto'
 import {registerHooks} from 'node:module'
 
 // Stand in for the data of the private character pack, and let a test choose
@@ -22,6 +23,7 @@ registerHooks({load(url,context,next){
   }
   return next(url,context)
 }})
+const {outfitStore}=await import('../../src/platform/outfit-library.js')
 const {project}=await import('../../src/app/models.js')
 const {assemblyProjectFiles,bundle,normalizeProject,readProject,saveOutfit,saveProject}=await import('../../src/app/storage.js')
 const {exportAsset}=await import('../../src/app/export.js')
@@ -62,9 +64,12 @@ function wardrobeWith(worn=true){
 // Just enough of IndexedDB to keep what is written. The connection is kept by
 // the storage module, so there is one store for all tests.
 const rows=new Map()
+let closed
 globalThis.indexedDB={open(){
   const db={transaction(){
-    const tx={objectStore:name=>({put(row,key){rows.set(name+'/'+key,structuredClone(row));return {}}})}
+    if(closed)throw closed
+    const tx={objectStore:name=>({put(row,key){rows.set(name+'/'+key,structuredClone(row));return {}},
+      get:key=>({result:structuredClone(rows.get(name+'/'+key))})})}
     queueMicrotask(()=>tx.oncomplete())
     return tx
   }}
@@ -95,6 +100,110 @@ test('the editor saves a fitted outfit, the website refuses it and leaves it out
   assert.equal(rows.size,1)
   // A skin alone carries no body.
   assert.ok((await saveOutfit(wardrobeWith(false),'thumb')).data.items[0].geometry.skin)
+})
+
+// A Projects folder in memory, which records what it was sent.
+function projectsFolder(){
+  const sent=[]
+  let data
+  const library={outfits:{state:'ready',folder:'folder'},
+    async create(kind,record,folder,bytes){sent.push(record);data=bytes},
+    async read(){return data}}
+  return {sent,store:outfitStore(()=>({library})),holds:bytes=>{data=bytes}}
+}
+// Only the PNG header is read, so this needs no image.
+function storeMap(size){
+  const png=Buffer.alloc(24)
+  for(const [at,value] of [[0,0x89504e47],[4,0x0d0a1a0a],[8,13],[12,0x49484452],[16,size],[20,size]])png.writeUInt32BE(value,at)
+  const id=createHash('sha256').update(png).digest('hex')
+  rows.set('assets/'+id,new Uint8Array(png))
+  return id
+}
+
+test('an outfit saved to a folder brings its map and wearer to an empty store',async t=>{
+  rows.clear()
+  t.after(()=>globalThis.setWebsite(false))
+  const id=storeMap(2),folder=projectsFolder()
+  const wardrobe=wardrobeWith()
+  wardrobe.items[0].regions.whole.material.colorMap='asset:'+id
+  const row=await folder.store.save(wardrobe,'thumb','Friday','folder')
+  assert.equal(row.folder,'folder')
+  rows.clear()
+  const [item]=(await folder.store.load(row)).items
+  assert.deepEqual(item.geometry,wardrobe.items[0].geometry)
+  assert.equal(item.regions.whole.material.colorMap,'asset:'+id)
+  assert.deepEqual([...rows.keys()],['assets/'+id])
+
+  globalThis.setWebsite(true)
+  await assert.rejects(folder.store.save(wardrobe,'thumb','Friday','folder'),/shape of its wearer/)
+  assert.equal(folder.sent.length,1)
+  // One which is already there can be worn.
+  assert.equal((await folder.store.load(row)).items.length,1)
+})
+
+test('an outfit file holds a wardrobe and nothing of a character',async()=>{
+  rows.clear()
+  const state={...project('neutral'),wardrobe:wardrobeWith()}
+  const attached=createHash('sha256').update('file').digest('hex')
+  rows.set('assets/'+attached,new Uint8Array(Buffer.from('file')))
+  const wear=bytes=>readProject(bytes,undefined,{wardrobeOnly:true})
+  assert.equal((await wear(await bundle(state))).wardrobe.items.length,1)
+  const {wardrobe,...bare}=state
+  for(const other of [
+    {...state,attachments:{hairline:{id:attached,name:'Photo.png'}}},
+    {...state,preset:'asian'},
+    {...state,rig:{version:1}},
+    bare
+  ])await assert.rejects(wear(await bundle(other)),/outfit file/)
+  await assert.rejects(wear(new TextEncoder().encode(JSON.stringify(state))),/outfit file/)
+  const folder=projectsFolder()
+  folder.holds(new TextEncoder().encode('broken'))
+  await assert.rejects(folder.store.load({id:'a',folder:'folder'}),
+    {message:'This outfit file is damaged or was saved by a newer version of Humanoit. It was left unchanged.'})
+})
+
+test('a folder outfit comes back whole, with hidden layers and what was baked',async()=>{
+  rows.clear()
+  const folder=projectsFolder()
+  const wardrobe=wardrobeWith()
+  const drape={version:1,key:'a'.repeat(24),rotations:[0,0,0,1],offsets:'AAAAAAAA'}
+  addGarment(wardrobe,'sweater',{visible:false,drape})
+  const mark={id:1,kind:'run',side:'l',region:'leg',point:[.1,.5,0],normal:[0,0,1],tangent:[1,0,0],
+    width:.01,length:.1,progress:.5,seed:7}
+  addGarment(wardrobe,'stocking',{damageBake:{version:1,chart:1,generator:1,marks:[mark]}})
+  assert.deepEqual(Object.fromEntries(wardrobe.items.map(item=>[item.type,[item.visible,!!item.drape,!!item.damageBake]])),
+    {projectGarment:[true,false,false],sweater:[false,true,false],stocking:[true,false,true]})
+  const row=await folder.store.save(wardrobe,'thumb','Friday','folder')
+  rows.clear()
+  assert.deepEqual(await folder.store.load(row),wardrobe)
+})
+
+test('a failure of the browser storage is not reported as a damaged file',async t=>{
+  rows.clear()
+  const folder=projectsFolder()
+  const wardrobe=wardrobeWith()
+  wardrobe.items[0].regions.whole.material.colorMap='asset:'+storeMap(2)
+  const row=await folder.store.save(wardrobe,'thumb','Friday','folder')
+  rows.clear()
+  const failure=closed=new DOMException('The storage is closed.','InvalidStateError')
+  t.after(()=>closed=undefined)
+  await assert.rejects(folder.store.load(row),error=>error===failure)
+})
+
+test('a missing map and a thirteenth map stop an outfit before anything is sent',async()=>{
+  rows.clear()
+  const folder=projectsFolder()
+  const missing=wardrobeWith()
+  missing.items[0].regions.whole.material.colorMap=reference
+  await assert.rejects(folder.store.save(missing,'thumb','Friday','folder'),/Missing source file/)
+  const many=createWardrobe()
+  for(let i=0;i<5;i++){
+    const item=addGarment(many,'projectGarment',{name:'Shirt '+i,geometry:geometry()})
+    const [color,normal,orm]=[1,2,3].map(n=>'asset:'+storeMap(3*i+n))
+    Object.assign(item.regions.whole.material,{colorMap:color,normalMap:normal,roughnessMap:orm+':orm'})
+  }
+  await assert.rejects(folder.store.save(many,'thumb','Friday','folder'),/up to 12 stored garment maps/)
+  assert.deepEqual(folder.sent,[])
 })
 
 test('a saved outfit worn on a second body is refitted there, or named as unfit',async()=>{

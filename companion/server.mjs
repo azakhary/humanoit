@@ -143,7 +143,9 @@ export function createCompanion({origins,capabilities,services,port=5868,grantFi
     if(!token)return json(res,401,{error:'Connect Humanoit Companion first.'})
     // A live update may still be using the previous release's grant manager.
     const permitsLibrary=()=>grants.permitsLibrary?.(token,projects)
-    if(project&&url.split('?')[0]===presetRoute&&!permitsLibrary())return denied()
+    // The approval names hand and foot presets. Read the kind as the route does.
+    if(project&&url.split('?')[0]===presetRoute&&
+       !(permitsLibrary()&&['hand','foot'].includes(new URL(url,'http://localhost').searchParams.get('kind'))))return denied()
     const needed=routePermissions.get(url)
     if(needed&&!grants.allows(token,needed))
       return json(res,403,{error:'Allow this in Humanoit Companion first.',permission:needed})

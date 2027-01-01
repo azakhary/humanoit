@@ -96,7 +96,8 @@ export function prepareLibrary(ctx){
       try{apply(choice)}catch(error){ctx.error(error)}
     }
   }
-  function connect(card,recipe,key=card,profileOnly=false){
+  // load fetches what a card wears. It runs only for a chosen card.
+  function connect(card,recipe,key=card,profileOnly=false,load){
     const apply=card.onclick
     // Filters and failed edits can rebuild a card while it waits. Keep
     // the original action, but move its indicator to the replacement.
@@ -106,7 +107,7 @@ export function prepareLibrary(ctx){
       waiting.card=card
       card.setAttribute('aria-busy','true')
     }
-    let timer,prepare
+    let timer,prepare=load
     if(recipe){
       prepare=choice=>{
         const items=recipe(choice).items.filter(item=>item.visible)

@@ -12,6 +12,19 @@ try{
   const button=name=>p.getByRole('button',{name,exact:true})
   const click=name=>button(name).click({timeout:8000})
   const ready=()=>p.waitForFunction(()=>window.forma&&!forma.loading&&document.documentElement.dataset.ready==='true',null,{timeout:60000})
+  // Outfits are answered from memory. This run never writes to the real Projects folder.
+  const records=new Map(),files=new Map()
+  await p.route('**/api/humanoit/projects/library?**',route=>{
+    const request=route.request(),query=new URL(request.url()).searchParams
+    const id=query.get('id'),data=query.has('data'),post=request.method()==='POST'
+    if(query.get('kind')!=='outfit')return route.continue()
+    if(!post)return route.fulfill(data?{contentType:'application/octet-stream',body:files.get(id)}:
+      {json:{records:[...records.values()]}})
+    if(query.has('remove'))records.delete(id)
+    else if(data)files.set(id,request.postDataBuffer())
+    else records.set(id,JSON.parse(request.postData()))
+    return route.fulfill({json:{saved:true}})
+  })
   await p.goto('http://127.0.0.1:5848/?preset=asian&pose=asianFitted&tab=Style&tool=Clothing&qa=1',{waitUntil:'domcontentloaded'})
   await ready()
   const worn=name=>p.waitForFunction(n=>!document.querySelector('[aria-busy=true]')&&

@@ -572,13 +572,17 @@ export async function listOutfits(scope){
   }
   return [...latest.values()]
 }
-export async function saveOutfit(wardrobe,thumb,scope,name=outfitName(wardrobe)){
+// The website keeps no wearer's body.
+const barred=wardrobe=>web&&wardrobe.items.some(item=>item.geometry?.wearer)
+export function checkOutfit(wardrobe,name){
   if(!name.trim()||!outfitName(wardrobe))throw Error('Choose a name and a visible garment.')
-  // The website keeps no wearer's body. The automatic recent list passes it by.
-  if(web&&wardrobe.items.some(item=>item.geometry?.wearer)){
-    if(scope)return null
+  if(barred(wardrobe))
     throw Error('A fitted garment carries the shape of its wearer and cannot be saved to the library on the website. Save the project instead.')
-  }
+}
+export async function saveOutfit(wardrobe,thumb,scope,name=outfitName(wardrobe)){
+  // The automatic recent list passes such an outfit by.
+  if(scope&&outfitName(wardrobe)&&barred(wardrobe))return null
+  checkOutfit(wardrobe,name)
   // The editor may keep editing these regions while the digest is running.
   const data=structuredClone(checkWardrobeSize(wardrobe).data)
   const id=scope?await recentOutfitKey(data):crypto.randomUUID()
@@ -782,7 +786,8 @@ async function prepareOlderProject(state,files,changed){
   return state
 }
 
-export async function readProject(bytes,library,{referencesOnly=false,faceOnly=false}={}){
+const notOutfit=()=>Error('This is not a saved outfit file.')
+export async function readProject(bytes,library,{referencesOnly=false,faceOnly=false,wardrobeOnly=false}={}){
   if(bytes.byteLength>projectArchiveLimit)throw Error('The project is too large to load in this browser')
   if(bytes[0]===80&&bytes[1]===75){
     const budget=projectArchiveBudget(bytes)
@@ -795,6 +800,9 @@ export async function readProject(bytes,library,{referencesOnly=false,faceOnly=f
     }})
     if(!files['project.json'])throw Error('The ZIP has no Humanoit project')
     let doc=readDocument(files['project.json'])
+    // An outfit must not bring a character or its files with it.
+    if(wardrobeOnly&&(doc.preset!=='neutral'||doc.wardrobeHash===undefined||doc.rig||
+      Object.keys(doc.attachments||{}).length))throw notOutfit()
     const previous=doc.preset
     if(faceOnly)return normalizeSavedProject(doc,library,normalizeProject)
     if(doc?.faceLibraryHash!==undefined||files['faces.json']){
@@ -846,6 +854,7 @@ export async function readProject(bytes,library,{referencesOnly=false,faceOnly=f
     return s
   }
   if(referencesOnly)throw Error('Choose a bundled project with reference images.')
+  if(wardrobeOnly)throw notOutfit()
   const doc=readDocument(bytes)
   const state=await normalizeSavedProject(doc,library,normalizeProject)
   return web&&!faceOnly&&state.engine==='epic'?prepareOlderProject(state,{},doc.preset!==state.preset):state

@@ -3,7 +3,7 @@ import {digitNames,digitLabel} from '../extremities/measure.js'
 import {garmentSupport} from './support.js'
 import {hasClothing} from './visibility.js'
 import {garmentDevice,pulloverOptimizer} from './cloth-host.js'
-import {editInPlace,featuredLooks,outfitLibrary,switchTop} from './library.js'
+import {editInPlace,featuredLooks,outfitLibrary,saveOutfitButton,switchTop} from './library.js'
 import {accessoryPresets,addAccessory,addClassicTrousers,garmentPresets,presetRegions,wearAccessorySet,wearGarmentPreset,wornPreset} from './atelier.js'
 import {browserAccessories,installedAccessories} from '../content/accessory-library.js'
 import {communityAccessories} from '../app/community.js'
@@ -141,7 +141,7 @@ function header(ctx,items){
   const open=button('Add garment',()=>ctx.switchSub('Library'),'Plus','primary small')
   const box=div('garment-header stack',titleRow('Layers',div('garment-actions',load,open)),file)
   if(items.length){
-    box.append(div('garment-layers',items.map((item,i)=>layer(ctx,item,i,items))))
+    box.append(div('garment-layers',items.map((item,i)=>layer(ctx,item,i,items))),saveOutfitButton(ctx))
   }else box.append(info('No layers yet. Add a garment from the library or import your own.'))
   if(hasClothing(ctx.s)&&(ctx.s.look.clothing===false||ctx.s.look.shade!=='studio')){
     box.append(button(ctx.s.look.clothing===false?'Show clothing':'View materials',

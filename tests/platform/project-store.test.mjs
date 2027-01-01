@@ -3,6 +3,7 @@ import test from 'node:test'
 import {zipSync,strToU8} from 'fflate'
 import {chooseFolder} from '../../src/app/project-catalog.js'
 import {createProjectStore} from '../../src/platform/web/project-store.js'
+import {companionPresets} from '../../src/platform/web/library.js'
 
 const file='Petite.humanoit'
 const bundle=name=>zipSync({'project.json':strToU8(JSON.stringify({preset:'asian',name}))})
@@ -211,6 +212,42 @@ test('a preset change stays in the folder it was made for',async()=>{
   await assert.rejects(store.library.remove('hand',id,'retained'),moved)
   await store.forget()
   assert.deepEqual([store.library.state,store.library.folder],['none',undefined])
+})
+
+test('outfits go to a folder of this browser, never to Companion',async t=>{
+  t.after(()=>companionPresets.clear())
+  const remote=()=>({id:'companion-0000000000000000',projects:{name:'Companion Projects'},files:{library:{}}})
+  const open=(dir,extra={})=>createProjectStore({notify(){},
+    storage:async()=>dir&&{projects:dir,id:'mine'},...extra})
+  const outfits=async(...args)=>(await open(...args)).library.outfits
+  assert.deepEqual(await outfits(directory()),{state:'ready',folder:'mine'})
+  assert.deepEqual(await outfits(directory('Locked','prompt')),{state:'locked',folder:'mine'})
+  assert.deepEqual(await outfits(),{state:'none',folder:undefined})
+  assert.deepEqual(await outfits(undefined,{remote}),{state:'browser'})
+  assert.deepEqual(await outfits(directory('Locked','prompt'),{remote}),{state:'browser'})
+  assert.deepEqual(await outfits(directory(),{remote}),{state:'ready',folder:'mine'})
+  // Presets which Companion holds do not lock outfits.
+  companionPresets.set('hand','companion-0000000000000000')
+  const store=await open()
+  assert.equal(store.library.state,'locked')
+  assert.deepEqual(store.library.outfits,{state:'none',folder:undefined})
+})
+
+test('the data of an outfit is written before its record, and read back, in the chosen folder',async()=>{
+  const env=fixture(directory()),store=await env.open(),calls=[]
+  const id=crypto.randomUUID(),data=new Uint8Array([1])
+  await assert.rejects(store.library.create('outfit',{id},'other',data),{status:409})
+  await assert.rejects(store.library.read('outfit',id,'other'),{status:409})
+  const entry={id:'companion-0000000000000000',projects:{name:'Companion Projects'},files:{library:{
+    async write(...args){calls.push(['write',...args])},
+    async create(...args){calls.push(['create',...args])},
+    async read(...args){calls.push(['read',...args]);return data}
+  }}}
+  const remote=await createProjectStore({remote:()=>entry,notify(){},ensure:async()=>true,storage:async()=>undefined})
+  await remote.library.create('outfit',{id},entry.id,data)
+  assert.equal(await remote.library.read('outfit',id,entry.id),data)
+  assert.deepEqual(calls,[['write','outfit',id,data],['create','outfit',{id}],['read','outfit',id]])
+  companionPresets.clear()
 })
 
 test('mesh preview reads only single OBJ and GLB names in the authorized folder',async()=>{

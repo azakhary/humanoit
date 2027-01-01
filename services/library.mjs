@@ -1,13 +1,15 @@
-import {randomUUID} from 'node:crypto'
+import {createHash,randomUUID} from 'node:crypto'
 import {constants} from 'node:fs'
 import {link,lstat,mkdir,open,readdir,rename,stat,unlink,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {setTimeout as wait} from 'node:timers/promises'
-import {problem} from '../src/platform/project-file.js'
+import {problem,validate} from '../src/platform/project-file.js'
 import {libraryFolder,removedFolder,recordLimit,validKind,validId,validName,recordName,recordId,
   parseRecord,changeable,renamed,samePreset,invalidEntry,unavailable,unsafeFolder,diskFull,tooLarge,takenEntry,
-  removedEntry,missingEntry,changedEntry,conflictingCopy,unchanged} from '../src/platform/library-file.js'
+  removedEntry,missingEntry,changedEntry,conflictingCopy,unchanged,dataLimit,hasData,dataName,
+  missingData} from '../src/platform/library-file.js'
 
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 // What a disk which was disconnected answers.
 const pulled=['ENOENT','ENOTDIR','EIO','ENXIO','ENODEV','ESTALE']
 const absent=e=>{if(e.code!=='ENOENT')throw e}
@@ -58,7 +60,7 @@ async function folder(root,parts,create){
 }
 
 // Nothing when there is no such file.
-async function read(path){
+async function read(path,limit=recordLimit){
   // O_NOFOLLOW is not available on every supported platform.
   const source=await lstat(path).catch(absent)
   if(!source)return
@@ -73,7 +75,7 @@ async function read(path){
     const found=await handle.stat()
     if(!found.isFile())throw unsafeFolder()
     if(found.ino!==source.ino)throw changedEntry()
-    if(found.size>recordLimit)throw tooLarge()
+    if(found.size>limit)throw tooLarge()
     const bytes=Buffer.alloc(found.size)
     for(let offset=0;offset<bytes.length;){
       const {bytesRead}=await handle.read(bytes,offset,bytes.length-offset,offset)
@@ -137,20 +139,24 @@ async function publish(dir,name,bytes,expected){
   }finally{await unlink(tmp).catch(()=>{})}
 }
 
-async function body(req){
+async function body(req,limit=recordLimit){
   const chunks=[]
   let size=0
   // Read to the end, so that the refusal reaches the editor.
   for await(const chunk of req){
     size+=chunk.length
-    if(size<=recordLimit)chunks.push(chunk)
+    if(size<=limit)chunks.push(chunk)
   }
-  if(size>recordLimit)throw tooLarge()
+  if(size>limit)throw tooLarge()
   return Buffer.concat(chunks)
 }
 
 export function libraryRoute(root,createRoot=false){
   let previous
+
+  // A folder or a link under this name is no copy, and hides no other record.
+  const gone=(dir,record)=>deleted(dir,recordName(record.id),record)
+    .catch(e=>{if(![403,409,413].includes(e.status))throw e})
 
   async function list(kind){
     const dir=await folder(root,[libraryFolder,kind])
@@ -178,20 +184,55 @@ export function libraryRoute(root,createRoot=false){
     // The copies are read after the records, so that a delete meanwhile counts.
     const found=[]
     if(await folder(root,[libraryFolder,kind,removedFolder])){
-      for(const record of records){
-        // A folder or a link under this name is no copy, and hides no other record.
-        const gone=await deleted(dir,recordName(record.id),record).catch(e=>{if(![403,409,413].includes(e.status))throw e})
-        if(!gone)found.push(record)
-      }
+      for(const record of records)if(!await gone(dir,record))found.push(record)
     }else found.push(...records)
     await standing(root,dir)
     return found
+  }
+
+  async function load(kind,id){
+    const dir=await folder(root,[libraryFolder,kind])
+    const bytes=dir&&await read(join(dir,dataName(id)),dataLimit)
+    if(!bytes?.length){
+      await standing(root)
+      throw missingData()
+    }
+    // A delete keeps the data, which must not be served after it.
+    const record=await read(join(dir,recordName(id)))
+    if(!record){
+      await standing(root,dir)
+      throw missingEntry(kind)
+    }
+    const saved=changeable(record,kind,id)
+    if(await folder(root,[libraryFolder,kind,removedFolder])&&await gone(dir,saved))throw missingEntry(kind)
+    await standing(root,dir)
+    return bytes
+  }
+
+  // The data comes before its record, and never changes.
+  async function write(dir,kind,id,bytes){
+    await folder(root,[libraryFolder,kind,removedFolder])
+    if(await deleted(dir,recordName(id)))throw removedEntry()
+    const name=dataName(id)
+    const old=await read(join(dir,name),dataLimit)
+    if(old){
+      if(!old.equals(bytes))throw takenEntry()
+      return
+    }
+    await publish(dir,name,bytes)
   }
 
   async function create(dir,record,bytes){
     const {kind,id}=record,name=recordName(id),dest=join(dir,name)
     await folder(root,[libraryFolder,kind,removedFolder])
     if(await deleted(dir,name))throw removedEntry()
+    if(hasData(kind)){
+      const data=await lstat(join(dir,dataName(id))).catch(absent)
+      if(!data?.isFile()||!data.size){
+        await standing(root,dir)
+        throw missingData()
+      }
+    }
     const old=await read(dest)
     if(old){
       if(!samePreset(old,record))throw takenEntry()
@@ -238,18 +279,25 @@ export function libraryRoute(root,createRoot=false){
   }
 
   async function handle(req,query){
-    const kind=query.get('kind'),id=query.get('id')
+    const kind=query.get('kind'),id=query.get('id'),data=query.has('data')
     if(!validKind(kind))throw invalidEntry()
+    if(data&&(query.get('data')!=='1'||!hasData(kind)||!validId(id)||
+      ['rename','remove','updated'].some(name=>query.has(name))))throw invalidEntry()
     const found=await projectsFolder(root,createRoot,previous)
     previous??=found
-    if(req.method==='GET')return {records:await list(kind)}
+    if(req.method==='GET')return data?load(kind,id):{records:await list(kind)}
     if(req.method!=='POST')throw problem(405,'Unsupported library request.')
     if(req.headers['content-type']!=='application/octet-stream'||!validId(id))throw invalidEntry()
-    const bytes=await body(req)
+    const bytes=await body(req,data?dataLimit:recordLimit)
     const expected=query.has('updated')?Number(query.get('updated')):undefined
     if(expected!==undefined&&(!Number.isSafeInteger(expected)||expected<0))throw invalidEntry()
     let run,creating=false
-    if(query.get('rename')==='1'){
+    if(data){
+      // Checked before the lock, which waits only a second.
+      await validate(bytes,digest)
+      creating=true
+      run=dir=>write(dir,kind,id,bytes)
+    }else if(query.get('rename')==='1'){
       let label
       try{label=JSON.parse(bytes.toString()).name}catch{}
       if(!validName(label))throw invalidEntry()

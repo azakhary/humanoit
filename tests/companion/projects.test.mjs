@@ -97,6 +97,20 @@ test('older approvals keep project access but cannot read or change presets with
   assert.equal((await request(route)).status,200)
 })
 
+test('an approval for hand and foot presets never opens outfits',async t=>{
+  const {send,folder}=await start(t)
+  await mkdir(folder)
+  assert.equal((await status(send)).library,1)
+  const headers={'x-humanoit':'projects','content-type':'application/octet-stream'}
+  const route=projectsRoute+'/library',data='?kind=outfit&data=1&id='+crypto.randomUUID()
+  for(const query of [data,'?kind=outfit','?a=?&kind=outfit','?kind=outfit&kind=hand','?kind=hair','']){
+    assert.equal((await send(route+query,{headers})).status,403,query)
+    assert.equal((await send(route+query,{method:'POST',headers,body:bundle('one')})).status,403,query)
+  }
+  assert.deepEqual(await readdir(folder),[])
+  for(const kind of ['hand','foot'])assert.equal((await send(route+'?kind='+kind,{headers})).status,200)
+})
+
 test('remembered connections retain only the approved preset scope through restart and session conversion',async t=>{
   const {dir}=await start(t)
   const file=join(dir,'grants.json'),first=pairing(file),folder='companion-2222222222222222'

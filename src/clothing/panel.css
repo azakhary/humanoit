@@ -79,6 +79,7 @@
 .outfit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .outfit-grid .outfit-card{width:100%;display:flex;flex-direction:column;gap:0;padding:0;min-width:0;height:auto;justify-content:flex-start;border:1px solid var(--pg-border-2);background:var(--fill);overflow:hidden;border-radius:5px}
 .outfit-card span{padding:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-size:12px}
+.outfit-card .digit-library-place{padding:0 6px 5px;font-size:10.5px}
 .outfit-card img{width:100%;aspect-ratio:1.55;object-fit:cover}
 .outfit-tile{position:relative;min-width:0}
 .outfit-tile .outfit-remove{position:absolute;right:4px;top:4px;background:#17191de6}

@@ -1,4 +1,6 @@
-# Saved hand and foot presets
+# Saved presets and outfits
+
+[Saved outfits](#saved-outfits) use the same folder and rules, except where noted below.
 
 **Save current** in **Hands → Shape** and **Feet → Shape** keeps the preset under `Library` in the Projects folder. Every project in that folder can use it, and so can another browser on the same folder. The local server, [Companion](companion.md#serve-a-projects-folder) and a folder chosen in the hosted editor use the same layout. Without a folder the preset stays in the browser. The save dialog names the destination before you save.
 
@@ -10,6 +12,9 @@ Library/
   hand/removed/<id>.json   the copy of a deleted one
   foot/<id>.json
   foot/removed/<id>.json
+  outfit/<id>.json         one saved outfit
+  outfit/<id>.humanoit     its clothing and maps
+  outfit/removed/<id>.json
 ```
 
 ## Format
@@ -43,3 +48,15 @@ The local server and Companion take turns writing the same preset using a lock f
 ## Presets saved in the browser before
 
 They stay in the browser and are not copied to the folder. While there is a folder, each tile says **Projects folder** or **This browser**. Renaming or deleting one does not touch the other place. Presets with the same ID and identity appear once, from the folder. The browser copy appears again after the one in the folder is deleted. If their identities differ, both are shown.
+
+## Saved outfits
+
+**Save outfit to library** in **Clothing** keeps the outfit in the Projects folder of the local server, or of a folder chosen in the hosted editor. Any browser on that folder can list, wear and delete it. Without a folder it stays in this browser. Outfits saved in the browser before stay there, and **Recent outfits** always do. While there is a folder, each saved tile says **Projects folder** or **This browser**.
+
+**Companion does not open saved outfits yet.** An approval for hand and foot presets does not include them, so new outfits stay in this browser and the editor says so.
+
+The record is `{"format":1,"kind":"outfit",…,"identity":{"version":1,"thumb":"data:image/jpeg;base64,…"}}`. The data file is a project file of at most 140 MB. The editor writes it with the neutral character, the clothing and its maps, and refuses to wear one with another character, a rig or attached files. The server checks only that it is a valid project file. It is written before the record and never changes. It is served only while the outfit is in the library, and read only when you wear the outfit. A damaged record or one with a higher `format` also stops its data from being served. A save which fails between the two files leaves a data file without a record. It is not listed and may be deleted by hand.
+
+The website does not save a fitted garment which carries the shape of its wearer, to a folder either. One which is already in the folder can be worn.
+
+**Delete** moves only the record to `removed`, so moving it back restores the outfit. To free the space, delete `outfit/removed/<id>.json` and `outfit/<id>.humanoit`. Wearing an outfit keeps its maps in the browser.

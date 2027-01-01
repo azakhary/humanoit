@@ -1,12 +1,16 @@
 import {problem} from './project-file.js'
 
-// Saved hand and foot presets live in the Projects folder, one JSON record each.
+// Saved presets and outfits live in the Projects folder, one JSON record each.
 // The server and the browser folder share this envelope. The editor alone checks
 // the identity inside.
 export const libraryFolder='Library'
 export const removedFolder='removed'
-export const kinds=['hand','foot']
+export const kinds=['hand','foot','outfit']
 export const recordLimit=256e3
+// An outfit also has a project file with its maps, named by the same ID.
+export const dataLimit=140e6
+export const hasData=kind=>kind==='outfit'
+export const dataName=id=>id+'.humanoit'
 
 const isObject=value=>!!value&&typeof value==='object'&&!Array.isArray(value)
 export const validKind=kind=>kinds.includes(kind)
@@ -29,6 +33,7 @@ export const changedEntry=()=>problem(409,'This preset changed. Check My presets
 export const conflictingCopy=()=>problem(409,'A different file already exists in removed. Check both copies before deleting this preset.')
 export const removedEntry=()=>problem(410,'This preset was removed from your library.')
 export const missingEntry=kind=>problem(404,'This '+kind+' preset is no longer in your library.')
+export const missingData=()=>problem(404,'The file of this outfit is missing from the Projects folder.')
 const newerEntry=()=>problem(409,'This preset was saved by a newer version of Humanoit.')
 const damagedEntry=()=>problem(409,'This preset file is damaged. It was left unchanged.')
 

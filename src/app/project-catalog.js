@@ -13,7 +13,7 @@ const hairstyles=base+'/hairstyles'
 const url=(file,path=base)=>path+(file?'?file='+encodeURIComponent(file):'')
 const unavailable='Open Humanoit on its local server to use the Projects folder.'
 
-async function request({file,bytes,version,path=base,preview=false,mesh=false}={}){
+async function request({file,bytes,version,path=base,preview=false,mesh=false,binary=false}={}){
   const headers={'X-Humanoit':'projects'}
   if(bytes)headers['Content-Type']='application/octet-stream'
   if(version)headers['X-Project-Version']=version
@@ -23,19 +23,27 @@ async function request({file,bytes,version,path=base,preview=false,mesh=false}={
     const message=(await res.json().catch(()=>null))?.error
     throw Object.assign(Error(message||unavailable),{status:res.status})
   }
-  const type=preview?'image/jpeg':file&&!bytes?'application/octet-stream':'application/json'
+  const type=preview?'image/jpeg':binary||file&&!bytes?'application/octet-stream':'application/json'
   if(!res.headers.get('content-type')?.includes(type))throw Error(unavailable)
   return res
 }
 
-// Saved hand and foot presets. A profile-only server has no project route.
+// Saved presets and outfits. A profile-only server has no project route.
 function localLibrary(){
   const folder=import.meta.env?.HUMANOIT_PROFILE_ONLY?undefined:'local'
-  const http=httpLibrary((query,bytes)=>request({path:base+'/library'+query,bytes}))
+  const http=httpLibrary((query,bytes,binary)=>request({path:base+'/library'+query,bytes,binary}))
   const check=id=>{if(id!==folder)throw folderChanged()}
+  const state=folder?'ready':'none'
   return {
-    state:folder?'ready':'none',folder,list:http.list,
-    async create(kind,record,id){check(id);await repeatLost(()=>http.create(kind,record))},
+    state,folder,list:http.list,outfits:{state,folder},
+    async read(kind,entry,id){check(id);return http.read(kind,entry)},
+    async create(kind,record,id,data){
+      check(id)
+      await repeatLost(async()=>{
+        if(data)await http.write(kind,record.id,data)
+        await http.create(kind,record)
+      })
+    },
     async rename(kind,entry,name,id,expected){check(id);await http.rename(kind,entry,name,expected)},
     async remove(kind,entry,id,expected){check(id);await http.remove(kind,entry,expected)}
   }

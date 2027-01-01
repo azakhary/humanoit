@@ -141,6 +141,15 @@ export async function createProjectStore({
       return source()?'ready':current||companionPresets.folder()?'locked':'none'
     },
     get folder(){return this.state==='browser'?undefined:active()?.id??companionPresets.folder()},
+    get outfits(){
+      const entry=active()
+      // Companion's approval names hand and foot presets only.
+      if(entry&&entry!==current)return {state:'browser'}
+      return {state:connected?'ready':current?'locked':'none',folder:current?.id}
+    },
+    read(kind,id,folderId){
+      return access(folderId,entry=>entry.files.library.read(kind,id),folderChanged)
+    },
     list(kind){
       return access(active()?.id,async entry=>{
         const records=await entry.files.library.list(kind)
@@ -151,9 +160,10 @@ export async function createProjectStore({
         return records
       },listOutdated)
     },
-    create(kind,record,folderId){
+    create(kind,record,folderId,data){
       let http=false,lost=false
       const send=()=>change(folderId,async(files,entry)=>{
+        if(data)await files.write(kind,record.id,data)
         if(entry===current)return files.create(kind,record)
         http=true
         const before=companionPresets.get(kind)
