@@ -409,9 +409,11 @@ export function clothingWorkspace(ctx){
       }
       instance.group.visible=true
       instance.group.userData.ultrahumanGarment=garmentInfo(item)
+      // A fitted layer on top solves its contact again after each draw below it.
+      const rests=!items.slice(0,i).some(o=>o.visible&&!['loose','jewelry'].includes(surfaceFamily(o)))
       instance.update(frame,item,dt,!publication&&editing()&&overlay!=='none'?overlay:'',layers,
         !publication&&item.pattern&&item.id===highlight?.id?highlight.region:null,
-        item.type==='skirt'||item.type==='dress'?bands:null,registry)
+        item.type==='skirt'||item.type==='dress'?bands:null,registry,rests)
       if(animatedMeshes.has(item.id))instance.group.children[0].renderOrder=animatedMeshes.get(item.id).renderOrder
       register(instance,item)
     }

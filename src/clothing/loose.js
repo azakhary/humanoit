@@ -180,13 +180,20 @@ function surface(pattern,cloth,item,refresh){
 }
 
 const loose=()=>true
+const snapshot=({positions,indices,thickness,opaque})=>({positions:positions?.slice(),indices,thickness,opaque})
+function moved({positions:now,indices,thickness,opaque},last){
+  const then=last.positions
+  if(indices!==last.indices||thickness!==last.thickness||opaque!==last.opaque||now?.length!==then?.length)return true
+  for(let i=0;i<now?.length;i++)if(now[i]!==then[i])return true
+  return false
+}
 export function createLoose(body,item,frame,{refresh,layer=0,identity}={}){
   const group=new Group()
   const waist=createWaistContact(body)
   const covers=()=>!!pattern.jacket&&group.visible&&!!group.parent
   const pins=new Map()
   let pattern,cloth,draw,anchors,rest,cut,physical,pose,version,disposed=false
-  let cutId,design,bands,applied,delta,awake=0,held=null,dirty=false,lastLayers=[],under=[],overlay='',highlight=null
+  let cutId,design,bands,applied,delta,awake=0,held=null,dirty=false,lastLayers=[],under=[],drawn=null,overlay='',highlight=null
   const posedCut=()=>item.pattern.trousers||item.pattern.panels.some(armPanel)
   const shapeKey=()=>JSON.stringify([item.pattern,item.regions.whole.fit,layer,!!frame.seated,
     body.dynamicPreview?null:item.pattern.trousers||item.pattern.shirt||item.pattern.jacket?Array.from(frame.joints):
@@ -217,7 +224,7 @@ export function createLoose(body,item,frame,{refresh,layer=0,identity}={}){
     wake()
   }
 
-  function update(nextFrame,nextItem,dt,diagnostic='',layers=lastLayers,selection=null,contacts=bands){
+  function update(nextFrame,nextItem,dt,diagnostic='',layers=lastLayers,selection=null,contacts=bands,registry,rests=false){
     if(disposed)return
     frame=nextFrame;item=nextItem
     group.name=item.name
@@ -264,7 +271,11 @@ export function createLoose(body,item,frame,{refresh,layer=0,identity}={}){
     overlay=diagnostic
     highlight=selection
     draw.dress(item,overlay,highlight)
-    if(posed||dirty||dt>0){
+    // Settled cloth has no motion of its own. An awake frame with the inputs of
+    // the last one would repeat its draw. A jacket presses its shirt every time.
+    const pressed=!!cloth.settled&&cloth.settled!==loose
+    const repeats=rests&&!posed&&!dirty&&!held&&!pressed&&drawn&&!layers.some((l,i)=>moved(l,drawn[i]))
+    if(dt>0?!repeats:posed||dirty){
       cloth.thickness=item.regions.whole.physical.thickness*.001
       cloth.positions.set(anchors)
       if(delta)for(let i=0;i<anchors.length;i++)cloth.positions[i]+=delta[i]
@@ -284,8 +295,10 @@ export function createLoose(body,item,frame,{refresh,layer=0,identity}={}){
       if(pattern.shirt)cloth.settled=loose
       if(pattern.jacket)for(const l of layers)if(l.settled)l.settled=covers
       dirty=false
-      awake=Math.max(0,awake-dt)
+      // An edit is drawn before the pieces below it have had their turn.
+      drawn=rests&&dt>0?layers.map(snapshot):null
     }
+    awake=Math.max(0,awake-dt)
   }
 
   const still=restFit({pattern:true})
