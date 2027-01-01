@@ -1,3 +1,6 @@
+import {isGroundedProjection,roomMinimumHeight} from '../studio/room-geometry.js'
+import {editRoomDialog} from './room-editor.js'
+import {relevelRoom} from '../studio/room-photo.js'
 import {sceneAction,traceSpan} from '../studio/scene-timing.js'
 import {nixiePicker} from './nixie/picker.jsx'
 import {button,div,info,section,h,attr,select,row,slider,toggle,download} from './ui.js'
@@ -88,9 +91,35 @@ export function backgroundPanel(ctx){
   },'Upload','secondary fill')
   const fov=slider(ctx,{label:'Field of view',min:1,max:170,step:.1,unit:'°'},()=>readBackgroundFov(ctx),
     (value,phase)=>setBackgroundFov(ctx,value,phase),{tip:'Horizontal field of view. Uses the same saved camera lens as Settings and updates the view while dragging.'})
-  const numeric=(id,label,min,max,unit,step=1,tip)=>slider(ctx,{label,min,max,step,unit},
-    ()=>ctx.s.look.sceneBackground?.[id]??current[id],
-    (value,phase)=>ctx.edit(s=>{s.look.sceneBackground[id]=value},phase),{tip})
+  const numeric=(id,label,min,max,unit,step=1,tip)=>{
+    let warned=false
+    return slider(ctx,{label,min,max,step,unit},
+      ()=>ctx.s.look.sceneBackground?.[id]??current[id],
+      (value,phase)=>{
+        const bg=ctx.s.look.sceneBackground
+        let tilt
+        if(bg.room&&(id==='pitch'||id==='roll')){
+          // Validate the entire new calibration before starting an edit.
+          // Reject impossible tilts without aborting an ongoing valid drag.
+          try{tilt=relevelRoom(bg,id==='pitch'?value:bg.pitch??0,id==='roll'?value:bg.roll??0)}
+          catch(e){
+            if(!warned||phase!=='drag')ctx.notify(e.message,true)
+            warned=phase==='drag'
+            if(phase==='end'&&ctx.pending)ctx.edit(()=>{},phase)
+            return
+          }
+        }
+        warned=false
+        ctx.edit(s=>{
+          const target=s.look.sceneBackground
+          // Legacy in-memory rooms may not have a stored heading yet.
+          if(id==='rotation'&&target.room&&target.room.rotationAnchor===undefined)
+            target.room={...target.room,rotationAnchor:target.rotation??0}
+          if(tilt)Object.assign(target,tilt)
+          else target[id]=value
+        },phase)
+      },{tip})
+  }
   const action=fn=>async(...args)=>{try{await fn(...args)}catch(e){ctx.error(e)}}
   const stage=ctx.stage,project=ctx.s,origin=ctx.origin
   const same=()=>ctx.s===project&&ctx.origin===origin&&ctx.s.look.sceneBackground?.id===current.id&&ctx.stage===stage&&sceneLightingMode(ctx.s.look)==='Background'
@@ -132,10 +161,17 @@ export function backgroundPanel(ctx){
     })
   })
   const calibration=current.mode==='panorama'&&[
-    row('Projection',select('Panorama projection',[['infinite','Infinite skybox'],['grounded','Grounded HDRI']],current.projection,
+    row('Projection',select('Panorama projection',[['infinite','Infinite skybox'],['grounded','Dome'],['room','Room']],current.projection,
       projection=>apply({mode:'panorama',id:current.id,projection}))),
+    current.projection==='room'&&div('param',div('param-head',button('Edit room perimeter',action(async()=>{
+      if(!same())return
+      const before=JSON.stringify(readBackground(ctx.s))
+      const result=await editRoomDialog(readBackground(ctx.s),stage.background.panoramaTexture?.(current.id))
+      if(result&&same()&&JSON.stringify(readBackground(ctx.s))===before)
+        ctx.edit(s=>Object.assign(s.look.sceneBackground,result),'commit',{panel:true})
+    }),'','secondary fill readout'),div('param-tools'))),
+    isGroundedProjection(current.projection)&&numeric('cameraHeightMeters','Photo capture height',.2,Math.min(3,current.room?roomMinimumHeight(current.room)-.05:3),'m',.05),
     current.projection==='grounded'&&[
-      numeric('cameraHeightMeters','Photo capture height',.2,3,'m',.05),
       numeric('radiusMeters','Dome radius',4,100,'m',.5),
       info('Align the photographed ground in perspective. The dome approximates depth; it is not real scene geometry.')
     ],
@@ -145,7 +181,7 @@ export function backgroundPanel(ctx){
     current.asset.format==='hdr'&&save,
     reset
   ]
-  const panorama=current.mode==='panorama',grounded=panorama&&current.projection==='grounded'
+  const panorama=current.mode==='panorama',grounded=panorama&&isGroundedProjection(current.projection)
   const probeStatus=grounded&&current.lighting&&current.hdriShadowQuality!=='off'&&ctx.stage.background.watchShadowStatus?attr(h('p','info'),{'aria-live':'polite'}):null
   if(probeStatus){
     const off=ctx.stage.background.watchShadowStatus(status=>{
@@ -199,7 +235,7 @@ export function backgroundPanel(ctx){
             }),
             numeric('hdriShadowStrength','Cast shadow intensity',0,100,'%'),
             numeric('hdriShadowSoftness','Cast shadow softness',0,200,'%',1,'Scales the angular spread of the HDRI light-source regions.'),
-            info('HDRI shadows use the photographed ground plane and update with the character. More sources and higher resolution use more GPU work.')
+            info('HDRI shadows follow the calibrated scene geometry and update with the character. More sources and higher resolution use more GPU work.')
           ]
         ]
       ],
@@ -210,6 +246,6 @@ export function backgroundPanel(ctx){
       numeric('placementXMeters','Placement X',-5,5,'m',.01,'Horizontal position in the photographed scene (world X).'),
       numeric('placementYMeters','Placement Y',-5,5,'m',.01,'Horizontal depth in the photographed scene (world Z).'),
       numeric('groundOffsetMeters','Placement Z (Ground level)',-1,1,'m',.01,'Raises or lowers the photographed ground relative to the character.')
-    ]:[info('Select Grounded HDRI to adjust placement.')])
+    ]:[info('Select Dome or Room to adjust placement.')])
   )
 }

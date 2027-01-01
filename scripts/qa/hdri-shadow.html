@@ -5,6 +5,7 @@ import {createHDRIGroundShadow,groundShadowCasters} from '/src/studio/hdri-groun
 import {groundedProjection,groundedLightPosition} from '/src/studio/ground-projection.js'
 import {sceneBackground} from '/src/studio/scene-background.js'
 import {shadowQuality} from '/src/studio/hdr-light-probe.js'
+import {defaultRoom,checkedRoom,editRoomPerimeter,setRoomCornerHeight,toggleRoomRidge} from '/src/studio/room-geometry.js'
 import {shadowResolutions} from '/src/studio/background-settings.js'
 const check=(ok,message)=>{if(!ok)throw Error(message)}
 try{
@@ -84,6 +85,74 @@ try{
   check(clean[0]>200&&clean[2]>200,'diagnostic leaked into still capture')
   grounded.setLightSources([],false)
   camera.position.set(0,5,0);camera.up.set(0,0,-1);camera.lookAt(0,0,0)
+  // A depth-tested silhouette must darken the wall BEHIND the caster,
+  // even for a horizontal window that supplies no downward silhouette.
+  const wallRoom={...defaultRoom(),ceilingEnabled:true}
+  const wallSettings={projection:'room',room:wallRoom,cameraHeightMeters:1.55,radiusMeters:8,
+    groundOffsetMeters:0,brightness:100}
+  grounded.apply(texture,wallSettings)
+  camera.position.set(1.5,1,0);camera.up.set(0,1,0);camera.lookAt(-1,1,0)
+  const center=p=>p[(64*128+64)*4]
+  const wallBase=draw(null)
+  const wallOptions={...setup,wallShadows:true,ambient:0,samples:[{direction:[1,0,0],position:[3,1,0],
+    weight:0,surfaceWeight:1,spread:0}]}
+  const wallShadow=draw(shadow.refresh(groundShadowCasters(figure),wallOptions))
+  check(center(wallShadow)<20&&center(wallBase)>240,'window did not cast onto opposite wall: '+center(wallShadow))
+  mesh.position.z=1
+  const movedWall=draw(shadow.refresh(groundShadowCasters(figure),wallOptions))
+  check(center(movedWall)>240,'wall shadow did not follow posed caster')
+  mesh.position.z=0
+  camera.position.set(0,1.9,0);camera.up.set(0,0,1);camera.lookAt(0,3.5,0)
+  const roofShadow=draw(shadow.refresh(groundShadowCasters(figure),{...wallOptions,
+    samples:[{direction:[0,-1,0],position:[0,.1,0],weight:0,surfaceWeight:1,spread:0}]}))
+  check(center(roofShadow)<20,'floor light did not cast onto roof')
+  // Reprojected HDR remains linear radiance. A constant HDR must remain
+  // constant after local mapping and PMREM filtering.
+  if(renderer.extensions.has('EXT_color_buffer_float')){
+    const local=grounded.localEnvironment(renderer,[0,.95,0],64)
+    const value=new Uint16Array(4)
+    renderer.readRenderTargetPixels(local,10,10,1,1,value)
+    check(Math.abs(T.DataUtils.fromHalfFloat(value[0])-1)<.06,'local PMREM lost constant radiance')
+    local.dispose()
+  }
+  camera.position.set(0,5,0);camera.up.set(0,0,-1);camera.lookAt(0,0,0)
+  // Bounded room floor receives the same mask, but the ceiling and
+  // the infinite fallback outside the perimeter must not receive it.
+  const room=defaultRoom()
+  room.floor=room.floor.map(p=>p.map(v=>v/2));room.ceiling=room.floor.map(p=>[...p])
+  const fullMask=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1)
+  fullMask.needsUpdate=true
+  const roomMask={texture:fullMask,lower:new T.Vector2(-3,-3),span:new T.Vector2(6,6),strength:1}
+  const roomSettings={projection:'room',room,cameraHeightMeters:1.55,radiusMeters:8,groundOffsetMeters:0,brightness:100}
+  grounded.apply(texture,roomSettings)
+  const openRoom=draw(roomMask)
+  check(pixel(openRoom,0)<15&&pixel(openRoom,2.5)>240,'room floor mask escaped its perimeter')
+  grounded.apply(texture,{...roomSettings,room:{...room,ceilingEnabled:true}})
+  const closedRoom=draw(roomMask)
+  check(pixel(closedRoom,0)>240,'ceiling incorrectly received the floor mask')
+  const slope={...room,ceilingEnabled:true,ceilingHeightsMeters:[2.5,4,4,2.5]}
+  grounded.apply(texture,{...roomSettings,room:slope})
+  // Camera sits between the low and high sides of the pitched roof:
+  // left pixels hit the roof, right pixels hit the floor beneath it.
+  camera.position.y=3.25;camera.updateMatrixWorld()
+  const pitched=draw(roomMask)
+  check(pixel(pitched,-1)>240&&pixel(pitched,1)<15&&pixel(pitched,2.5)>240,'sloped roof did not occlude floor mask correctly')
+  const roofLight=groundedLightPosition([0,1,0],{...roomSettings,room:slope})
+  check(Math.abs(roofLight.y-3.25)<1e-6,'light position missed the sloped roof')
+  // Two roof-only gable nodes and the connecting ridge. The triangulated
+  // walls/roof must still occlude the floor mask on the low sides.
+  let gable=checkedRoom({...room,ceilingEnabled:true,verticalWalls:[true,true,true,true],ceilingHeightsMeters:[2.5,2.5,2.5,2.5]})
+  gable=checkedRoom(editRoomPerimeter(gable,'ceiling',0,.5))
+  gable=checkedRoom(editRoomPerimeter(gable,'ceiling',3,.5))
+  gable=checkedRoom(setRoomCornerHeight(gable,1,4.5))
+  gable=checkedRoom(setRoomCornerHeight(gable,4,4.5))
+  gable=checkedRoom(toggleRoomRidge(gable,1,4))
+  camera.position.y=3.6;camera.updateMatrixWorld()
+  grounded.apply(texture,{...roomSettings,room:gable})
+  const vaulted=draw(roomMask)
+  check(pixel(vaulted,-1.2)>240&&pixel(vaulted,0)<15&&pixel(vaulted,1.2)>240,'independent gable roof occlusion failed')
+  camera.position.y=5;camera.updateMatrixWorld()
+  grounded.apply(texture,{...roomSettings,projection:'grounded'});grounded.setShadow(null);fullMask.dispose()
   // Actual worker and stage background manager, with an authorized synthetic HDR.
   const hdr=[...new TextEncoder().encode('#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 32 +X 64\n')]
   for(let y=0;y<32;y++){

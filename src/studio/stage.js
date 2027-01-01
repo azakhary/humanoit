@@ -1,3 +1,4 @@
+import {isGroundedProjection} from './room-geometry.js'
 import {fittedHeight} from '../character/global-scale.js'
 import {sceneSpan,sceneTrace,traceNote,renderSceneCounters,registerSceneShadowStats} from './scene-timing.js'
 import {previewFiberCulling} from '../portrait/fiber-culling.js'
@@ -335,7 +336,7 @@ export async function createStage(host,body,{panOnDrag=false,safeGraphics=false,
     // shadow-map grid. Static camera movement can reuse the existing mask.
     const modeKey=active?JSON.stringify([mode,playback,settings.id,settings.projection,settings.lighting,
       settings.placementXMeters,settings.placementYMeters,settings.groundOffsetMeters,settings.cameraHeightMeters,
-      settings.radiusMeters,settings.rotation,settings.pitch,settings.roll,settings.hdriShadowResolution,settings.hdriShadowStrength,settings.hdriShadowSoftness]):null
+      settings.radiusMeters,settings.room,settings.rotation,settings.pitch,settings.roll,settings.hdriShadowResolution,settings.hdriShadowStrength,settings.hdriShadowSoftness]):null
     if(shadowMode!==modeKey){shadowMode=modeKey;shadowDirty=true;castShadowRenderer?.resetBounds()}
     if(!active){
       quality.stats.hdriShadow=null;background.setGroundShadow(null)
@@ -359,7 +360,7 @@ export async function createStage(host,body,{panOnDrag=false,safeGraphics=false,
       quality.stats.hdriShadow=result?{
         requestedResolution:setup.resolution,width:result.texture.image.width,height:result.texture.image.height,sources:setup.samples.length,
         metersPerTexel:[result.span.x/result.texture.image.width,result.span.y/result.texture.image.height],
-        playback
+        playback,wallAtlas:result.walls?{size:result.walls.size,tile:result.walls.tile,sources:result.walls.count}:null
       }:null
       background.setGroundShadow(result,setup.samples)
     }catch(error){
@@ -552,7 +553,7 @@ export async function createStage(host,body,{panOnDrag=false,safeGraphics=false,
       // sliding a thigh band. Keep the moving shadow on the wearer live.
       return previewSkin(m,false)
     }
-    const photoGround=look.sceneBackground?.projection==='grounded'
+    const photoGround=isGroundedProjection(look.sceneBackground?.projection)
     for(const receiver of [floor,reference?.floor].filter(Boolean)){
       receiver.surface.uniforms.photoGround.value=photoGround
       receiver.surface.uniforms.photoShadowStrength.value=(look.sceneBackground?.groundShadowStrength??panoramaDefaults.groundShadowStrength)/100

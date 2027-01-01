@@ -1,3 +1,4 @@
+import {checkedRoom,defaultRoom} from './room-geometry.js'
 // Scene media is an optional project attachment, never an external URL.
 export const backgroundSlot='sceneBackground'
 export const backgroundLimit=576*1024*1024 // fits a worst-case 16K Radiance RGBE panorama
@@ -63,7 +64,7 @@ export function checkedBackground(settings,asset,{stored=false}={}){
   if(result.mode==='panorama'){
     result.lightingVersion=lightingVersion
     result.projection=settings.projection??panoramaDefaults.projection
-    if(!['infinite','grounded'].includes(result.projection))throw Error('Invalid panorama projection.')
+    if(!['infinite','grounded','room'].includes(result.projection))throw Error('Invalid panorama projection.')
     // Do not change a saved grounded composition or its playback cost on
     // first reopen. Newly selected panoramas still start at Medium.
     const previousGround=stored&&result.projection==='grounded'
@@ -76,7 +77,13 @@ export function checkedBackground(settings,asset,{stored=false}={}){
       if(!Number.isFinite(value)||value<min||value>max)throw Error('Invalid background '+key+'.')
       result[key]=value
     }
-  }else if(Object.keys(panoramaDefaults).some(key=>settings[key]!==undefined)){
+    if(settings.room!==undefined||result.projection==='room'){
+      const room=checkedRoom(settings.room??defaultRoom(),result.cameraHeightMeters)
+      // Older files stored corners at the current heading. Anchor them there
+      // so loading them cannot change their existing calibration.
+      result.room={...room,rotationAnchor:room.rotationAnchor??result.rotation}
+    }
+  }else if(settings.room!==undefined||Object.keys(panoramaDefaults).some(key=>settings[key]!==undefined)){
     throw Error('Ground calibration requires a panorama.')
   }
   return result
@@ -107,7 +114,7 @@ export function checkedCalibration(record,asset){
   if(!asset||!record||![1,2,3].includes(record.version)||record.id!==asset.id||
     Object.keys(record).some(key=>!['version','id','settings',...(record.version===3?['metadata','fov']:[])].includes(key))||
     !record.settings||record.settings.mode!=='panorama'||
-    Object.keys(record.settings).some(key=>!['id','mode','lightingVersion',...Object.keys(backgroundDefaults),...Object.keys(panoramaDefaults)].includes(key))||
+    Object.keys(record.settings).some(key=>!['id','mode','lightingVersion','room',...Object.keys(backgroundDefaults),...Object.keys(panoramaDefaults)].includes(key))||
     (record.version===1?record.settings.lightingVersion!==undefined:record.settings.lightingVersion!==lightingVersion))
     throw Error('Calibration must be version 1, 2 or 3 and match the selected panorama.')
   if(Object.keys({...backgroundDefaults,...panoramaDefaults}).filter(key=>!Object.hasOwn(hdriShadowDefaults,key)&&(record.version===3||!added.includes(key)))

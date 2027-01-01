@@ -180,7 +180,8 @@ test('shadow setup repositions cached light sources for placement and dome calib
   const moved={...settings,placementXMeters:2,placementYMeters:-3,groundOffsetMeters:.4}
   manager.apply(moved,1024)
   const next=manager.shadowSetup().samples[0]
-  assert.deepEqual(next.direction,base.direction)
+  assert.ok(new Vector3(...next.direction).distanceTo(new Vector3(...base.direction))<1e-10)
+  assert.notDeepEqual(next.localDirection,base.localDirection)
   assert.equal(next.weight,base.weight)
   assert.ok(new Vector3(...next.position).distanceTo(new Vector3(...base.position).add(new Vector3(-2,.4,3)))<1e-10)
   assert.equal(manager.shadowSetup().ground,.4)
@@ -189,7 +190,48 @@ test('shadow setup repositions cached light sources for placement and dome calib
   const changed=manager.shadowSetup(true).samples[0]
   assert.ok(new Vector3(...changed.position).distanceTo(groundedLightPosition(changed.direction,scaled))<1e-10)
   assert.notDeepEqual(changed.direction,next.direction)
-  assert.equal(reflectionCalls,1,'placement must not regenerate the environment map')
+  assert.equal(reflectionCalls,1,'placement must not regenerate the cached global environment map')
+})
+test('local map replaces global IBL, reuses it for exposure edits and invalidates on geometry changes',async t=>{
+  const asset=file(80),scene=new Scene(),texture=new DataTexture()
+  let calls=0,globalCalls=0,released=0
+  const renderer={capabilities:{maxTextureSize:4096},isWebGLRenderer:true,extensions:{has:()=>true}}
+  const manager=sceneBackground(scene,renderer,{
+    reflections:{...fakeReflections,generate:async(...args)=>{globalCalls++;return fakeReflections.generate(...args)}},
+    decode:async()=>({texture,width:64,height:32,bytes:1024}),
+    generateLocalEnvironment(_projection,gl,origin,width){
+      assert.equal(gl,renderer);assert.deepEqual(origin,[0,.95,0]);assert.equal(width,64)
+      calls++
+      return {texture:new Texture(),dispose(){released++}}
+    }
+  })
+  t.after(()=>manager.dispose())
+  await manager.prepare(asset,async()=>new Uint8Array(16))
+  const settings={...backgroundDefaults,...panoramaDefaults,id:asset.id,mode:'panorama',projection:'grounded',lighting:true,
+    hdriShadowQuality:'off',rotation:30}
+  manager.apply(settings,1024);await waitReflection()
+  const global=scene.environment
+  const waitLocal=async count=>{
+    for(let i=0;i<50&&calls<count;i++)await new Promise(r=>setTimeout(r,10))
+    assert.equal(calls,count)
+  }
+  await waitLocal(1)
+  const first=scene.environment
+  assert.notEqual(first,global);assert.equal(scene.environmentRotation.y,0)
+  manager.apply({...settings,brightness:50},1024)
+  assert.equal(scene.environment,first)
+  manager.apply({...settings,placementXMeters:1},1024)
+  assert.equal(scene.environment,global);assert.equal(released,1)
+  manager.apply({...settings,placementXMeters:2},1024)
+  await waitLocal(2)
+  assert.notEqual(scene.environment,first);assert.equal(globalCalls,1)
+  manager.apply({...settings,projection:'infinite'},1024)
+  assert.equal(scene.environment,global);assert.equal(released,2)
+  assert.ok(Math.abs(scene.environmentRotation.y-Math.PI/6)<1e-9)
+  manager.apply(settings,1024)
+  manager.apply({...settings,projection:'infinite'},1024)
+  await new Promise(r=>setTimeout(r,150))
+  assert.equal(calls,2,'obsolete local jobs must not render')
 })
 test('playback preserves the selected shadow resolution and all distinct available samples',async t=>{
   const asset=file(79),scene=new Scene(),texture=new DataTexture()

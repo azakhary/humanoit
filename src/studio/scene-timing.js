@@ -86,7 +86,8 @@ function shadowSnapshot(){
   const {hdriShadow:s,width,height,scale}=shadowStats
   return {shadow:s?{
     requestedResolution:s.requestedResolution,width:s.width,height:s.height,
-    sources:s.sources,metersPerTexel:[...s.metersPerTexel],playback:s.playback
+    sources:s.sources,metersPerTexel:[...s.metersPerTexel],playback:s.playback,
+    ...(s.wallAtlas?{wallAtlas:{...s.wallAtlas}}:{})
   }:null,viewport:{width,height,scale}}
 }
 export const sceneTiming={

@@ -2,6 +2,7 @@
 // once per sampled light, then add weighted visibility masks. No ray tracing,
 // no new material variants on the character, and no writes to the HDR texture.
 import * as T from 'three'
+import {createHDRISurfaceShadow} from './hdri-surface-shadow.js'
 
 export function projectedGroundPoint(point,direction,ground=0,position=null,minDenominator=.08){
   const [x,y,z]=point,h=Math.max(0,y-ground)
@@ -114,7 +115,7 @@ export function createHDRIGroundShadow(renderer){
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),blend)
   quad.frustumCulled=false;screen.add(quad)
   const lower=new T.Vector2(),span=new T.Vector2(),box=new T.Box3(),bounds=new T.Box3()
-  let mask,combined,resolution=0,stableBounds=null
+  let mask,combined,resolution=0,stableBounds=null,surface
   const proxies=[],casterBounds=new WeakMap()
   function allocate(size){
     if(size===resolution)return
@@ -159,11 +160,12 @@ export function createHDRIGroundShadow(renderer){
     proxies.length=casters.length
   }
   function resetBounds(){stableBounds=null}
-  function refresh(casters,{samples,resolution:size,ground=0,softness=1,strength=1,stabilizeBounds=false}){
+  function refresh(casters,{samples,resolution:size,ground=0,softness=1,strength=1,stabilizeBounds=false,wallShadows=false,ambient=1}){
     if(!casters.length||!samples.length){resetBounds();return null}
     setCasters(casters)
     if(bounds.isEmpty()||![bounds.min.x,bounds.min.y,bounds.min.z,bounds.max.x,bounds.max.y,bounds.max.z].every(Number.isFinite)){resetBounds();return null}
-    samples=samples.map(sample=>groundShadowProjectionSample(sample,bounds))
+    const surfaceSamples=samples
+    samples=samples.filter(s=>s.weight>0).map(sample=>groundShadowProjectionSample(sample,bounds))
     allocate(size)
     const max=new T.Vector2(bounds.max.x,bounds.max.z)
     lower.set(bounds.min.x,bounds.min.z)
@@ -176,7 +178,7 @@ export function createHDRIGroundShadow(renderer){
     }
     const height=Math.max(.05,bounds.max.y-ground)
     const blurRadius=s=>Math.min(1.5,softness*Math.tan(Math.min(s.spread,1.05))*height*.45/Math.max(.35,s.localElevation))
-    const padding=.08+Math.max(...samples.map(blurRadius))
+    const padding=.08+Math.max(0,...samples.map(blurRadius))
     lower.addScalar(-padding);max.addScalar(padding)
     if(stabilizeBounds){
       stableBounds=stableShadowBounds(lower.toArray(),max.toArray(),size,stableBounds)
@@ -209,10 +211,11 @@ export function createHDRIGroundShadow(renderer){
       renderer.setRenderTarget(oldTarget);renderer.setClearColor(oldColor,oldAlpha)
       renderer.autoClear=auto;renderer.shadowMap.enabled=shadows
     }
-    return {texture:combined.texture,lower:lower.clone(),span:span.clone(),strength}
+    const walls=wallShadows?(surface??=createHDRISurfaceShadow(renderer)).refresh(source,bounds,surfaceSamples,size,softness,ambient):null
+    return {texture:combined.texture,lower:lower.clone(),span:span.clone(),strength,walls}
   }
   return {refresh,resetBounds,dispose(){
     source.clear();proxies.length=0;project.dispose();blend.dispose();quad.geometry.dispose()
-    mask?.dispose();combined?.dispose()
+    mask?.dispose();combined?.dispose();surface?.dispose()
   }}
 }

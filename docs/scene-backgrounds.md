@@ -52,10 +52,11 @@ An explicit Scene selector change applies the corresponding lighting mode.
   panorama alone is 1 GiB, before GPU and filtered-map storage.
 - **Camera:** Field of view uses the same horizontal lens and saved camera
   as the regular Camera controls. Start in perspective.
-- **Background:** Infinite skybox responds to viewing direction; Grounded
-  HDRI approximates a finite dome and flat ground so pan and dolly produce
+- **Background:** Infinite skybox responds to viewing direction; **Dome**
+  approximates a finite dome and flat ground so pan and dolly produce
   approximate depth. Match photo capture height, dome radius, yaw, pitch
-  and roll to the panorama.
+  and roll to the panorama. **Room** instead uses an editable floor outline,
+  connected wall surfaces and an optional ceiling.
 - **Character:** Placement X and Y move the photographic registration in
   horizontal directions (world X and Z). Placement Z (Ground level) adjusts the
   photographed ground. They do not move the rig or change body measurements.
@@ -68,11 +69,87 @@ If the renderer enters its graphics recovery mode, imported backgrounds
 are temporarily hidden to keep the simple preview usable; the project
 settings are retained. Normal rendering restores the selected background.
 
+## Room projection
+
+Choose **Room** under **Style → Scene → Projection**. Start by setting
+the original photo capture height, then select **Edit room perimeter**.
+
+- The full equirectangular photo shows the floor outline in cyan. Drag
+  its corners to the photographed floor/wall junctions. Double-click
+  an edge to add a corner; double-click a corner to delete it.
+- The perimeter starts as a 6 × 6 m square and supports up to 32
+  authored nodes **per outline**, including concave rooms. Each outline
+  must be simple and enclose the capture.
+- Enable **ceiling perimeter** to close the upper surface. Double-click
+  either outline to insert a node on that outline only; double-click a
+  node to remove it. Floor-only nodes have virtual junctions interpolated
+  along the ceiling edge; roof-only nodes belong to their corresponding
+  wall face. Inserting near an opposite junction snaps the correspondence
+  to that junction without adding a handle. With the ceiling off, open
+  walls extend to the shared wall height and rays through the top see
+  the infinite panorama.
+- Click a wall face and check **Vertical wall**. Its upper rim is
+  constrained to the vertical plane through the floor edge, not to the
+  floor corners' individual X/Z positions. A ceiling node can slide
+  along this plane and change elevation while the floor stays fixed.
+  Where two nonparallel locked walls meet, the shared node moves only
+  vertically. Locked walls appear green. Dragging a floor node recalculates
+  affected upper plane constraints. If a floor-only bend requires a real
+  roof junction, add the matching ceiling node or unlock one wall.
+  Unchecking a wall retains the current geometry.
+- **Flat ceiling** is enabled by default. Disable it to give every
+  ceiling node an independent height. Select an upper node to enter
+  its height numerically. Shift-drag changes *only* height; normal
+  dragging on one locked wall uses a ray/plane intersection, and an
+  unlocked corner drags horizontally at its own elevation.
+  Re-enabling Flat ceiling replaces the heights with their average.
+  All heights remain above the photo capture and within 1–30 m.
+- For a vaulted ceiling, insert roof-only nodes at the gable peaks and
+  raise them. With Flat ceiling off, click **Roof ridge**, then select
+  two non-adjacent upper nodes. The pink line forces a triangulation
+  edge between them. Repeat for non-crossing ridges, or select the same
+  pair again to remove one. The ceiling supports piecewise-planar roofs;
+  crossing ridges and unsupported interior junctions are not allowed.
+- **Background rotation** turns the complete calibrated room and its HDRI
+  together about the capture point. Both outlines, the sampled light positions
+  and the pitch/roll correction stay registered to the photograph. The editor
+  continues to show the original photo and its calibrated corner positions.
+- Manual **Pitch adjustment** and **Roll adjustment** reproject the room
+  corners onto the level floor and their individual or shared ceiling
+  heights, retaining their original photographic positions, except that vertical wall constraints take
+  precedence over upper corner photo positions. In nonflat mode, locked
+  corner heights are also recalculated along their vertical edges.
+  Impossible tilts (crossing the level horizon,
+  exceeding the perimeter limits or invalid polygon geometry) leave the
+  last valid calibration unchanged.
+- **Auto pitch / roll** asks for the bottom and top of two distinct
+  photographed vertical wall edges. Choose genuinely vertical edges
+  in different viewing directions. Their two viewing planes determine
+  the upright direction; yaw and capture height remain unchanged.
+  The perimeter is reprojected to preserve its photo registration.
+  A floor outline alone cannot uniquely determine camera tilt.
+- Apply commits the draft in one undo operation; Cancel discards it.
+
+The renderer intersects camera rays with the polygonal floor, wall
+triangles and optional ceiling. Nonflat ceilings are triangulated over
+their X/Z perimeter and explicit ridge edges (including concave outlines and collinear corners),
+not reconstructed as arbitrary curved roofs. The floor remains horizontal.
+The independent wall polygons use bounded prebuilt triangles shared by CPU ray tests and the shader. The renderer then samples the HDR in the direction
+from the original capture to that surface. This approximates room
+parallax without a mesh import or full scene editor. A ray that misses
+the room uses the infinite panorama. Character X/Y/Z placement still
+adjusts photographic registration. HDRI directional shadows use the
+bounded floor and position estimated emitters on the room surfaces,
+where present. Existing contact shadows remain separate. This is not a
+collision mesh or a character-occluding depth buffer. Wall and ceiling
+shadows are supported; furniture, geometry outside the room, and true
+relighting are not implemented. Stay inside the calibrated room for best results.
+
 ## HDRI cast shadows
 
-In **Background → Grounded HDRI → Lighting**, enable **Use environmental
+In **Background → Dome or Room → Lighting**, enable **Use environmental
 lighting** and select **HDRI cast shadows**. New panoramas start at Medium.
-Older grounded projects and calibrations without a saved quality reopen
+Older Dome projects and calibrations without a saved quality reopen
 with casts Off to preserve their appearance. Saved choices are retained.
 Show the floor and enable **Dynamic shadows** in the active rendering
 profile to see the effect.
@@ -106,10 +183,11 @@ so diffuse and omitted sources are not renormalized into cast shadows.
 The contrast threshold is a heuristic, not a physical emitter classifier.
 Broad uniformly bright fields use the existing contact mask and ambient IBL.
 The cache is versioned (old probes are regenerated), with 24 browser entries.
-The existing reflection atlas and studio rig are unchanged. Extraction
+The original reflection atlas is retained as a cached fallback. Extraction
 starts after the matching reflections are ready, so the two workers
 avoid copying a large panorama at the same time. Disabling casts or
-environment lighting cancels pending extraction.
+environment lighting cancels pending extraction. Saving a portable HDR
+can include a cached probe when available.
 
 **Show light sources** overlays gold dots at the actual shadow-sample
 directions, with rings for approximate angular spread.
@@ -119,25 +197,70 @@ and saved project/scene settings.
 The viewport rasterizes the posed body and visible ordinary shadow-casting
 meshes directly onto the calibrated horizontal ground plane. Each light's
 mask is softened using its angular spread and added with its irradiance
-weight. The accumulated texture attenuates linear panorama radiance only
-where the ground is hit, before tone mapping. This is a projected silhouette
+weight. The accumulated texture attenuates linear panorama radiance on the
+ground, before tone mapping. Room walls and ceilings independently receive
+depth-tested shadows from the same posed meshes. This is a projected silhouette
 approximation, not ray tracing: per-light softness is approximate, very
 shallow light directions are bounded, and there is no HDRI self-shadowing,
-colored shadow transmission, per-strand hair shadow, or occlusion of
-photographed walls and furniture. GPU-only deformed/skinned/instanced
+colored shadow transmission, per-strand hair shadow, or occlusion by
+photographed furniture. GPU-only deformed/skinned/instanced
 meshes and fiber layers are not included in this first implementation.
 
-Each extracted light is positioned on the calibrated finite dome, using the
-same capture origin, rotation and radius as the photograph. Placement X/Y
+Each extracted light is positioned on the calibrated finite dome or room surface, using the
+same capture origin, orientation and geometry as the photograph. Placement X/Y
 therefore shifts the sources relative to the rig; the silhouette projection
 changes direction and length. Placement Z sets both shadow receivers to the
 photographed ground height. These are approximate emitter positions (the
-original panorama contains no true depth); the original radiance weights and
-character environment reflections are unchanged.
+original panorama contains no true depth).
+
+### Geometry-aware lighting
+
+The Projection menu displays **Infinite skybox**, **Dome** and **Room**.
+The saved Dome identifier remains `grounded`, so existing HDR metadata and
+projects stay compatible. Infinite skybox uses the original distant IBL.
+
+Dome and Room automatically use geometry-aware lighting when environmental
+lighting is enabled:
+
+- **Dynamic light weighting** integrates the cached HDR cells at a stable
+  character-space lighting anchor (0.95 m above the rig origin), using the
+  surface distance and angle to estimate their apparent solid angle. Ground
+  weights are evaluated near the character's feet. Open-room rays remain
+  distant, and a hidden emitter in a concave room is ignored. Diffuse fill
+  and omitted regions are retained in the denominator. No probe extraction
+  is needed when the placement or calibration changes.
+- **Local environment mapping** reprojects the linear HDR radiance through
+  that same geometry from the character anchor and filters it into a local
+  PMREM. This replaces, rather than adds to, the global IBL for materials.
+  A single local map is held on the GPU; it is rebuilt once after edits
+  settle (120 ms), not on orbital camera movement or animation frames.
+  The local panorama is capped at 1K for interactive cost, with four
+  stratified samples per pixel. The original user-selected global
+  reflection atlas remains cached and available during edits or on GPUs
+  without renderable half-float support. The derived local map is not saved
+  in the HDR metadata.
+- **Room shadow receivers** use per-light depth tiles and geometric face
+  normals to attenuate walls and ceilings, including independently
+  triangulated sloping/vaulted ceilings. The selected resolution is the
+  total depth atlas budget: e.g. Medium at 1024 uses a 3 × 3 grid of
+  341 × 341 pixel tiles (1023 × 1023 atlas), in addition to the original
+  full-resolution floor mask. Tiles update for each animation frame.
+  Softness uses an approximate angular PCF filter. Dome retains floor
+  shadow casting; its curved shell represents distant scenery rather than
+  solid shadow-receiving walls.
+
+These are local approximations to image-based lighting, not ray tracing.
+The anchor does not follow individual animated limbs, tiny lights may
+alias in the reprojected map, nearby sources are bounded, and a photo
+alone cannot distinguish actual emitters from reflections. Room geometry
+does not yet occlude the character, produce bounce lighting, or reconstruct
+furniture. The wall pass adds GPU cost proportional to source count; use
+Medium as the starting budget and inspect `humanoitSceneTiming.shadow()`
+for the actual depth atlas and floor resolution.
 
 Pose/geometry updates refresh the mask. Ordinary static camera orbit, pan
 and zoom reuse it; changing placement, dome radius, capture height, light
-alignment or ground level regenerates it.
+alignment, room geometry or ground level regenerates it.
 Playback uses the selected source budget and shadow resolution on every
 rendered animation frame, without a 30 Hz update cap. The ground contact
 mask follows each live cast. Other scenes retain their original contact
@@ -209,6 +332,26 @@ is regenerated. If the probe would exceed a file or header limit, the
 export retains the settings and omits the probe. Original panorama pixels
 are never rewritten. EXR uses
 the local cache and project settings, without embedded HDR metadata.
+
+Room calibration is stored independently in the optional
+`# HUMANOIT_HDR_ROOM_BEGIN/DATA/END` block (version 1, at most 16 KiB).
+Its payload contains the projection selection and capture-relative
+floor/ceiling X/Z coordinates in metres, wall height, ceiling-enabled
+flag, original calibration yaw (rotation anchor), optional per-wall
+vertical constraint flags, and optional per-corner ceiling heights in metres
+(`ceilingHeightsMeters`; absent for flat ceilings). Optional
+`floorParams` / `ceilingParams` store ordered circular perimeter correspondence
+and `ceilingRidges` stores forced roof edges using ceiling-node index pairs.
+Older paired records load with implicit matching correspondence and
+retain their calibrated geometry. Older room records
+without an anchor adopt their saved background rotation on load. The original scene block records Grounded HDRI as the fallback
+when Room is active, so older readers ignore the extension and still
+open the panorama. Older Room-aware readers without vertical constraint or variable ceiling
+support may fall back to Grounded HDRI for rooms with these fields. Malformed room data falls back to the original
+calibration without losing the shadow settings or probe. The entire HDR
+header remains limited to 64 KiB. Switching projection retains the room
+outline, and Save to Scene Library embeds the metadata in a new .hdr.
+No new file extension or third-party assets are introduced.
 
 ## Developer checks
 
