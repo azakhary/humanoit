@@ -24,15 +24,11 @@ import {referenceTools} from './reference.js'
 import {blendTools} from './blend-panel.js'
 import {silhouetteTools} from './silhouette-panel.js'
 import {fitTools} from './fit-panel.js'
+import {getUI} from './panel-state.js'
 import './studio.css'
 
-const sessions=new WeakMap()
 const isCutTool=tool=>tool==='Cut'||tool==='Scissors'
 const proportional=tool=>tool==='Sculpt'||tool==='Part'
-function getUI(s){
-  if(!sessions.has(s))sessions.set(s,{mode:'Library',page:'Edit',zone:0,tool:'Orbit',size:52,strength:80,cutSize:10,cutDepth:30,rootShift:20,brushDepth:12,singleGuide:false})
-  return sessions.get(s)
-}
 const guard=(ctx,fn)=>async()=>{try{await fn()}catch(e){ctx.error(e)}}
 
 // Only retain the alternative palette while this review draft is open.
@@ -361,6 +357,8 @@ export function hairPanel(ctx,colors){
     status.hidden=!status.textContent
   },abort.signal)
   if(ui.page==='Edit'){
+    // Undo restores the saved display. A strand brush that stays in hand needs the fibers.
+    if(strandTool(ui.tool)&&studio.mode!=='Strands'){studio.display('Strands');studio.refresh()}
     area.append(picker(ctx,'hairColor','Color',colors))
     if(s.strandOnly)area.append(trimControls())
     if(s.cut==='custom'&&!s.strandOnly)area.append(button('Refit original wig',()=>{

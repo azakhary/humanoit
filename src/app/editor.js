@@ -23,6 +23,7 @@ import {applySupports} from './support-locks.js'
 import {jointProperties} from './parts.js'
 import {clothingWorkspace} from '../clothing/workspace.js'
 import {getAsset,cacheClothPreview} from './storage.js'
+import {keepHairTools} from '../hair-studio/panel-state.js'
 import {confirmHairExport} from '../hair-studio/export-terms.js'
 import {characterNotice} from '../character/export-source.js'
 import {stateType} from '../epic/identity-files.js'
@@ -454,7 +455,9 @@ const ctx={
       const fit=last.s.preset!==next.s.preset||ctx.comparing
       const restoreTests=ctx.clothing.clearTests(next.s.wardrobe)
       try{
-        await ctx.setup(clone(next.s),{fit,origin:next.origin,restore:true})
+        const state=clone(next.s)
+        keepHairTools(ctx.s,state)
+        await ctx.setup(state,{fit,origin:next.origin,restore:true})
         to.push(last);from.pop()
         if(last.origin!==ctx.origin)ctx.rememberSelection()
         ctx.files.recovery.changed()
