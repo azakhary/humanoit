@@ -4,7 +4,7 @@ import {bundle,readProject,needsPrivateCopy,listProjects,rememberSavedProject,no
 import {savedEngine} from './studio-presets.js'
 import {engineFor,openPreset} from './runtime.js'
 import {resetPoint} from './reset.js'
-import {thumbnail} from './photo.js'
+import {projectThumbnail} from './photo.js'
 import {projectStore,recordVisit} from './project-catalog.js'
 import {projectAutosave} from './project-autosave.js'
 import {assistantRecovery} from './assistant-recovery.js'
@@ -115,7 +115,7 @@ export function projectWorkspace(ctx){
         const copying=original&&!version&&(ctx.origin.file||ctx.saveId||ctx.saved.some(row=>row.state.hairHistoryId===original))
         if(copying)snapshot.hairHistoryId=crypto.randomUUID()
         if(name)snapshot.name=name
-        const thumb=await ctx.motion.still(()=>thumbnail(ctx))
+        const thumb=await projectThumbnail(ctx)
         const bytes=await bundle(snapshot,thumb)
         signal?.throwIfAborted()
         if(ctx.origin!==origin||folderId!==projectStore.id)throw Error('Project changed during save.')

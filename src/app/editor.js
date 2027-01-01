@@ -54,7 +54,7 @@ import {rememberTabWorkspace,tabSavedProject,workspaceFileTarget} from './worksp
 import {bindDialogs} from './dialogs.js'
 import {h,span,button,$,readFile,slug} from './ui.js'
 import {preference} from './preferences.js'
-import {capture,thumbnail} from './photo.js'
+import {capture,projectThumbnail} from './photo.js'
 import {workshop} from '../accessories/workshop.js'
 import {freeze,sameValue} from './snapshots.js'
 
@@ -363,7 +363,7 @@ const ctx={
       ctx.joint=ctx.boneEnd=null
       ctx.eyes.set('off')
       ctx.view?.dispose();ctx.guides?.dispose();ctx.stage?.dispose()
-      ctx.stage=await createStage(ctx.dom.host,ctx.runtime.root,{panOnDrag:true,safeGraphics,onGraphics,
+      ctx.stage=await createStage(ctx.dom.host,ctx.runtime.root,{panOnDrag:true,asyncSkin:true,safeGraphics,onGraphics,
         syntheticComparison:new URL(location.href).searchParams.get('syntheticComparison')==='1',
         onReflectionStatus:status=>{
           const badge=ctx.dom.reflections,text=reflectionStatusLabel(status)
@@ -408,6 +408,8 @@ const ctx={
     ctx.guides.hover(null,false)
     ctx.draw(fit||changeEngine,false,true)
     await ctx.workshop.ready()
+    // A late material update can replace the job submitted by the first draw.
+    while(ctx.stage.skinReady)await ctx.stage.skinReady
     if(isLab(ctx.tab))ctx.dynamics.enter()
     ctx.dom.tabsUI();ctx.dom.library();ctx.panel(keep||restore);ctx.repaint()
     if(viewpoint){
@@ -496,7 +498,7 @@ const ctx={
       // Only settled drapes have rest snapshots. Keep the cache for hidden
       // garments too, before the temporary publication layers replace them.
       const cloth=ctx.clothing.previewSnapshot()
-      const thumb=await ctx.motion.still(()=>thumbnail(ctx))
+      const thumb=await projectThumbnail(ctx)
       const edited=ctx.files.dirty()
       const savedId=await saveProject(snapshot,thumb,id,fork,cloth)
       if(!id||edited)work(id?'saved':edited?'createdEdited':'created','',savedId)

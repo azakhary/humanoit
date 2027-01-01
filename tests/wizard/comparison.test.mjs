@@ -129,9 +129,9 @@ if(process.env.WIZARD_BROWSER==='1')test('both layouts preserve all four frames 
 })
 
 if(process.env.WIZARD_BROWSER==='1')test('studio gradients contribute no silhouette or false crown',async t=>{
-  const {moods}=await import('../../src/studio/rig-light.js')
+  const {moods,sceneRigLook}=await import('../../src/studio/rig-light.js')
   const photo=await readFile(new URL('../../src/app/photo.js',import.meta.url),'utf8')
-  const painter=photo.slice(photo.indexOf('function paintBackground('),photo.indexOf('export function thumbnail'))
+  const painter=sceneRigLook+'\n'+photo.slice(photo.indexOf('function paintBackground('),photo.indexOf('export function thumbnail'))
   const source=await readFile(new URL('../../src/wizard/silhouette.js',import.meta.url))
   const browser=await chromium.launch({channel:'chrome',headless:true})
   t.after(()=>browser.close())

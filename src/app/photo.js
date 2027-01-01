@@ -80,6 +80,12 @@ export function thumbnail(ctx){
     if(ctx.dom?.references?.active||!restoreGroom&&debug&&debug!=='off')ctx.stage.render()
   }
 }
+// A thumbnail draws synchronously. Saving during a first detail edit must
+// not force that draw to link ahead of the pending viewport program.
+export async function projectThumbnail(ctx){
+  while(ctx.stage.skinReady)await ctx.stage.skinReady
+  return ctx.motion.still(()=>thumbnail(ctx))
+}
 export function capture(ctx,{size=preference('captureSize'),transparent=preference('transparentPNG')}={}){
   return new Promise((resolve,reject)=>{
     const {stage}=ctx,{renderer}=stage

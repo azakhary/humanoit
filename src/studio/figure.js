@@ -11,6 +11,7 @@ import {createToeRefinement} from '../extremities/toe-refinement.js'
 import {createFootDetail,coveredFootDetail} from '../extremities/foot-detail.js'
 import {updateCalfRelief} from '../extremities/calf-relief.js'
 import {createHandDetail,raisedFingernails} from '../extremities/hand-detail.js'
+import {setSkinDetails} from './skin-programs.js'
 import {syncToePlates,disposeToePlates,recolorToePlates} from '../extremities/toe-plates.js'
 import {syncFingerNails,disposeFingerNails,recolorFingerNails} from '../extremities/finger-nails.js'
 import {expand,normals} from '../math/mesh.js'
@@ -245,6 +246,8 @@ export async function createFigure(body) {
       handRest=m.restPositions
       hands.rebind(handRest)
     }
+    // Surface finish uniforms also follow side settings on non-Epic bodies.
+    setSkinDetails(surface.material,look.footDetail?.left||look.footDetail?.right,hands)
     if(hands&&!hands.displaced)hands.update(m)
     if(detail||hands?.displaced){
       // Keep all sculpt, simulation and undo buffers in their authored state.

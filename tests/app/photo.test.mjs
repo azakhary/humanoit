@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {capture,photo,thumbnail} from '../../src/app/photo.js'
+import {capture,photo,projectThumbnail,thumbnail} from '../../src/app/photo.js'
 
 function scene(t){
   const calls=[]
@@ -32,6 +32,25 @@ function scene(t){
   const look={light:'daylight',backdrop:'#123AbC'}
   return {ctx:{stage,s:{look}},look,calls,sizes}
 }
+
+test('saving waits for the latest skin program before entering the still transaction',async t=>{
+  const {ctx,calls}=scene(t)
+  let finish,stills=0
+  ctx.motion={still:fn=>{stills++;return fn()}}
+  ctx.stage.skinReady=new Promise(resolve=>{finish=resolve})
+  const saving=projectThumbnail(ctx)
+  assert.equal(stills,0)
+  finish()
+  ctx.stage.skinReady=new Promise(resolve=>{finish=resolve})
+  await Promise.resolve()
+  assert.equal(stills,0)
+  assert.deepEqual(calls,[])
+  ctx.stage.skinReady=undefined
+  finish()
+  await saving
+  assert.equal(stills,1)
+  assert.deepEqual(calls.at(-1),['image',0,140,360,360,0,0,240,240])
+})
 
 test('an opaque capture and a square thumbnail use the same solid backdrop',t=>{
   const {ctx,calls}=scene(t)
