@@ -72,6 +72,36 @@ export function featuredLooks(ctx){
   return div('stack',titleRow('After Hours',span('hint',looks.length+' outfits')),
     div('featured-looks',looks),info('Wearing an outfit replaces all clothing layers.'))
 }
+export function saveOutfitButton(ctx,saved){
+  const ui=ctx.clothing
+  const save=button('Save outfit to library',()=>{
+    const {main,close}=ctx.modal('Save outfit to library')
+    const name=attr(h('input','hair-name'),{'aria-label':'Outfit name',maxlength:64})
+    name.value=outfitName(ctx.s.wardrobe)
+    const submit=button('Save outfit',async()=>{
+      if(!name.value.trim())return name.focus()
+      submit.disabled=true
+      try{
+        const {wardrobe}=ctx.s
+        const thumb=ui.committed(()=>thumbnail(ctx))
+        const row=await saveOutfit(wardrobe,thumb,null,name.value)
+        close()
+        saved?.(row)
+        ctx.notify('Saved '+row.name+' for all projects in this browser.')
+      }catch(e){ctx.error(e)}
+      finally{submit.disabled=false}
+    },'Save','primary')
+    name.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!e.repeat)submit.click()}}
+    const note='Includes hidden alternatives, materials, baked drapes and baked damage.'+
+      (ui.hasDraft()?' Unbaked damage tests stay in the editor.':'')
+    main.append(name,info(note),div('modal-bottom',button('Cancel',close,'','secondary'),submit))
+    name.select()
+  },'Save','secondary fill')
+  // A held Enter repeats after the dialog closes and focus returns here.
+  save.onkeydown=e=>{if(e.repeat&&e.key==='Enter')e.preventDefault()}
+  ctx.watch(()=>{save.disabled=!outfitName(ctx.s.wardrobe)||ctx.s.look.clothing===false})
+  return save
+}
 export function outfitLibrary(ctx){
   const ui=ctx.clothing
   // Saving under a new name changes the id without a redraw.
@@ -130,30 +160,9 @@ export function outfitLibrary(ctx){
       history.hidden=!recent.childElementCount
     }).catch(e=>ctx.error(e))
   }
-  const save=button('Save outfit to library',()=>{
-    const {main,close}=ctx.modal('Save outfit to library')
-    const name=attr(h('input','hair-name'),{'aria-label':'Outfit name',maxlength:64})
-    name.value=outfitName(ctx.s.wardrobe)
-    const submit=button('Save outfit',async()=>{
-      if(!name.value.trim())return name.focus()
-      submit.disabled=true
-      try{
-        const {wardrobe}=ctx.s
-        const thumb=ui.committed(()=>thumbnail(ctx))
-        const row=await saveOutfit(wardrobe,thumb,null,name.value)
-        close()
-        if(saved.isConnected)saved.prepend(tile(row,false).box)
-        ctx.notify('Saved '+row.name+' for all projects in this browser.')
-      }catch(e){ctx.error(e)}
-      finally{submit.disabled=false}
-    },'Save','primary')
-    name.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit.click()}}
-    const note='Includes hidden alternatives, materials, baked drapes and baked damage.'+
-      (ui.hasDraft()?' Unbaked damage tests stay in the editor.':'')
-    main.append(name,info(note),div('modal-bottom',button('Cancel',close,'','secondary'),submit))
-    name.select()
-  },'Save','secondary fill')
-  ctx.watch(()=>{save.disabled=!outfitName(ctx.s.wardrobe)||ctx.s.look.clothing===false})
+  const save=saveOutfitButton(ctx,row=>{
+    if(saved.isConnected)saved.prepend(tile(row,false).box)
+  })
   listOutfits().then(rows=>{
     if(saved.isConnected)saved.prepend(...rows.map(row=>tile(row,false).box))
   }).catch(e=>ctx.error(e))

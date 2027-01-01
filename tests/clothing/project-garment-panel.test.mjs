@@ -229,6 +229,80 @@ test('Save outfit is enabled by the first piece and saves what is worn at submit
   assert.deepEqual(saved,[later])
 })
 
+test('a held Enter saves one outfit and does not press Save outfit again',async t=>{
+  fakeDocument(t)
+  const {saveOutfitButton}=await import('../../src/clothing/library.js')
+  let saves=0
+  globalThis.outfits.save=()=>{
+    saves++
+    return row('a')
+  }
+  const ctx=editor({wardrobe:createWardrobe(),look:{}})
+  addGarment(ctx.s.wardrobe,'custom')
+  const main=new Element()
+  Object.assign(ctx,{modal:()=>({main,close(){}}),notify(){},error:e=>{throw e}})
+  Object.assign(ctx.clothing,{committed:fn=>fn(),hasDraft:()=>false})
+  const save=saveOutfitButton(ctx)
+  save.onclick()
+  const submit=main.button('Save outfit')
+  submit.click=()=>submit.onclick()
+  const enter=(target,repeat)=>{
+    let prevented=false
+    target.onkeydown({key:'Enter',repeat,preventDefault:()=>prevented=true})
+    return prevented
+  }
+  const name=main.find('Outfit name')
+  assert.equal(enter(name,true),true)
+  assert.equal(saves,0)
+  assert.equal(enter(name,false),true)
+  await tick()
+  assert.equal(saves,1)
+  assert.equal(enter(save,true),true)
+  assert.equal(enter(save,false),false)
+})
+
+test('Outfit saves what is worn to the library from under the layers',async t=>{
+  fakeDocument(t)
+  const {clothingPanel}=await import('../../src/clothing/panel.js')
+  const saved=[]
+  globalThis.outfits.save=(...args)=>{saved.push(args);return {...row('a'),name:'Friday'}}
+  const ctx=editor({wardrobe:undefined,look:{shade:'studio'}})
+  const main=new Element(),notes=[]
+  Object.assign(ctx,{modal:()=>({main,close(){}}),notify:note=>notes.push(note),error:e=>{throw e}})
+  Object.assign(ctx.clothing,{committed:fn=>fn(),hasDraft:()=>false})
+  assert.equal(clothingPanel(ctx,null).button('Save outfit to library'),undefined)
+
+  const wear=()=>{
+    const wardrobe=createWardrobe()
+    addGarment(wardrobe,'projectGarment',templateOptions('projectGarment'))
+    return ctx.s.wardrobe=wardrobe
+  }
+  wear()
+  const page=clothingPanel(ctx,null)
+  const save=page.button('Save outfit to library')
+  assert.equal(save.disabled,false)
+  save.onclick()
+  const later=wear()
+  main.find('Outfit name').value='Friday'
+  await main.button('Save outfit').onclick()
+  assert.deepEqual(saved,[[later,'thumb',null,'Friday']])
+  assert.deepEqual(notes,['Saved Friday for all projects in this browser.'])
+  assert.deepEqual(titles(page),[])
+
+  for(const [hide,show] of [
+    [()=>ctx.s.look.clothing=false,()=>delete ctx.s.look.clothing],
+    [()=>later.items[0].visible=false,()=>later.items[0].visible=true]
+  ]){
+    hide()
+    ctx.refresh()
+    assert.equal(save.disabled,true)
+    assert.equal(clothingPanel(ctx,null).button('Save outfit to library').disabled,true)
+    show()
+    ctx.refresh()
+    assert.equal(save.disabled,false)
+  }
+})
+
 test('Recent outfits takes in what was just worn and keeps the other tiles',async t=>{
   fakeDocument(t)
   const {outfitLibrary,switchTop}=await import('../../src/clothing/library.js')
