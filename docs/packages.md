@@ -257,6 +257,8 @@ In **Clothing → Library**, pick a complete look from the [After Hours collecti
 
 Hover over an After Hours card or use **Tab** to see a second view. Moving away restores the three-quarter view. The editor prepares the fit and materials while you browse. Only a click or keyboard activation changes the outfit. A new item may show **Fitting…** while the editor fits it to your current body and pose. Automatic cloth settling runs separately.
 
+Under **Add garment**, narrow the pieces by wearer (**All**, **Women** or **Men**) and by **Garment category**. The grid shows twelve at a time; **Show more** adds the next twelve. Unmarked pieces appear under both **Women** and **Men**. Jewelry from accessory packages stands at the end of the grid or under **Jewelry**. After you save an accessory or a variation, the Library shows **Jewelry** with the new design in it.
+
 The [card renderer](../scripts/clothing-cards/render.mjs) photographs the editable patterns on a synthetic dress form with the included materials. It runs without a character or private swatches. From the repository root with Chrome installed, run `node scripts/clothing-cards/render.mjs` for the collection or append IDs such as `boots look-1` for individual cards. Set `CARD_OUTPUT` to a separate directory when reviewing a change.
 
 In **Hands → Shape → Hand identity**, apply Tapered almond to either hand or both. **Include finger pose** also transfers the finger bends, spread and roll. The wrist, arms, lighting and global complexion stay with the current project. **Save current** stores a reusable hand or pair in the [Projects folder](library.md), or in the browser on this site without one.

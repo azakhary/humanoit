@@ -169,7 +169,7 @@ test('a rebuilt Library keeps queued jewelry and sets busy until each is added o
   const {prepareLibrary}=await import('../../src/clothing/library-prepare.js')
   const {garmentPresets}=await import('../../src/clothing/atelier.js')
   const ctx=editor()
-  Object.assign(ctx,{tab:'Clothing',sub:'Library',pending:{},runtime:{root:{}},
+  Object.assign(ctx,{tab:'Clothing',sub:'Library',pending:{},runtime:{root:{}},garmentCount:99,
     model:{tapes:{waist:{samples:[0],cm:60}}},error:e=>{throw e}})
   const library=prepareLibrary(ctx)
   t.after(library.clear)
@@ -431,6 +431,7 @@ test('only enabled Library cards are connected, fitted pieces with a recipe',asy
   // A body without head landmarks leaves some cards disabled.
   ctx.runtime={root:{}}
   ctx.model={tapes:{waist:{samples:[0],cm:60},hips:{cm:90}}}
+  ctx.garmentCount=99
   const prepared=new Map()
   ctx.clothing.prepareCard=(card,recipe)=>{
     prepared.set(card,recipe)

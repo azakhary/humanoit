@@ -22,12 +22,13 @@ export const starter={
     {id:'anime',label:'Anime',base:'neutral',animeFace:true,recommendedFill:'anime'}
   ],
   garments:[
-    {id:'sandTop',type:'sandTop',name:'Sand crop top'},
-    {id:'sandShorts',type:'sandShorts',name:'Sand track shorts'},
-    {id:'sweater',type:'sweater',name:'Foldover sweater'},
-    {id:'pleats',type:'skirt',name:'Knife-pleated skirt'},
-    {id:'tights',type:'stocking',name:'Sheer tights'},
-    {id:'garter',type:'ribbon',name:'Satin garter'},
+    // A piece without `for` suits everyone.
+    {id:'sandTop',type:'sandTop',name:'Sand crop top',for:'women'},
+    {id:'sandShorts',type:'sandShorts',name:'Sand track shorts',for:'women'},
+    {id:'sweater',type:'sweater',name:'Foldover sweater',for:'women'},
+    {id:'pleats',type:'skirt',name:'Knife-pleated skirt',for:'women'},
+    {id:'tights',type:'stocking',name:'Sheer tights',for:'women'},
+    {id:'garter',type:'ribbon',name:'Satin garter',for:'women'},
     // Drafted from the wearer. It takes the place of a fitted top.
     {id:'dressShirt',type:'custom',name:'Dress shirt',slot:'top',sewn:sewnLayers.dressShirt},
     // Cut with room for the shirt. Only the upper button is fastened.

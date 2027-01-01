@@ -385,7 +385,7 @@ test('the voice export stops only for imported hair which is shown',async t=>{
     'storage.js':names('getAsset saveAsset'),
     'face-capture.js':names('faceCapture'),
     'export-source.js':names('characterNotice'),
-    'hair-studio/export-terms.js':names('confirmHairExport exportGroom includeHairNotice'),
+    'hair-studio/export-terms.js':names('confirmHairExport exportGroom includeHairNotice hairExportConsent'),
     'voice.css':''
   })
   let press,asked
