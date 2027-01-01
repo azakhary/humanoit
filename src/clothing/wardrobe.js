@@ -325,7 +325,13 @@ function buildGarment(type,options,maps){
   }
   if(geometry?.skin){
     const author=readAuthor(options.author)
-    if(author)item.author=author
+    if(author){
+      item.author=author
+      if(options.regions===undefined){
+        item.regions=defaultRegions(item)
+        if(author.baseCoverage)item.baseCoverage=author.baseCoverage
+      }
+    }
   }
   if(options.baseCoverage!==undefined)setBaseCoverage(item,options.baseCoverage)
   if(typeof options.region==='string'&&Object.hasOwn(item.regions,options.region))item.region=options.region
@@ -397,8 +403,8 @@ export function duplicateGarment(wardrobe,id=wardrobe.selected){
   return insert(wardrobe,item,i)
 }
 export function resetGarment(wardrobe,id=wardrobe.selected){
-  const i=indexOf(wardrobe,id),{type,name,side,digit,visible,accessory,geometry}=wardrobe.items[i]
-  return wardrobe.items[i]=createGarment(type,{id,name,side,digit,visible,accessory,geometry})
+  const i=indexOf(wardrobe,id),{type,name,side,digit,visible,accessory,geometry,author}=wardrobe.items[i]
+  return wardrobe.items[i]=createGarment(type,{id,name,side,digit,visible,accessory,geometry,author})
 }
 function defaultRegions(item){
   const defaults=baseRegions(item.type,item.geometry??item.accessory?.design,item.digit)
