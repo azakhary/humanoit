@@ -27,7 +27,7 @@ async function reservePort(){
   return port
 }
 
-async function session(t){
+async function session(t,options={}){
   const port=await reservePort()
   const url='ws://127.0.0.1:'+port+endpoint
   const bridge=createBridge(origin,port)
@@ -35,7 +35,7 @@ async function session(t){
   const original=crypto.randomUUID()
   let key=original
   async function connect(secret=key){
-    const socket=new WebSocket(url,{origin})
+    const socket=new WebSocket(url,{origin,...options})
     await once(socket,'open')
     const nonce=crypto.randomUUID()
     socket.send(JSON.stringify({nonce}))
@@ -319,4 +319,45 @@ test('restart credentials rotate per profile and origin, without storing a one-t
   if(process.platform!=='win32')assert.equal((await stat(join(home,files[0]))).mode&0o077,0)
   store.revoke(second)
   assert.deepEqual(await readdir(home),[])
+})
+
+
+test('an authenticated transport that stops answering pings is suspended', {timeout:8000}, async t=>{
+  t.mock.timers.enable({apis:['setInterval']})
+  const {bridge,socket,connect}=await session(t,{autoPong:false})
+  // A healthy peer may stay idle across multiple intervals.
+  for(let i=0;i<20;i++){
+    const ping=once(socket,'ping')
+    t.mock.timers.tick(30000)
+    const [payload]=await ping
+    socket.pong(payload)
+    const pong=once(socket,'pong')
+    socket.ping()
+    await pong
+  }
+  await respond(socket,bridge.call(inspect,{}))
+  const ping=once(socket,'ping')
+  t.mock.timers.tick(30000)
+  await ping
+  const interrupted=assert.rejects(bridge.call('humanoit_open_panel',{panel:'Body'}),/disconnected/)
+  await receive(socket)
+  const closed=once(socket,'close')
+  t.mock.timers.tick(30000)
+  await Promise.all([closed,interrupted])
+  // The dead connection must not continue to accept edits.
+  assert.throws(()=>bridge.call('humanoit_open_panel',{panel:'Body'}),/disconnected/)
+  // Match the editor's reconnect behavior: a close can reach the client
+  // before the server removes its former socket.
+  const current=bridge.call(inspect,{})
+  let resumed
+  for(let attempt=0;attempt<20;attempt++){
+    try{resumed=await connect();break}
+    catch(error){
+      if(!/Unexpected server response: 401/.test(error.message))throw error
+      await setImmediate()
+    }
+  }
+  assert.ok(resumed,'the listener accepts the saved pairing again')
+  await respond(resumed,current)
+  await disconnect(resumed)
 })

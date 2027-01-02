@@ -131,6 +131,17 @@ export function createBridge(origin,defaultPort=port,discovery){
               previousNonce=nonce
               next=expected=null
               peer=socket
+              // TCP can stay open after a silent network loss. An authenticated
+              // but unreachable tab must not hold the listener forever.
+              let alive=true
+              socket.on('pong',()=>{alive=true})
+              const heartbeat=setInterval(()=>{
+                if(socket.readyState!==socket.OPEN)return
+                if(!alive)return socket.terminate()
+                alive=false
+                socket.ping()
+              },30000)
+              socket.once('close',()=>clearInterval(heartbeat))
               clearTimeout(deadline)
               suspended=false
               if(discovery){
