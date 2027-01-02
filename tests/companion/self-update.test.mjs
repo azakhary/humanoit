@@ -26,13 +26,25 @@ async function fixture(t){
 }
 
 test('CLI replaces the service, keeps the paired tab and rejects arbitrary releases',async t=>{
-  const {root,item}=await fixture(t)
   const cwd=process.cwd()
+  let server
+  // Hooks run in registration order. Restore cwd and close the listener before
+  // fixture() removes the release directory, which Windows locks while in use.
+  t.after(async()=>{
+    try{process.chdir(cwd)}
+    finally{
+      if(server){
+        const closed=new Promise(resolve=>server.close(resolve))
+        server.closeAllConnections()
+        await closed
+      }
+    }
+  })
+  const {root,item}=await fixture(t)
   const old='0123456789abcdef'
-  const server=await managedServer(join(root,old),companionServer,{port:0,grantFile:join(root,'test-grants.json')})
+  server=await managedServer(join(root,old),companionServer,{port:0,grantFile:join(root,'test-grants.json')})
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
-  t.after(()=>{process.chdir(cwd);server.close();server.closeAllConnections()})
   const local='http://127.0.0.1:'+server.address().port,origin='http://127.0.0.1:5850'
   const page=await (await fetch(local+'/connect?'+new URLSearchParams({origin,nonce:randomUUID()}))).text()
   const challenge=page.match(/'X-Humanoit-Approval':'([\w-]+)'/)[1]
@@ -66,6 +78,7 @@ test('tampered downloads, ambiguous paths and changed installed code cannot acti
   assert.throws(()=>releaseItem({...manifest,downloads:[{...item,file:'../x'}]},item.sha256))
   const archive=await readFile(join(root,'.local',item.file))
   const dir=await unpackRelease(root,item,archive)
+  assert.equal(await prepareRelease(root,'local',item.sha256),dir)
   await writeFile(join(dir,'companion/main.mjs'),'changed')
   await assert.rejects(prepareRelease(root,'local',item.sha256),/changed/)
   archive[0]^=1

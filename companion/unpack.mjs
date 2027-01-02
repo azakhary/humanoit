@@ -38,7 +38,12 @@ export async function unpackRelease(root,item,archive){
       await writeFile(path,data,{flag:'wx',mode:0o600})
     }
     try{await rename(stage,release)}
-    catch(error){if(!['EEXIST','ENOTEMPTY'].includes(error.code))throw error}
+    catch(error){
+      // Windows reports EPERM when the destination directory already exists.
+      // Only reuse an actual directory; unrelated rename failures still fail.
+      if(!['EEXIST','ENOTEMPTY','EPERM'].includes(error.code)||
+        !(await lstat(release).catch(()=>null))?.isDirectory())throw error
+    }
     // An interrupted update or a second process may have installed this
     // version already. Check every file before importing from that directory.
     for(const [name,pin] of Object.entries(pins)){
