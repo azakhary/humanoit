@@ -161,7 +161,7 @@ test('loading bounds author controls, rejects ambiguous records and drops unknow
   assert.equal(clean.regions.band.fit.height,72)
   assert.equal(clean.regions.band.material.colorMap,'')
   assert.equal(clean.regions.band.physical.selfCollision,true)
-  assert.throws(()=>normalizeWardrobe({...w,version:4}),/version/)
+  assert.throws(()=>normalizeWardrobe({...w,version:5}),/version/)
   assert.throws(()=>normalizeWardrobe({...w,items:[item,item]}),/duplicate/)
   assert.throws(()=>normalizeWardrobe({...w,items:[{...item,id:'__proto__'}]}),/ID/)
   assert.throws(()=>createGarment('constructor'),/type/)

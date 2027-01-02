@@ -858,6 +858,32 @@ const overlays=/* glsl */`
 export function readOrmRoughness(shader){
   shader.fragmentShader=shader.fragmentShader.replace('texture2D(g_roughnessMap,mapUV).r','texture2D(g_roughnessMap,mapUV).g')
 }
+// A map with a tone takes the dye in the place of the tone: a dye equal to the
+// tone gives the map, and a texel of the tone gives the dye. A channel of the
+// dye below the tone multiplies the map. Above it the difference from the tone
+// follows the ratio of each channel of the texel to the tone, which keeps the
+// colors of details on a near neutral map. Over a saturated tone that ratio
+// turns a neutral seam into the complement under a pale dye, so there the
+// difference follows the light of the texel. Applied like readOrmRoughness.
+const toneFloor=.001
+const toneDye=`uniform vec3 g_mapTone;
+vec3 toneDye(vec3 print,vec3 dye){
+  vec3 luma=vec3(.2126,.7152,.0722);
+  float light=(dot(print,luma)+${toneFloor})/(dot(g_mapTone,luma)+${toneFloor});
+  float top=max(max(g_mapTone.r,g_mapTone.g),g_mapTone.b);
+  float low=min(min(g_mapTone.r,g_mapTone.g),g_mapTone.b);
+  float saturation=smoothstep(.1,.5,(top-low)/max(top,1e-5));
+  vec3 above=mix((print+${toneFloor})/(g_mapTone+${toneFloor}),vec3(light),saturation);
+  vec3 gain=mix(above,print/max(g_mapTone,vec3(1e-5)),vec3(lessThan(dye,g_mapTone)));
+  return clamp(print+(dye-g_mapTone)*gain,0.,1.);
+}
+`
+export function toneColorMap(shader){
+  shader.fragmentShader=toneDye+shader.fragmentShader.replace(
+    'clothPigment*=printColor;\n    diffuseColor.rgb*=printColor;',
+    `clothPigment=toneDye(printColor,clothPigment);
+    diffuseColor.rgb=toneDye(printColor,diffuseColor.rgb);`)
+}
 export function installFabric(shader,uniforms,fields,options){
   // Optional inputs for a viewport lighting model. The renderer needs
   // no knowledge of fabric types, library IDs, or diagnostic modes.

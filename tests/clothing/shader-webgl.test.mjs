@@ -5,6 +5,102 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 
+if(process.env.CLOTH_WEBGL==='1')test('WebGL2 dye on a color map with a tone',async()=>{
+  const browser=await chromium.launch({channel:'chrome',headless:true})
+  try{
+    const page=await browser.newPage(),errors=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+    await fabricPage(page)
+    const data=await page.evaluate(async()=>{
+      const {T,createGarmentMaterial,updateGarmentMaterial,garmentUniforms}=await import('/shader.js')
+      const renderer=new T.WebGLRenderer({alpha:true})
+      renderer.setSize(64,64)
+      const gl=renderer.getContext()
+      const camera=new T.OrthographicCamera(-.5,.5,.5,-.5,.01,3)
+      camera.position.z=1
+      const scene=new T.Scene()
+      scene.add(new T.HemisphereLight(0xffffff,0xffffff,2))
+      const surface=new T.PlaneGeometry(1,1)
+      // A stored map: its main color, a dark seam on the left and a light
+      // stripe on the right.
+      const db=await new Promise((resolve,reject)=>{
+        const q=indexedDB.open('forma.library',1)
+        q.onupgradeneeded=()=>{for(const key of ['projects','assets'])q.result.createObjectStore(key)}
+        q.onsuccess=()=>resolve(q.result)
+        q.onerror=()=>reject(q.error)
+      })
+      let serial=0
+      const paint=async(main,seam,stripe)=>{
+        const canvas=document.createElement('canvas')
+        canvas.width=canvas.height=64
+        const g=canvas.getContext('2d')
+        g.fillStyle=main;g.fillRect(0,0,64,64)
+        g.fillStyle=seam;g.fillRect(0,0,16,64)
+        g.fillStyle=stripe;g.fillRect(48,0,16,64)
+        const bytes=Uint8Array.from(atob(canvas.toDataURL().split(',')[1]),c=>c.charCodeAt(0))
+        const id=(++serial).toString(16).padStart(64,'0')
+        await new Promise((resolve,reject)=>{
+          const t=db.transaction('assets','readwrite')
+          t.objectStore('assets').put(bytes,id)
+          t.oncomplete=resolve
+          t.onerror=()=>reject(t.error)
+        })
+        return 'asset:'+id
+      }
+      const options={type:'projectGarment'}
+      const flat={shader:'woven',roughness:1,weaveContrast:0,weaveNormalStrength:0,wrinkleStrength:0,
+        tensionMode:false,mapScale:1}
+      const material=createGarmentMaterial(flat,options)
+      scene.add(new T.Mesh(surface,material))
+      const pixels=new Uint8Array(64*64*4)
+      const draw=settings=>{
+        updateGarmentMaterial(material,{...flat,...settings},options)
+        renderer.render(scene,camera)
+        gl.readPixels(0,0,64,64,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+        const at=x=>Array.from(pixels.slice(4*(64*32+x),4*(64*32+x)+3))
+        return {seam:at(8),main:at(32),stripe:at(56)}
+      }
+      const load=async settings=>{
+        draw(settings)
+        for(let i=0;i<200&&!garmentUniforms(material).g_colorMapSet.value;i++)await new Promise(r=>setTimeout(r,10))
+        if(!garmentUniforms(material).g_colorMapSet.value)throw Error('Missing map')
+        return draw(settings)
+      }
+      const tone='#572e37',colorMap=await paint(tone,'#2f161c','#d0a0a8')
+      const undyed=await load({color:tone,colorMap,mapTone:tone})
+      const map=await load({color:'#ffffff',colorMap})
+      const green=draw({color:'#00a000',colorMap,mapTone:tone})
+      const white=draw({color:'#ffffff',colorMap,mapTone:tone})
+      const night=draw({color:'#000000',colorMap,mapTone:tone})
+      // What a flat cloth of the dye looks like under the same light.
+      const plain={green:draw({color:'#00a000'}),white:draw({color:'#ffffff'}),black:draw({color:'#000000'})}
+      // A map with a channel of 0, whose tone is lifted to 1 of 255.
+      const red=await paint('#500000','#280000','#a00000')
+      const lifted=await load({color:'#000000',colorMap:red,mapTone:'#500101'})
+      const glError=gl.getError()
+      db.close();material.dispose();surface.dispose();renderer.dispose()
+      return {undyed,map,green,white,night,plain,lifted,glError}
+    })
+    assert.deepEqual(errors,[])
+    assert.equal(data.glError,0)
+    const check=(a,b,what)=>assert.ok(a.every((v,i)=>Math.abs(v-b[i])<=3),what+' '+a+' '+b)
+    for(const part of ['seam','main','stripe']){
+      check(data.undyed[part],data.map[part],'undyed '+part)
+      // Under a black dye no part of the map is left.
+      check(data.night[part],data.plain.black[part],'night '+part)
+      check(data.lifted[part],data.plain.black[part],'lifted '+part)
+    }
+    check(data.green.main,data.plain.green.main,'green')
+    check(data.white.main,data.plain.white.main,'white')
+    const sum=a=>a[0]+a[1]+a[2]
+    for(const shot of [data.green,data.white]){
+      assert.ok(sum(shot.seam)<sum(shot.main)-20,'seam '+shot.seam+' '+shot.main)
+      assert.ok(sum(shot.stripe)>=sum(shot.main),'stripe '+shot.stripe+' '+shot.main)
+    }
+  }finally{await browser.close()}
+})
+
 if(process.env.CLOTH_WEBGL==='1')test('WebGL2 fabric coverage, lighting, maps and diagnostics',async()=>{
   const browser=await chromium.launch({channel:'chrome',headless:true})
   try{

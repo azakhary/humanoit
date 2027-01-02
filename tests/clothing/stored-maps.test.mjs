@@ -39,10 +39,10 @@ globalThis.indexedDB={open(){
 const {project}=await import('../../src/app/models.js')
 const {bundle,projectFiles,readProject}=await import('../../src/app/storage.js')
 const {validate}=await import('../../src/platform/project-file.js')
-const {createGarment,createWardrobe,normalizeWardrobe,packWardrobe,resetRegion,setBaseCoverage,setFabric}=
-  await import('../../src/clothing/wardrobe.js')
-const {createGarmentMaterial,garmentMapStatus,garmentUniforms,materialFields,readyGarmentMaps,shaderOptions,
-  updateGarmentMaterial}=await import('../../src/clothing/shader.js')
+const {createGarment,createWardrobe,duplicateGarment,editRegion,normalizeWardrobe,packWardrobe,resetRegion,
+  setBaseCoverage,setFabric}=await import('../../src/clothing/wardrobe.js')
+const {createGarmentMaterial,garmentMapStatus,garmentUniforms,materialFields,normalizeMaterial,readyGarmentMaps,
+  shaderOptions,updateGarmentMaterial}=await import('../../src/clothing/shader.js')
 const {installFabric}=await import('../../src/clothing/shader-glsl.js')
 const {receiveSoftbox}=await import('../../src/studio/softbox.js')
 
@@ -186,7 +186,7 @@ test('a stored map or an author needs version 3',()=>{
   assert.equal(normalizeWardrobe(packWardrobe(only(authored))).items[0].author.material.colorMap,'asset:'+color)
   assert.equal(version(shirt()),1)
   assert.equal(version(createGarment('stocking',{damageProfile:'staged'})),2)
-  assert.throws(()=>normalizeWardrobe({version:4,items:[]}),/unsupported wardrobe version/)
+  assert.throws(()=>normalizeWardrobe({version:5,items:[]}),/unsupported wardrobe version/)
 })
 
 const authorMaterial=()=>({...shirt().regions.whole.material,color:'#781e28',roughness:.4,...stored()})
@@ -474,4 +474,125 @@ test('a browser restore checks the live budget before decoding another stored PN
   }finally{
     for(const material of materials)material.dispose()
   }
+})
+
+const tone='#781e28'
+// The tone of a color map, as a new import gives it to every region.
+function toned(){
+  const item=shirt()
+  for(const {material} of Object.values(item.regions))
+    Object.assign(material,{colorMap:'asset:'+color,color:tone,mapTone:tone})
+  return item
+}
+const dyeOf=(item,region='cloth')=>[item.regions[region].material.color,item.regions[region].material.mapTone]
+
+test('the tone of a map is kept with its stored map only, and no fallback gives it',()=>{
+  const ref='asset:'+color,fallback={shader:'woven',colorMap:ref,mapTone:tone}
+  assert.equal(normalizeMaterial({shader:'woven',colorMap:ref,mapTone:tone}).mapTone,tone)
+  // The map may come from the fallback, the tone only from the input.
+  assert.equal(normalizeMaterial({shader:'woven',mapTone:'#000001'},fallback).mapTone,'#000001')
+  for(const input of [{shader:'woven'},{shader:'woven',colorMap:ref},{shader:'woven',colorMap:ref,mapTone:'red'},
+    {shader:'woven',colorMap:embedded(1),mapTone:tone},{shader:'woven',colorMap:'',mapTone:tone}])
+    assert.ok(!('mapTone' in normalizeMaterial(input,fallback)),JSON.stringify(input))
+  // An embedded map drops it on reading, and the wardrobe is written as before.
+  const stray=JSON.parse(written)
+  stray.items[0].regions.whole.material.mapTone=tone
+  assert.equal(JSON.stringify(packWardrobe(normalizeWardrobe(stray))),written)
+})
+
+test('only a garment with the tone of a map needs version 4, which every version reads',()=>{
+  const version=item=>packWardrobe(only(item)).version
+  const item=toned()
+  assert.equal(version(item),4)
+  item.author={material:{...item.regions.whole.material}}
+  // After a preset removed the map of the regions, the author alone keeps it.
+  setFabric(item,'whole','denim')
+  assert.ok(Object.values(item.regions).every(region=>!('mapTone' in region.material)))
+  assert.equal(version(item),4)
+  delete item.author.material.mapTone
+  assert.equal(version(item),3)
+  for(const v of [1,2,3,4]){
+    const [read]=normalizeWardrobe({version:v,items:[toned()]}).items
+    assert.deepEqual(dyeOf(read),[tone,tone],String(v))
+  }
+})
+
+test('the tone travels with the project, copies and textile finishes, and Reset gives it back',async()=>{
+  store()
+  const look=toned().regions.whole.material
+  const item=shirt({regions:{whole:{material:look},cloth:{material:look}},author:{material:look}})
+  const s=project('neutral')
+  s.wardrobe=only(item)
+  const archive=await bundle(s)
+  rows.clear()
+  const [reopened]=(await readProject(archive)).wardrobe.items
+  assert.deepEqual(reopened.regions.cloth.material,item.regions.cloth.material)
+  assert.equal(reopened.author.material.mapTone,tone)
+  assert.deepEqual(dyeOf(duplicateGarment(only(reopened),'shirt')),[tone,tone])
+  editRegion(reopened,'whole','material','color','#00ff00')
+  editRegion(reopened,'whole','material','shader','washedTwill')
+  assert.deepEqual(dyeOf(reopened),['#00ff00',tone])
+  assert.equal(reopened.regions.cloth.material.colorMap,'asset:'+color)
+  // Leaving a textile finish keeps the maps. The next preset drops them.
+  setFabric(reopened,'whole','denim')
+  assert.deepEqual(dyeOf(reopened),['#00ff00',tone])
+  setFabric(reopened,'whole','denim')
+  assert.deepEqual(dyeOf(reopened),['#00ff00',undefined])
+  resetRegion(reopened,'cloth')
+  assert.deepEqual(dyeOf(reopened),[tone,tone])
+  resetRegion(reopened,'whole')
+  assert.deepEqual(dyeOf(reopened,'whole'),[tone,tone])
+})
+
+test('a replaced or cleared color map takes the tone with it',()=>{
+  const replace=(item,value)=>editRegion(item,'whole','material','colorMap',value)
+  const same=toned()
+  replace(same,'asset:'+color)
+  replace(same,'https://invalid.invalid/a.png')
+  assert.deepEqual(dyeOf(same),[tone,tone])
+  // A print on an undyed garment shows as itself.
+  const undyed=toned()
+  undyed.regions.cloth.material.color=tone.toUpperCase()
+  replace(undyed,'asset:'+normal)
+  assert.deepEqual(dyeOf(undyed),['#ffffff',undefined])
+  assert.deepEqual(dyeOf(undyed,'whole'),['#ffffff',undefined])
+  const dyed=toned()
+  dyed.regions.cloth.material.color='#00ff00'
+  replace(dyed,embedded(1))
+  assert.deepEqual(dyeOf(dyed),['#00ff00',undefined])
+  const cleared=toned()
+  replace(cleared,'')
+  assert.deepEqual(dyeOf(cleared),[tone,undefined])
+})
+
+test('only a material with the tone of its map takes the dye in its place',async t=>{
+  store()
+  pendingImages(t)
+  const ref='asset:'+color
+  const material=make({colorMap:ref}),u=garmentUniforms(material)
+  const text=()=>fragment(shader=>material.onBeforeCompile(shader))
+  assert.equal(text(),usual)
+  assert.ok(!('g_mapTone' in u))
+  assert.ok(!('CLOTH_MAP_TONE' in material.defines))
+  const defines={...material.defines},key=material.customProgramCacheKey()
+  let version=material.version
+  update(material,{colorMap:ref,color:tone,mapTone:tone})
+  assert.ok(material.version>version)
+  assert.deepEqual(material.defines,{...defines,CLOTH_MAP_TONE:1})
+  assert.equal(material.customProgramCacheKey(),key)
+  assert.equal(u.g_mapTone.value.getHexString(),tone.slice(1))
+  const toned=text()
+  assert.ok(toned.startsWith('uniform vec3 g_mapTone;\nvec3 toneDye(vec3 print,vec3 dye){'))
+  assert.ok(toned.includes('clothPigment=toneDye(printColor,clothPigment);'))
+  assert.ok(toned.includes('diffuseColor.rgb=toneDye(printColor,diffuseColor.rgb);'))
+  assert.ok(!toned.includes('*=printColor'))
+  // The tone alone is a change.
+  update(material,{colorMap:ref,color:tone,mapTone:'#101010'})
+  assert.equal(u.g_mapTone.value.getHexString(),'101010')
+  version=material.version
+  update(material,{colorMap:ref,color:tone})
+  assert.ok(material.version>version)
+  assert.deepEqual(material.defines,defines)
+  assert.equal(text(),usual)
+  material.dispose()
 })

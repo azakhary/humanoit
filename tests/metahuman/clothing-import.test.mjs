@@ -110,8 +110,10 @@ function editor({frame=model()}={}){
     }}
   return ctx
 }
+// Node cannot decode a map, so no garment takes a tone unless a test gives one.
 const add=(ctx,entries,{read=async()=>({garments:entries}),deps,...options}={})=>
-  addMetaHumanClothing(ctx,entries.map(({slot,item})=>({slot,item})),{read,deps:{fit,...deps},...options})
+  addMetaHumanClothing(ctx,entries.map(({slot,item})=>({slot,item})),
+    {read,deps:{fit,tone:async()=>null,...deps},...options})
 const reasons=result=>result.rows.map(row=>[row.part,row.use,row.reason])
 const worn='Mesh and weights are read from the package.'
 
@@ -158,6 +160,67 @@ test('the maps of the author are named by their bytes and are what Reset returns
   assert.ok(!('baseCoverage' in plain)&&!('baseCoverage' in plain.author))
   assert.equal(plain.regions.whole.material.colorMap,'')
   assert.equal(rows.size,0)
+})
+
+const dyes=item=>[...Object.values(item.regions),item.author].map(({material})=>[material.color,material.mapTone])
+
+test('the tone of the map becomes the dye of the regions and of the author',async()=>{
+  const ctx=editor(),shirt=entry('WI_Shirt'),asked=[]
+  const bare=entry('WI_Bare',{maps:{baseColor:null,normal:null,orm:null}})
+  await add(ctx,[shirt,bare],{deps:{tone:async(item,bytes)=>{
+    asked.push([item.geometry.parts[0].region,item.regions.cloth.material.colorMap,bytes])
+    return '#781e28'
+  }}})
+  const {baseColor}=shirt.clothing.maps
+  assert.deepEqual(asked,[['cloth','asset:'+hash(baseColor.bytes),baseColor.bytes]])
+  const [plain,made]=ctx.s.wardrobe.items
+  assert.deepEqual(dyes(made),Array(3).fill(['#781e28','#781e28']))
+  assert.deepEqual(dyes(plain),Array(3).fill(['#ffffff',undefined]))
+  assert.deepEqual(dyes(ctx.origin.state.wardrobe.items[1]),dyes(made))
+})
+
+test('a map without a tone leaves the garment white and worn, as before',async t=>{
+  t.mock.method(console,'warn',()=>{})
+  const usual=await add(editor(),[entry('WI_Shirt')])
+  for(const tone of [async()=>null,async()=>{throw Error('Unreadable')}]){
+    const ctx=editor()
+    const result=await add(ctx,[entry('WI_Shirt')],{deps:{tone}})
+    assert.deepEqual(result.rows,usual.rows)
+    assert.deepEqual(dyes(ctx.s.wardrobe.items[0]),Array(3).fill(['#ffffff',undefined]))
+  }
+})
+
+test('the base color map of the import is decoded for its tone',async t=>{
+  const decoded=[]
+  globalThis.createImageBitmap=async blob=>{
+    decoded.push(new Uint8Array(await blob.arrayBuffer()))
+    return {width:4,height:4,close(){}}
+  }
+  globalThis.OffscreenCanvas=class{
+    getContext(){
+      return {drawImage(){},getImageData:(x,y,width,height)=>({width,height,
+        data:Uint8ClampedArray.from({length:4*width*height},(_,i)=>[120,30,40,255][i%4])})}
+    }
+  }
+  t.after(()=>{delete globalThis.createImageBitmap;delete globalThis.OffscreenCanvas})
+  const ctx=editor(),shirt=entry('WI_Shirt')
+  await addMetaHumanClothing(ctx,[item('WI_Shirt')],{read:async()=>({garments:[shirt]}),deps:{fit}})
+  assert.deepEqual(decoded,[shirt.clothing.maps.baseColor.bytes])
+  assert.deepEqual(dyes(ctx.s.wardrobe.items[0]),Array(3).fill(['#781e28','#781e28']))
+})
+
+test('a map of the import which cannot be decoded leaves the garment white and worn',async t=>{
+  const warned=t.mock.method(console,'warn',()=>{})
+  globalThis.createImageBitmap=async()=>{throw Error('Unreadable')}
+  t.after(()=>{delete globalThis.createImageBitmap})
+  const usual=await add(editor(),[entry('WI_Shirt')])
+  const ctx=editor()
+  const result=await addMetaHumanClothing(ctx,[item('WI_Shirt')],
+    {read:async()=>({garments:[entry('WI_Shirt')]}),deps:{fit}})
+  assert.deepEqual(result.rows,usual.rows)
+  assert.equal(ctx.s.wardrobe.items.length,1)
+  assert.deepEqual(dyes(ctx.s.wardrobe.items[0]),Array(3).fill(['#ffffff',undefined]))
+  assert.deepEqual(warned.mock.calls.map(call=>call.arguments[0].message),['Unreadable'])
 })
 
 test('cloth looks outward whatever its winding, and the rows say what was changed',async()=>{
@@ -252,7 +315,7 @@ test('a failed reading names every item with its reason and leaves the project',
 })
 
 // Every wait before it is too late to skip.
-for(const at of ['reading','layout','fit','building','hashing','next garment'])
+for(const at of ['reading','layout','fit','building','hashing','next garment','tone'])
   test('skipping while '+at+' leaves the project and stores nothing',async t=>{
     const ctx=editor(),before=structuredClone(ctx.s),control=new AbortController(),skip=()=>control.abort()
     const entries=[entry('WI_A',{bodyMask:{}}),entry('WI_B')]
@@ -261,13 +324,18 @@ for(const at of ['reading','layout','fit','building','hashing','next garment'])
       crypto.subtle.digest=(...args)=>{skip();return digest.apply(crypto.subtle,args)}
       t.after(()=>{crypto.subtle.digest=digest})
     }
-    let applied=false
+    let applied=false,toned=0
     const result=await add(ctx,entries,{signal:control.signal,
       read:async()=>{
         if(at==='reading')skip()
         return {garments:entries}
       },
       deps:{
+        // On the last garment, after which no other one looks at the signal.
+        tone:async()=>{
+          if(at==='tone'&&++toned===2)skip()
+          return '#781e28'
+        },
         template:async()=>{if(at==='layout')skip()},
         fit:async clothing=>{
           if(at==='fit')skip()
@@ -287,7 +355,8 @@ for(const at of ['reading','layout','fit','building','hashing','next garment'])
   })
 
 test('nothing is written to a project which changed meanwhile',async()=>{
-  for(const [at,change] of [['reading','project'],['fit','project'],['fit','body'],['fit','surface'],['end','project']]){
+  for(const [at,change] of [['reading','project'],['fit','project'],['fit','body'],['fit','surface'],['tone','project'],
+    ['end','project']]){
     const ctx=editor(),other=project('neutral'),before=structuredClone(ctx.s),start=ctx.s
     const swap=()=>{
       if(change==='project')ctx.s=other
@@ -300,7 +369,8 @@ test('nothing is written to a project which changed meanwhile',async()=>{
       const task=ctx.task
       ctx.task=async(...args)=>{await task(...args);swap()}
     }
-    const result=await add(ctx,entries,{
+    let applied=false
+    const result=await add(ctx,entries,{onApply:()=>{applied=true},
       read:async()=>{
         if(at==='reading')swap()
         return {garments:entries}
@@ -308,8 +378,13 @@ test('nothing is written to a project which changed meanwhile',async()=>{
       deps:{fit:async clothing=>{
         if(at==='fit')swap()
         return fit(clothing)
+      },tone:async()=>{
+        if(at==='tone')swap()
+        return '#781e28'
       }}})
     assert.deepEqual(reasons(result),[['A','not-applied','The open project changed.']],at+' '+change)
+    // Before the clothing is added no map is stored.
+    if(at!=='end')assert.deepEqual([applied,rows.size],[false,0],at+' '+change)
     assert.deepEqual([start,other.wardrobe,ctx.undo.length],[before,undefined,0],at+' '+change)
   }
 })

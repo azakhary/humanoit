@@ -8,6 +8,7 @@ import {resetPoint} from './reset.js'
 import {addGarment,createWardrobe,detachHidden} from '../clothing/wardrobe.js'
 import {checkWardrobeSize} from '../clothing/wardrobe-size.js'
 import {checkStoredMaps} from '../clothing/stored-maps.js'
+import {mapTone} from '../clothing/map-color.js'
 import {encodeWearer,readWearer} from '../clothing/garment-wearer.js'
 import {base64,faceNormals,tree} from '../metahuman/clothing-mask.js'
 import {fingerprint} from '../state/source.js'
@@ -16,7 +17,8 @@ const runtime={
   fit:fitClothingInWorker,
   // The layout in which the body maps of Unreal are drawn.
   template:async()=>(await import('../character/migrate-paint.js')).sourceTemplate(),
-  save:async(...args)=>(await import('./storage.js')).saveAsset(...args)
+  save:async(...args)=>(await import('./storage.js')).saveAsset(...args),
+  tone:mapTone
 }
 // The maps of the author carry the look, so the material adds nothing to them.
 const importedFinish={shader:'woven',color:'#ffffff',roughness:1,mapScale:1,rotation:0,metalness:0,
@@ -133,8 +135,18 @@ async function dress(ctx,{item,clothing},{wearer,template,signal,check,onProgres
     note('metalness','not-applied','The metalness of the ORM map is not applied.')
   }
   const coverage=category!=='none'&&{baseCoverage:category}
-  return {maps,rows,options:{name:name.slice(0,80)||'Clothing',geometry:{...geometry,wearer:own},
-    author:{material,...coverage},regions:{whole:{material},cloth:{material}},...coverage}}
+  const options={name:name.slice(0,80)||'Clothing',geometry:{...geometry,wearer:own},
+    author:{material,...coverage},regions:{whole:{material},cloth:{material}},...coverage}
+  // The dye takes the place of the main color of the map, for the author and for
+  // the regions, which share the material. Without a tone the garment stays white.
+  if(baseColor){
+    try{
+      const tone=await tools.tone(options,baseColor.bytes)
+      if(tone)Object.assign(material,{color:tone,mapTone:tone})
+    }catch(e){console.warn(e)}
+    check()
+  }
+  return {maps,rows,options}
 }
 
 // items: the garmentItems of the package. start: the project which is to wear

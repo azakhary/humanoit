@@ -5,8 +5,11 @@ export const MAX_DAMAGE_MARKS=128
 
 // A wardrobe is editable in memory. Choose the minimum file version at
 // each write, including after an undo or when exporting just one garment.
-// Stored maps and the look of the author need version 3.
+// Stored maps and the look of the author need version 3. The tone of a map needs
+// version 4: a release which does not know it would draw the garment darker.
 export function wardrobeVersion(items){
+  const parts=item=>[...Object.values(item.regions??{}),item.author]
+  if(items.some(item=>parts(item).some(part=>part?.material?.mapTone)))return 4
   if(items.some(item=>item.author)||storedMapIds(items).length)return 3
   for(const item of items){
     if(item.damageBake!==undefined||item.damageProfile==='staged')return 2

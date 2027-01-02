@@ -186,6 +186,9 @@ export function normalizeMaterial(input,fallback='woven'){
     }
     out[key]=field.type==='number'?Math.max(min,Math.min(max,value)):value
   }
+  // The main color of a stored color map, in whose place the dye stands. It is
+  // no control, and no fallback gives it.
+  if(storedMap('colorMap',out.colorMap)&&valid({type:'color'},input?.mapTone))out.mapTone=input.mapTone
   return out
 }
 

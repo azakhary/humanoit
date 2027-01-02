@@ -8,7 +8,7 @@ import * as T from 'three'
 import {stockingDetail} from './stocking-pack.js'
 import {receiveSoftbox} from '../studio/softbox.js'
 import {shaderOptions,materialFields,normalizeMaterial,stockingFoldSlot,isSheer} from './shader-settings.js'
-import {installFabric,knitShadowShader,readOrmRoughness} from './shader-glsl.js'
+import {installFabric,knitShadowShader,readOrmRoughness,toneColorMap} from './shader-glsl.js'
 import {measureStoredMap,storedMap} from './stored-maps.js'
 // Read the store directly: storage.js would pull the whole editor into every
 // bundle which draws a garment.
@@ -309,7 +309,7 @@ export async function readyGarmentMaps(group){
 
 function changed(state,input){
   if(!state.settings||input?.shader!==state.shader)return true
-  if(input?.knitVersion!==state.previous.knitVersion)return true
+  if(input?.knitVersion!==state.previous.knitVersion||input?.mapTone!==state.previous.mapTone)return true
   for(const field of materialFields(state.settings.shader,state.settings.knitVersion)){
     if(input?.[field.key]!==state.previous[field.key])return true
   }
@@ -372,6 +372,13 @@ export function updateGarmentMaterial(material,input,options={}){
     if(orm!==!!material.defines.CLOTH_ORM){
       if(orm)material.defines.CLOTH_ORM=1
       else delete material.defines.CLOTH_ORM
+      material.needsUpdate=true
+    }
+    const toned=!!settings.mapTone
+    if(toned)(uniforms.g_mapTone??={value:new T.Color()}).value.set(settings.mapTone)
+    if(toned!==!!material.defines.CLOTH_MAP_TONE){
+      if(toned)material.defines.CLOTH_MAP_TONE=1
+      else delete material.defines.CLOTH_MAP_TONE
       material.needsUpdate=true
     }
     material.color.set(color)
@@ -484,6 +491,7 @@ export function createGarmentMaterial(input,options={}){
     receiveSoftbox(shader)
     installFabric(shader,state.uniforms,allFields,shaderOptions)
     if(material.defines.CLOTH_ORM)readOrmRoughness(shader)
+    if(material.defines.CLOTH_MAP_TONE)toneColorMap(shader)
     if(metal)installMetal(shader)
   }
   material.addEventListener('dispose',()=>{

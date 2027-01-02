@@ -451,7 +451,7 @@ export function resetRegion(item,key=item.region,defaults){
 // version. A different finish starts from its own defaults.
 function newFinish(current,shader){
   const knitVersion=shader===current.shader?current.knitVersion:undefined
-  const next={shader,color:current.color,knitVersion}
+  const next={shader,color:current.color,knitVersion,mapTone:current.mapTone}
   if(isTextile(shader)||isTextile(current.shader)){
     for(const {type,key} of materialFields(current.shader,current.knitVersion)){
       if(type==='texture'||key==='rotation'||key==='mapScale'||key==='weaveTiling')next[key]=current[key]
@@ -493,8 +493,16 @@ export function editRegion(item,key,group,property,value){
     if(!Object.hasOwn(settings,property))continue
     if(group==='material'){
       if(property==='shader')target.material=newFinish(settings,value)
-      else settings[property]=normalizeMaterial({knitVersion:settings.knitVersion,[property]:value},
-        {shader:settings.shader,[property]:settings[property]})[property]
+      else{
+        const before=settings[property]
+        settings[property]=normalizeMaterial({knitVersion:settings.knitVersion,[property]:value},
+          {shader:settings.shader,[property]:before})[property]
+        // The tone goes with its map. A new map on an undyed garment shows as itself.
+        if(property==='colorMap'&&settings.colorMap!==before){
+          if(settings.colorMap&&settings.color.toLowerCase()===settings.mapTone?.toLowerCase())settings.color='#ffffff'
+          delete settings.mapTone
+        }
+      }
     }else settings[property]=numeric(group,property,value,settings[property],item.type,key,item.digit)
   }
   return item.regions[key]
@@ -573,7 +581,7 @@ export function packWardrobe(wardrobe){
 }
 export function normalizeWardrobe(input){
   if(input==null)return undefined
-  if(!isRecord(input)||![1,2,3].includes(input.version)||!Array.isArray(input.items)||input.items.length>maxItems)throw Error('Invalid wardrobe or unsupported wardrobe version.')
+  if(!isRecord(input)||![1,2,3,4].includes(input.version)||!Array.isArray(input.items)||input.items.length>maxItems)throw Error('Invalid wardrobe or unsupported wardrobe version.')
   const {intern}=textureTable(),decoded=wardrobeTextureBudget()
   if(input.maps!==undefined){
     if(!Array.isArray(input.maps))throw Error('Invalid garment texture table.')

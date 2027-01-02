@@ -32,7 +32,7 @@ registerHooks({
 // Off unless a test needs it. The panel polls diagnostics while connected.
 let connected=false
 class Element{
-  children=[];dataset={};attrs={};style={}
+  children=[];dataset={};attrs={};style={setProperty(){}}
   get isConnected(){return connected}
   classList={add(){},toggle(){}}
   addEventListener(){}
@@ -61,6 +61,7 @@ class Element{
   focus(){}
   get childElementCount(){return this.children.length}
   get textContent(){return this.children.map(c=>c.textContent??c).join('')}
+  set textContent(text){this.children=[text]}
   find(label){
     if(this.attrs['aria-label']===label)return this
     return this.children.map(c=>c.find?.(label)).find(Boolean)
@@ -203,6 +204,30 @@ test('Add block to pattern follows the selection without a redraw',async t=>{
   addGarment(ctx.s.wardrobe,'custom')
   ctx.refresh()
   assert.equal(block.hidden,false)
+})
+
+test('a Layers square takes the map color after the read and keeps a plain dye',async t=>{
+  fakeDocument(t)
+  globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}})
+  globalThis.OffscreenCanvas=class{
+    getContext(){return {drawImage(){},getImageData:()=>({data:[200,30,30,255],width:1,height:1})}}
+  }
+  t.after(()=>{delete globalThis.createImageBitmap;delete globalThis.OffscreenCanvas})
+  const {clothingPanel}=await import('../../src/clothing/panel.js')
+  const wardrobe=createWardrobe()
+  const mapped=addGarment(wardrobe,'custom',{name:'Mapped'}),plain=addGarment(wardrobe,'custom',{name:'Plain'})
+  // A map chosen for the whole garment reaches every region, as the editor does it.
+  for(const {material} of Object.values(mapped.regions))material.colorMap='data:image/png;base64,AAAA'
+  mapped.regions.whole.material.color='#ffffff'
+  plain.regions.whole.material.color='#5577aa'
+  const ctx=editor({wardrobe,look:{shade:'studio'}})
+  // The properties of the selected garment ask for its draft and drape state.
+  Object.assign(ctx.clothing,{hasDraft:()=>false,restError(){},restStatus(){},baked(){},baking(){},diagnostics(){}})
+  const page=clothingPanel(ctx,null)
+  const square=name=>page.find(name).children.find(c=>c.className==='garment-swatch').style.backgroundColor
+  assert.deepEqual([square('Mapped'),square('Plain')],['#ffffff','#5577aa'])
+  await new Promise(resolve=>setTimeout(resolve,20))
+  assert.deepEqual([square('Mapped'),square('Plain')],['#c81e1e','#5577aa'])
 })
 
 test('Save outfit is enabled by the first piece and saves what is worn at submit',async t=>{

@@ -126,9 +126,18 @@ stored maps only, and optionally a `baseCoverage`. Reset returns the garment or
 one region to that material, and Reset of the whole garment also returns that
 coverage.
 
-A wardrobe with a stored map or an `author` is written as version 3. A garment
-which names a stored map, in a slot or in its `author`, cannot be saved as a
-`.garment.json` or imported from one: save or open the project instead.
+The dye of a newly imported garment starts as the main color of its map, kept
+in `mapTone`. Another dye takes the place of that color. Seams and darker
+details stay as shades of the dye. Prints lighter than the cloth take a strong
+tint of it, and a black dye hides them. Garments imported before keep their look
+until imported again. Replacing the map of an undyed garment turns its dye
+white. Clearing the map keeps the dye.
+
+A wardrobe with a stored map or an `author` is written as version 3, or as
+version 4 when one of its materials has a `mapTone`. Humanoit 1.7.0 and older
+refuse to open version 4. A garment which names a stored map, in a slot or in
+its `author`, cannot be saved as a `.garment.json` or imported from one: save or
+open the project instead.
 
 ## Missing data
 
