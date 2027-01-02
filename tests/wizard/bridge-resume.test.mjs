@@ -5,7 +5,7 @@ import {createServer} from 'node:net'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
-import {setImmediate} from 'node:timers/promises'
+import {setImmediate,setTimeout as wait} from 'node:timers/promises'
 import {WebSocket} from 'ws'
 import {createBridge} from '../../mcp/bridge.mjs'
 import {pairedEditor} from '../../mcp/paired-editor.mjs'
@@ -319,4 +319,93 @@ test('restart credentials rotate per profile and origin, without storing a one-t
   if(process.platform!=='win32')assert.equal((await stat(join(home,files[0]))).mode&0o077,0)
   store.revoke(second)
   assert.deepEqual(await readdir(home),[])
+})
+
+
+test('initial pairing survives a transport loss before the proof', {timeout:8000}, async t=>{
+  const port=await reservePort()
+  const bridge=createBridge(origin,port)
+  t.after(()=>bridge.close())
+  const code=crypto.randomUUID(),url='ws://127.0.0.1:'+port+endpoint
+  const pairing=bridge.pair(code)
+  pairing.catch(()=>{}) // Observe the original promise below, even after an early loss.
+  const first=new WebSocket(url,{origin})
+  await once(first,'open')
+  const nonce=crypto.randomUUID()
+  first.send(JSON.stringify({nonce}))
+  assert.deepEqual(await receive(first),{signature:await sign(code,nonce,'bridge')})
+  const competing=new WebSocket(url,{origin})
+  assert.match((await once(competing,'error'))[0].message,/401/)
+  const lost=once(first,'close')
+  first.terminate()
+  await lost
+  await wait(100)
+  const second=new WebSocket(url,{origin})
+  await once(second,'open')
+  const retryNonce=crypto.randomUUID()
+  second.send(JSON.stringify({nonce:retryNonce}))
+  assert.deepEqual(await receive(second),{signature:await sign(code,retryNonce,'bridge')})
+  second.send(JSON.stringify({signature:await sign(code,retryNonce,'editor')}))
+  await pairing
+  await respond(second,bridge.call(inspect,{}))
+})
+
+
+test('a dropped initial handshake does not extend the original pairing deadline', {timeout:8000}, async t=>{
+  const port=await reservePort()
+  const bridge=createBridge(origin,port)
+  t.after(()=>bridge.close())
+  t.mock.timers.enable({apis:['setTimeout']})
+  const pairing=assert.rejects(bridge.pair(crypto.randomUUID()),/Pairing timed out/)
+  const socket=new WebSocket('ws://127.0.0.1:'+port+endpoint,{origin})
+  await once(socket,'open')
+  t.mock.timers.tick(19000)
+  const lost=once(socket,'close')
+  socket.terminate()
+  await lost
+  await wait(100)
+  t.mock.timers.tick(1000)
+  await pairing
+  assert.throws(()=>bridge.call(inspect,{}),/pair/i)
+})
+
+test('a stale proof during a retried initial pairing still fails immediately', {timeout:8000}, async t=>{
+  const port=await reservePort()
+  const bridge=createBridge(origin,port)
+  t.after(()=>bridge.close())
+  const code=crypto.randomUUID(),url='ws://127.0.0.1:'+port+endpoint
+  const pairing=assert.rejects(bridge.pair(code),/Invalid pairing/)
+  const first=new WebSocket(url,{origin})
+  await once(first,'open')
+  const nonce=crypto.randomUUID()
+  first.send(JSON.stringify({nonce}))
+  await receive(first)
+  const stale=await sign(code,nonce,'editor')
+  const lost=once(first,'close')
+  first.terminate()
+  await lost
+  await wait(100)
+  const socket=new WebSocket(url,{origin})
+  await once(socket,'open')
+  socket.send(JSON.stringify({nonce:crypto.randomUUID()}))
+  await receive(socket)
+  socket.send(JSON.stringify({signature:stale}))
+  await pairing
+})
+
+
+test('explicit initial pairing close and cancellation still end the listener', {timeout:8000}, async t=>{
+  const port=await reservePort()
+  const bridge=createBridge(origin,port)
+  t.after(()=>bridge.close())
+  const url='ws://127.0.0.1:'+port+endpoint
+  const denied=assert.rejects(bridge.pair(crypto.randomUUID()),/disconnected/)
+  const socket=new WebSocket(url,{origin})
+  await once(socket,'open')
+  await disconnect(socket,1000)
+  await denied
+  const controller=new AbortController()
+  const cancelled=assert.rejects(bridge.pair(crypto.randomUUID(),controller.signal),/cancelled/)
+  controller.abort()
+  await cancelled
 })
