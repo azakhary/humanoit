@@ -226,11 +226,16 @@ test('missing pairing and occupied listener give different recovery instructions
   const server=createServer()
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
-  t.after(()=>server.close())
+  t.after(()=>{if(server.listening)server.close()})
   const port=server.address().port
-  await bridge.restore({load:()=>({port,key:'1'.repeat(64)})})
-  await assert.rejects(async()=>bridge.call(inspect,{}),/already in use.*existing assistant/)
+  const store={load:()=>({port,key:'1'.repeat(64)})}
+  await assert.rejects(bridge.restore(store),/already in use.*existing assistant/)
   assert.throws(()=>bridge.call(inspect,{}),/already in use/)
+  await new Promise(resolve=>server.close(resolve))
+  await bridge.restore(store)
+  const socket=new WebSocket('ws://127.0.0.1:'+port+endpoint,{origin})
+  await once(socket,'open')
+  await disconnect(socket)
 })
 
 test('a tool result from an incompatible version is rejected without losing the authenticated link',async t=>{

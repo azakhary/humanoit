@@ -26,7 +26,7 @@ const server=new Server({name:'humanoit',version},{instructions:guide,capabiliti
 server.oninitialized=()=>{
   const profile=process.argv[3]
   const client=profile&&/^--profile=[0-9a-f-]{36}$/.test(profile)?profile:server.getClientVersion()?.name
-  if(client)bridge.restore(pairedEditor(process.argv[2],client))?.catch(()=>{})
+  if(client)bridge.restore(pairedEditor(process.argv[2],client))?.catch(error=>console.error('Humanoit MCP:',error.message))
 }
 // The bundled guides and schemas support offline discovery before pairing.
 // Once connected, prefer the authenticated tab's current read-only catalog.

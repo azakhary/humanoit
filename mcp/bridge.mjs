@@ -55,7 +55,8 @@ export function createBridge(origin,defaultPort=port,discovery){
         if(error)reject(error)
         else resolve()
       }}
-      if(resume)pairing.finish()
+      // Do not report a restored listener until its saved port is bound.
+      if(resume)server.once('listening',()=>{if(listener===server)pairing?.finish()})
       let previousNonce
       server.once('close',()=>{code=null})
       server.on('error',error=>{
