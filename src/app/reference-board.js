@@ -707,10 +707,11 @@ export function referenceBoard(ctx,stage,viewport,mount){
         continue
       }
       const {width:w,height:h}=p.top.getBoundingClientRect()
+      const model=p.armEnabled&&p.armView?p.armView.model:null
       rig.innerHTML=ctx.guides.skeleton((joints,id)=>{
-        joint.fromArray(p.armEnabled&&p.armView?p.armView.model.joints:joints,3*id).add(ctx.stage.figure.group.position).project(camera)
+        joint.fromArray(joints,3*id).add(ctx.stage.figure.group.position).project(camera)
         return [(1+joint.x)*w/2,(1-joint.y)*h/2,joint.z]
-      },interactive?p.pose:null,p===poseCell,[w,h])
+      },interactive?p.pose:null,p===poseCell,[w,h],model)
     }
   }
   // The renderer uses a separate camera per cell. Keep the exact projection

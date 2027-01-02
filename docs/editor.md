@@ -131,6 +131,10 @@ On a character using the installed character package, open **Hands → Shape →
 
 **Save current** in the hand library stores a reusable identity in the [Projects folder](library.md), or on this site without one. Use **Save project** to keep the arms, camera, light rig and complexion with the hands. Choose Soft Porcelain in **Style → Skin → Library** to download the skin.
 
+## Bend fingertips
+
+On an EPIC character, in **Pose → Skeleton**, zoom in on either hand and drag a fingertip dot to flex or extend the last finger joint (DIP, or IP for the thumb). The fitted terminal segment follows the character's hand proportions. The fingertip is an editing handle, not a new exported bone. Mirror paired joints to bend both sides, or hold Shift to edit one. Near an edge-on view, orbit to the side for a clearer flexion arc.
+
 ## Check a pose for contact
 
 In **Pose → Skeleton → Contact inspector**, pick a hand, forearm, thigh or foot. Check against a horizontal support (height in millimetres above the floor) or another region. Enable **Recheck after pose edits** to repeat the check on release. It measures the posed skin, not clothing or a motion preview, and never moves the character.

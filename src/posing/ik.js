@@ -1,4 +1,5 @@
 import {controlFrame} from '../character/body-tree.js'
+import {isFingertip,fingertipDrag} from './fingertips.js'
 import {Euler,Quaternion,Vector3} from 'three'
 
 const deg=180/Math.PI
@@ -329,6 +330,7 @@ function torso(ctx,index){
 }
 
 function solveFor(ctx,id,normal,view){
+  if(isFingertip(id))return fingertipDrag(ctx,id,normal,view)
   const chain=chains.find(([,mid,end])=>id===mid||id===end)
   if(chain)return limb(ctx,chain,id,normal,view)
   // Other connected joints steer their parent instead of detaching the
@@ -359,7 +361,7 @@ export function poseDrag(ctx,id,normal,view){
   const solve=hip?hipDrag(ctx,id,normal,paired):solveFor(ctx,id,normal,view)
   if(!solve)return
   const other=pairedJoint(id)
-  const mirror=!hip&&paired&&other!==id&&ctx.body.jointNames.includes(other)&&
+  const mirror=!hip&&paired&&other!==id&&(isFingertip(other)||ctx.body.jointNames.includes(other))&&
     solveFor(ctx,other,normal&&reflect(normal),view?.eye?{...view,eye:reflect(view.eye)}:view)
   const initial={...ctx.s.angles}
   const ground=ctx.s.poseGround

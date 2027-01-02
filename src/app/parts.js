@@ -11,6 +11,7 @@ import {handDetailPanel,resetHandSurface,copyHandSurface} from './hand-detail-pa
 import {handLibrary} from './hand-library.js'
 import {clothingPanel,garmentLibrary} from '../clothing/panel.js'
 import {freeMove} from '../posing/ik.js'
+import {fingertipAnchors,fingertipLabel,fingertipPoint,isFingertip} from '../posing/fingertips.js'
 import {supportLocks} from './support-locks.js'
 import {precisionState} from './precision-panel.js'
 import {boneLabel,writeJoint} from './pose-gizmo.js'
@@ -434,6 +435,7 @@ export function posePanel(ctx){
   if(ctx.sub==='Skeleton'){
     const tools=div('pad stack')
     const all=ctx.body.jointNames.map(k=>[k,k.replace(/_/g,' ')])
+    all.push(...fingertipAnchors(ctx.body,ctx.model).map(t=>[t.name,fingertipLabel(t.name)]))
     const picker=select('Selected joint',[['','Select a joint'],...all],ctx.joint||'',v=>ctx.selectJoint(v||null),'joint-picker')
     const field=picker.querySelector('select')
     ctx.watch(()=>{if(field.value!==(ctx.joint||''))field.value=ctx.joint||''})
@@ -454,10 +456,11 @@ export function posePanel(ctx){
   return panel
 }
 export function jointProperties(ctx,id,end=null){
+  const tip=isFingertip(id)
   return {
     key:end?'bone:'+id+':'+end:'joint:'+id,icon:'Bone',
-    title:end?boneLabel(id,end):freeMove(id)?id:poseLabels(ctx.s.engine).find(([key])=>key===id)?.[1]??id.replaceAll('_',' '),
-    valid:()=>ctx.body.jointNames.includes(id)&&(!end||ctx.body.jointNames.includes(end)),
+    title:tip?fingertipLabel(id):end?boneLabel(id,end):freeMove(id)?id:poseLabels(ctx.s.engine).find(([key])=>key===id)?.[1]??id.replaceAll('_',' '),
+    valid:()=>tip?!!fingertipPoint(ctx.body,ctx.model,id):ctx.body.jointNames.includes(id)&&(!end||ctx.body.jointNames.includes(end)),
     release(){
       if(ctx.joint!==id||ctx.boneEnd!==end)return
       ctx.joint=ctx.boneEnd=null
@@ -466,7 +469,17 @@ export function jointProperties(ctx,id,end=null){
       if(picker)picker.value=''
     },
     render(watch){
-      const controls=div('pad stack'),rotation=angleGroup(ctx,id,'Rotation · °','angles',watch)
+      const controls=div('pad stack')
+      if(tip){
+        for(const [i,axis] of ['X','Y','Z'].entries())
+          controls.append(propertyReadout(watch,'Position '+axis,()=>{
+            const p=fingertipPoint(ctx.body,ctx.model,id)
+            return p?fmt(p.getComponent(i)*100,2)+' cm':'—'
+          }))
+        controls.append(info('Drag the fingertip to bend its last joint. The existing DIP/IP angle stores the pose.'))
+        return controls
+      }
+      const rotation=angleGroup(ctx,id,'Rotation · °','angles',watch)
       if(end)controls.append(rotation,info('Drag the ring to twist along the bone. The fields show local rotation.'))
       else if(freeMove(id))controls.append(angleGroup(ctx,id,'Translation · cm','translations',watch),rotation)
       else{

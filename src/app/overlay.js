@@ -4,6 +4,7 @@ import {pickFaceVertex,trackFaceBrush} from './face-brush.js'
 import {applyFaceRelax,createFaceRelax} from './face-relax.js'
 import {pairedDrag,regionDrag} from './dual-blend.js'
 import {poseGizmo,posing} from './pose-gizmo.js'
+import {fingertipAnchors,fingertipLabel} from '../posing/fingertips.js'
 import {blocksRigEdit} from '../rig/schema.js'
 import {pointGuides,offset,movePoint,addPoint,selectPoint} from './precision-points.js'
 import {photoGuide} from './precision-reference.js'
@@ -112,8 +113,8 @@ export function overlay(ctx,root){
     }
     return lines+labels
   }
-  function skeleton(project=point,layer=pose,showControls=true,cell=null){
-    const m=ctx.stage.model||ctx.model,b=ctx.body
+  function skeleton(project=point,layer=pose,showControls=true,cell=null,model=null){
+    const m=model||ctx.stage.model||ctx.model,b=ctx.body
     const edit=layer&&posing(ctx)
     if(!m.joints||(edit?ctx.poseBones===false:ctx.s.look.shade!=='rig')){
       layer?.draw(false)
@@ -160,7 +161,21 @@ export function overlay(ctx,root){
         if(!edit&&project===point)selected+=label(a[0],a[1]-25,name.replaceAll('_',' '),'active')
       }else dots+=dot
     }
-    const controls=layer?.draw(edit&&picked&&showControls,targets,labels.get(chosen),bones)||''
+    for(const tip of fingertipAnchors(b,m)){
+      if(!enabled(tip.driver))continue
+      const name=tip.name,from=points[tip.index],a=project(tip.point.toArray(),0)
+      const active=!end&&name===chosen,cls=name.endsWith('_l')?' left':' right'
+      if(from?.[2]<1&&a[2]<1)links+=path('M'+pt(from)+'L'+pt(a),'bone digit'+cls)
+      if(!visible(a,cell?.[0],cell?.[1]))continue
+      const title=fingertipLabel(name),hit=active?9:4
+      const radius=(active?5.5:2.4)*(settings?.joints??100)/100
+      if(edit)targets.push({name,a,radius:hit})
+      const dot=(edit?circle(a[0],a[1],hit,'joint-hit','',title):'')+
+        circle(a[0],a[1],radius,'joint'+(active?' selected':cls),'data-joint="'+name+'"',title)
+      if(active){picked=true;selected=dot}
+      else dots+=dot
+    }
+    const controls=layer?.draw(edit&&picked&&showControls,targets,fingertipLabel(chosen)||labels.get(chosen),bones)||''
     const style=settings?' opacity="'+settings.opacity/100+'" style="--bone-scale:'+settings.width/100+'"':''
     return '<g class="rig"'+style+'>'+links+controls+dots+selected+'</g>'
   }

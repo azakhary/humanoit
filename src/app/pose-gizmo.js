@@ -1,5 +1,6 @@
 import {controlFrame} from '../character/body-tree.js'
 import {boneTwist,poseDrag,mirrorRotation} from '../posing/ik.js'
+import {isFingertip,fingertipDriver,posePoint} from '../posing/fingertips.js'
 import {Quaternion,Vector3} from 'three'
 import {clamp,div,pressed,span,tool} from './ui.js'
 import {restoreKeys} from './reset.js'
@@ -53,8 +54,9 @@ function twistRing(from,to,cosine){
 
 function frame(ctx,root,reference){
   const {width,height}=root.getBoundingClientRect(),camera=reference?reference.camera:ctx.stage.camera
-  const i=ctx.body.jointNames.indexOf(ctx.joint),m=ctx.model
-  const center=new Vector3().fromArray(m.joints,3*i).add(ctx.stage.figure.group.position)
+  const i=ctx.body.jointNames.indexOf(fingertipDriver(ctx.joint)||ctx.joint),m=ctx.model
+  const center=posePoint(ctx.body,m,ctx.joint)?.add(ctx.stage.figure.group.position)
+  if(!center)return null
   const ndc=center.clone().project(camera)
   const project=p=>[(1+p.x)*width/2,(1-p.y)*height/2]
   const origin=project(ndc)
@@ -153,7 +155,9 @@ export function poseGizmo(ctx,root,reference=null){
     if(bar.hidden!==hidden)bar.hidden=hidden
     if(!show)return ''
     bar.classList.toggle('dragging',!!active)
-    const f=frame(ctx,root,reference),[x,y]=f.origin
+    const f=frame(ctx,root,reference)
+    if(!f){bar.hidden=true;return ''}
+    const [x,y]=f.origin
     const w=root.clientWidth,h=root.clientHeight
     const gap=f.ring?f.radius+14:ctx.poseAxes?f.radius+26:32
     // Prefer an unobstructed spot outside the figure, even near a rail.
@@ -207,6 +211,7 @@ export function poseGizmo(ctx,root,reference=null){
   function start(event,key){
     if(finish||ctx.loading||ctx.pending||!event.isPrimary)return
     const id=ctx.joint,f=frame(ctx,root,reference),k=key.startsWith('move')?Number(key.at(-1)):null
+    if(!f)return
     const rect=root.getBoundingClientRect(),start=[event.clientX-rect.left,event.clientY-rect.top]
     const mirror=ctx.poseMirror&&!event.shiftKey
     const turn=key==='twist'&&rotationDrag(f.ring,f.origin,start)
@@ -215,9 +220,10 @@ export function poseGizmo(ctx,root,reference=null){
     const view={fixed:!!reference,eye:key==='plane'?f.eye:null,mirror}
     const solve=!turn&&poseDrag(ctx,id,reference||key==='plane'?f.normal:null,view)
     const base=ctx.s.translations[id]||zero
-    const index=ctx.body.jointNames.indexOf(id)
-    const point=()=>new Vector3().fromArray(ctx.model.joints,3*index)
+    if(!solve&&isFingertip(id))return
+    const point=()=>posePoint(ctx.body,ctx.model,id)
     const initial=point()
+    if(!initial)return
     const orbit=ctx.stage.orbit,enabled=orbit.enabled
     ctx.view.stop();orbit.enabled=false
     const controller=new AbortController(),opts={signal:controller.signal,capture:true}
@@ -240,7 +246,8 @@ export function poseGizmo(ctx,root,reference=null){
       readout.textContent=(key==='plane'?'Move':a.label)+'  '+(distance*100).toFixed(2)+' cm'
       if(solve){
         ctx.edit(s=>solve(s,delta),'drag')
-        const actual=point().sub(initial)
+        const actual=point()?.sub(initial)
+        if(!actual)return
         const limited=key==='plane'?Math.hypot(...diff(f.pixels(actual),d))>3:Math.abs(actual.dot(a.vector)-distance)>.0025
         readout.textContent=(limited?'Limit · ':'Move · ')+(actual.length()*100).toFixed(1)+' cm'
         return
