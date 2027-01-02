@@ -39,7 +39,7 @@ function readPart(part){
 }
 
 const generated=new WeakMap()
-function meshParts({shoe,parts}){
+export function meshParts({shoe,parts}){
   if(!shoe)return parts
   let built=generated.get(shoe)
   if(!built)generated.set(shoe,built=shoeParts(shoe))

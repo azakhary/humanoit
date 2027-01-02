@@ -14,6 +14,7 @@ import {addGarment,checkTextureRoleEdit,createWardrobe,duplicateGarment,fabrics,
 import {applyZfab} from './wardrobe-zfab.js'
 import {draftTrousers} from './trousers.js'
 import {garmentFields} from './panel-fields.js'
+import {keepMapColors,mapColor} from './map-color.js'
 import {damageRegions,supportsContact,isTop,garmentSlot,usesPulloverGrid} from './definitions.js'
 import './panel.css'
 
@@ -137,6 +138,7 @@ export function garmentLibrary(ctx){
 }
 
 function header(ctx,items){
+  keepMapColors(items)
   const {load,file}=imports(ctx)
   const open=button('Add garment',()=>ctx.switchSub('Library'),'Plus','primary small')
   const box=div('garment-header stack',titleRow('Layers',div('garment-actions',load,open)),file)
@@ -161,7 +163,9 @@ function layer(ctx,item,index,items){
   const isActive=ctx.s.wardrobe.selected===item.id
   const isShown=item.visible!==false
   const patch=span('garment-swatch')
-  ctx.watch(()=>{patch.style.backgroundColor=item.regions.whole.material.color})
+  // A mapped garment shows its map color once read, and the dye until then.
+  const paint=()=>{patch.style.backgroundColor=mapColor(item,paint)??item.regions.whole.material.color}
+  ctx.watch(paint)
   const choice=pressed(button('',()=>ctx.clothing.select(item.id,item.region),'','garment-pick',item.name),isActive)
   const fabric=item.regions.whole.zfab?.name||fabrics[item.regions.whole.fabric]?.name
   const type=span('garment-type',templates[item.type].surface==='jewelry'?targetLabel(item):item.side==='both'&&templates[item.type].side?'Linked pair':fabric)
