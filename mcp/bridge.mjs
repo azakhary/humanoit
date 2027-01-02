@@ -75,7 +75,9 @@ export function createBridge(origin,defaultPort=port,discovery){
           clearTimeout(deadline)
           if(server!==listener)return
           if(socket!==peer){
-            if(!suspended)close()
+            // A dropped handshake can be retried with a fresh nonce while
+            // the original short-lived pairing request is still pending.
+            if(!suspended&&!(pairing&&[editorSuspend,1001,1005,1006].includes(status)))close()
             return
           }
           // The browser can issue a going-away frame before pagehide,
