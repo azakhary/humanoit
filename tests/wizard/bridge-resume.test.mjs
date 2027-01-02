@@ -324,6 +324,7 @@ test('restart credentials rotate per profile and origin, without storing a one-t
 
 test('an authenticated transport that stops answering pings is suspended', {timeout:8000}, async t=>{
   t.mock.timers.enable({apis:['setInterval']})
+  const clear=t.mock.method(globalThis,'clearInterval')
   const {bridge,socket,connect}=await session(t,{autoPong:false})
   // A healthy peer may stay idle across multiple intervals.
   for(let i=0;i<20;i++){
@@ -344,6 +345,7 @@ test('an authenticated transport that stops answering pings is suspended', {time
   const closed=once(socket,'close')
   t.mock.timers.tick(30000)
   await Promise.all([closed,interrupted])
+  assert.equal(clear.mock.callCount(),1,'the dead peer heartbeat is cleared')
   // The dead connection must not continue to accept edits.
   assert.throws(()=>bridge.call('humanoit_open_panel',{panel:'Body'}),/disconnected/)
   // Match the editor's reconnect behavior: a close can reach the client
@@ -360,4 +362,6 @@ test('an authenticated transport that stops answering pings is suspended', {time
   assert.ok(resumed,'the listener accepts the saved pairing again')
   await respond(resumed,current)
   await disconnect(resumed)
+  for(let attempt=0;attempt<20&&clear.mock.callCount()<2;attempt++)await setImmediate()
+  assert.equal(clear.mock.callCount(),2,'the normally closed peer heartbeat is cleared')
 })
